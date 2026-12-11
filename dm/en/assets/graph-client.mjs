@@ -27,6 +27,7 @@ export function mountGraph(host) {
     types.map(type => '<option>' + e(type) + '</option>').join('') + '</select></label>' +
     '<button type="button" data-zoom="-1" aria-label="Zoom out of graph">Zoom out</button><button type="button" data-zoom="1" aria-label="Zoom into graph">Zoom in</button>' +
     '<button type="button" data-reset>Reset graph</button><output aria-live="polite">100%</output></div>' +
+    '<ul class="graph-legend">' + types.map(type => '<li data-legend="' + e(type) + '">' + e(type) + '</li>').join('') + '</ul>' +
     '<div class="graph-stage" tabindex="0" role="region" aria-label="Industrial knowledge graph"><svg viewBox="0 0 760 450" role="img" aria-label="Simulated industry relationships. Drag nodes or select them with the keyboard using the buttons below."></svg></div>' +
     '<div class="toggle-list" role="group" aria-label="Graph nodes"></div><div class="result-card graph-detail" aria-live="polite"></div>' +
     '<details><summary>Relationship glossary</summary><dl class="facts">' + Object.entries(relations).map(([name, meaning]) =>

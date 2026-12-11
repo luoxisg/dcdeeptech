@@ -17,7 +17,7 @@ jobs:
           node-version: "24"
       - run: node scripts/dm/build.mjs
       - run: git diff --exit-code -- dm
-      - run: node --test services/dm-v2/server.test.mjs scripts/dm/calculations.test.mjs scripts/dm/assessments.test.mjs
+      - run: node --test services/dm-v2/server.test.mjs scripts/dm/calculations.test.mjs scripts/dm/assessments.test.mjs scripts/dm/gga.test.mjs
       - run: python3 -m unittest discover -s scripts/pages -v
 
   dfplan:

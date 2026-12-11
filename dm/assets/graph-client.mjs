@@ -27,6 +27,7 @@ export function mountGraph(host) {
     types.map(type => '<option>' + e(type) + '</option>').join('') + '</select></label>' +
     '<button type="button" data-zoom="-1" aria-label="缩小图谱">缩小</button><button type="button" data-zoom="1" aria-label="放大图谱">放大</button>' +
     '<button type="button" data-reset>重置图谱</button><output aria-live="polite">100%</output></div>' +
+    '<ul class="graph-legend">' + types.map(type => '<li data-legend="' + e(type) + '">' + e(type) + '</li>').join('') + '</ul>' +
     '<div class="graph-stage" tabindex="0" role="region" aria-label="产业知识图谱"><svg viewBox="0 0 760 450" role="img" aria-label="模拟产业关系图，节点可拖动。也可使用下方按钮和键盘访问节点。"></svg></div>' +
     '<div class="toggle-list" role="group" aria-label="图谱节点"></div><div class="result-card graph-detail" aria-live="polite"></div>' +
     '<details><summary>查看关系词典</summary><dl class="facts">' + Object.entries(relations).map(([name, meaning]) =>

@@ -10,19 +10,58 @@ import { createDmServer } from '../../services/dm-v2/server.mjs';
 let browser, server, crm, dir, origin;
 const evidence = process.env.DM_SCREENSHOTS;
 const password = 'local-browser-test-password';
+const shenzhenPassword = 'browser-test-only-shenzhen-portal';
+const dctPassword = 'browser-test-only-dct-portal';
 const industries = ['aidc','industrial-ai','pet','robotics','agents','silver','security','heritage'];
-const routes = ['', 'platform/', 'lab/', 'partners/', 'opportunities/', 'lab/rfq/', 'lab/technical-assessment/', 'lab/export-readiness/', 'platform/runtime/', 'technology/proof/', 'industries/', 'ecosystem/', 'ai-street/', 'insights/',
+const routes = ['', 'platform/', 'lab/', 'partners/', 'opportunities/', 'lab/rfq/', 'lab/technical-assessment/', 'lab/export-readiness/', 'lab/calculators/', 'platform/runtime/', 'technology/proof/', 'industries/', 'ecosystem/', 'ai-street/', 'insights/',
+  ...['','china/','global/','services/','growth/','markets/','governance/','join/'].map(route=>'alliance/'+route),
   ...['rack-power-cooling','cdu-direct-to-chip','vlm-vision','multi-agent-graphrag','home-robotics','pet-aiot','assistive-living','private-heritage-graph'].map(id=>'insights/'+id+'/'),
   ...industries.map(id=>'industries/'+id+'/')];
 
 before(async () => {
   dir = await mkdtemp(join(tmpdir(),'dm-browser-'));
   crm = openCrm(join(dir,'crm.db'));
-  server = createDmServer({ crm, origin:() => origin, password, env:{}, serveStatic:true });
+  server = createDmServer({ crm, origin:() => origin, password, env:{GGA_SHENZHEN_PASSWORD:shenzhenPassword,GGA_DCT_PASSWORD:dctPassword}, serveStatic:true });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   origin = 'http://127.0.0.1:' + server.address().port;
   browser = await chromium.launch({ executablePath:process.env.DM_CHROMIUM || undefined });
   if (evidence) await mkdir(evidence,{recursive:true});
+});
+
+test('GGA simulator requires explicit shares and preserves the existing application flow',async()=>{
+  const page = await browser.newPage({viewport:{width:390,height:900}});
+  await page.goto(origin+'/dm/en/alliance/growth/');
+  await expect(page.locator('#gga-growth-error')).toContainText('allocation shares');
+  await page.locator('[name=china]').fill('45');
+  await page.locator('[name=global]').fill('55');
+  await expect(page.locator('#gga-growth-output')).toContainText('135,000');
+  await page.locator('[name=scenario]').selectOption('growth');
+  await expect(page.locator('#gga-growth-output')).toContainText('754,000');
+  await page.goto(origin+'/dm/en/alliance/join/?service=GGA-05');
+  await expect(page.locator('[name=service]')).toHaveValue('GGA-05');
+  await page.locator('[name=role]').selectOption('3');
+  await expect(page.locator('#gga-enquiry-route')).toContainText('overseas procurement');
+  await expect(page.locator('#gga-enquiry-link')).toHaveAttribute('href','/dm/en/partners/?type=buyer#apply');
+  await page.close();
+});
+
+test('the two GGA workspaces show only their own and shared sample projects',async()=>{
+  for (const [role,password,own,other] of [
+    ['shenzhen',shenzhenPassword,'S-ZH-01','S-SG-01'],['dct',dctPassword,'S-SG-01','S-ZH-01'],
+  ]) {
+    for (const width of evidence ? [1440,390] : [390]) {
+      const page = await browser.newPage({viewport:{width,height:900},httpCredentials:{username:role,password}});
+      for (const segment of evidence ? ['', 'en/'] : ['en/']) {
+        await page.goto(origin+'/dm/'+segment+'portal/'+role+'/');
+        await expect(page.getByText(own)).toBeVisible();
+        await expect(page.getByText('S-JOINT-01')).toBeVisible();
+        await expect(page.getByText(other)).toHaveCount(0);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+        if (evidence) await page.screenshot({path:join(evidence,'gga-portal-'+(segment?'en':'zh')+'-'+role+'-'+width+'.png'),fullPage:true});
+      }
+      await page.close();
+    }
+  }
 });
 
 after(async () => {
@@ -32,8 +71,8 @@ after(async () => {
   if (dir) await rm(dir,{recursive:true,force:true});
 });
 
-test('bilingual pages, alternate links and responsive width at four viewports',async()=>{
-  for (const width of [1440,768,390,360]) {
+test('bilingual pages, alternate links and responsive width at seven viewports',async()=>{
+  for (const width of [1920,1440,1280,1024,768,390,360]) {
     const page = await browser.newPage({viewport:{width,height:900}});
     for (const lang of ['', 'en/']) for (const route of routes) {
       const path = '/dm/'+lang+route;
@@ -61,15 +100,25 @@ test('merged bilingual navigation opens the platform and industry resources',asy
   for (const lang of ['', 'en/']) {
     const root = '/dm/' + lang;
     await page.goto(origin + root);
-    const nav = page.locator('.site-header nav');
-    assert.deepEqual(await nav.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href'))),
-      [root, root + 'lab/', root + 'partners/', root + 'industries/']);
+    const nav = page.locator('.dct-main-nav');
+    await expect(nav).toBeHidden();
+    await page.locator('.dct-menu-toggle').click();
+    await expect(nav).toBeVisible();
+    const industriesMenu = nav.locator('details').first();
+    await industriesMenu.locator('summary').press('Enter');
+    await expect(industriesMenu.locator('a')).toHaveCount(9);
+    await page.keyboard.press('Escape');
+    await expect(industriesMenu).not.toHaveAttribute('open','');
+    await page.keyboard.press('Escape');
+    await expect(nav).toBeHidden();
     await page.locator('.anchor-bar a[href="#ai-platform"]').click();
     await expect(page.locator('#ai-platform')).toBeVisible();
     await page.locator('#agent-search').fill('A00');
     await expect(page.locator('.agent-item:visible')).toHaveCount(1);
+    await page.locator('.dct-menu-toggle').click();
+    await industriesMenu.locator('summary').click();
     await nav.locator('a[href$="/industries/"]').click();
-    await expect(page.locator('#industry-knowledge a')).toHaveCount(8);
+    await expect(page.locator('#industry-knowledge .dct-industry-tile')).toHaveCount(8);
     await expect(page.locator('#ecosystem-insights a')).toHaveCount(3);
     await expect(page.locator('#industry-research a[href*="/insights/"][href$="/"]')).toHaveCount(8);
     await page.locator('a[href="#benchmarks"]').click();

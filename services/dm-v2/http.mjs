@@ -26,11 +26,11 @@ export async function readJson(req, maxBytes = 24_576) {
   }
 }
 
-export function adminAuthenticated(req, password) {
+export function adminAuthenticated(req, password, username = 'admin') {
   const authorization = req.headers.authorization;
   if (!password || !authorization?.startsWith('Basic ')) return false;
   const digest = value => createHash('sha256').update(value).digest();
-  return timingSafeEqual(digest(Buffer.from(authorization.slice(6), 'base64')), digest('admin:' + password));
+  return timingSafeEqual(digest(Buffer.from(authorization.slice(6), 'base64')), digest(username + ':' + password));
 }
 
 export function rateLimiter(max, windowMs) {

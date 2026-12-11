@@ -4,6 +4,8 @@ import { dimensions } from '../../dm/assets/assessments.mjs';
 import { calculatorCards } from './calculator-content.mjs';
 import { engineering, references, aidcDiagrams, platformDiagrams, aidcComponents, glossary } from './engineering.mjs';
 import { benchmarkSection } from './benchmarks.mjs';
+import { premiumChrome, homeHero, industryArt, industryShowcase, workbench, docLayout, platformModules, industryFlywheel } from './premium.mjs';
+import { buildAlliance } from './gga.mjs';
 import { opportunities } from '../../dm/assets/opportunities.mjs';
 import { industries as zhIndustries } from '../../dm/assets/industries.mjs';
 import { industries as enIndustries } from '../../dm/en/assets/industries.mjs';
@@ -18,24 +20,12 @@ for (const lang of ['zh','en']) {
   const alternateRoot = en ? '/dm/' : '/dm/en/';
   const industries = en ? enIndustries : zhIndustries;
   const t = (zh, english) => en ? english : zh;
+  const premium = { root, alternateRoot, industries, t, escape };
   const readPage = route => readFileSync('.' + root + route + 'index.html', 'utf8');
   const partners = readPage('partners/');
-  const header = partners.match(/<header class="site-header">.*?<\/header>/s)[0];
-  const footer = partners.match(/<footer\b.*?<\/footer>/s)[0];
-  const navItems = [
-    ['', t('产业中台', 'Industrial AI Platform'), /^(?:platform\/|$)/],
-    ['lab/', 'AI Lab', /^lab\//],
-    ['partners/', t('合作与机会', 'Partnerships & Opportunities'), /^(?:partners|opportunities)\//],
-    ['industries/', t('产业知识与生态洞察', 'Industry Knowledge & Insights'), /^(?:industries|ecosystem|ai-street|technology|insights)\//],
-  ];
-
   function savePage(route, html) {
     const path = root + route;
-    const updated = html.replace(/(<nav aria-label="(?:主导航|Main navigation|页脚导航|Footer navigation)">).*?(<\/nav>)/gs,
-      (_, open, close) => open + navItems.map(([destination, label, group]) => {
-        const current = route === destination ? ' aria-current="page"' : group.test(route) ? ' aria-current="location"' : '';
-        return `<a href="${root + destination}"${current}>${escape(label)}</a>`;
-      }).join('') + close)
+    const updated = premiumChrome(html, { ...premium, route })
       .replaceAll(`href="${root}platform/"`, `href="${root}#ai-platform"`)
       .replaceAll(`href="${root}opportunities/"`, `href="${root}partners/#opportunities"`);
     mkdirSync('.' + path, { recursive: true });
@@ -53,13 +43,16 @@ for (const lang of ['zh','en']) {
     return html.replace(before, () => start + section + end + before);
   }
 
-  function page(route, title, description, body, script = '') {
+  function page(route, title, description, body, script = '', { alliance = false, hero = '' } = {}) {
     const path = root + route + '/';
     const other = alternateRoot + route + '/';
-    const cover = base + '/dm/assets/covers/' + lang + '-' + route.replaceAll('/','-') + '.png';
+    const coverRoute = alliance ? 'home' : route === 'lab/calculators' ? 'industries/aidc' : route;
+    const cover = base + '/dm/assets/covers/' + lang + '-' + coverRoute.replaceAll('/','-') + '.png';
     const share = encodeURIComponent(base+path);
     const isArticle = route.startsWith('insights/');
-    const links = header.replace(/href="[^"]+" lang="(en|zh-Hans)" hreflang="(en|zh-Hans)"/, `href="${other}" lang="$1" hreflang="$2"`);
+    const artId = industries.find(item => route === 'industries/' + (item.id === 'industrial' ? 'industrial-ai' : item.id))?.id;
+    const content = isArticle || artId ? docLayout(body, premium, isArticle ? 'article' : 'industry')
+      : route.startsWith('lab/') ? workbench(body, { ...premium, route:route + '/' }) : body;
     const fullTitle = title + ' | DC Deep Tech';
     const crumbs = { '@context':'https://schema.org', '@type':'BreadcrumbList', itemListElement:[
       { '@type':'ListItem', position:1, name:'DCT-IIOS', item:base+root },
@@ -72,6 +65,7 @@ for (const lang of ['zh','en']) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(fullTitle)}</title>
 <meta name="description" content="${escape(description)}">
+${alliance ? '<meta name="robots" content="noindex, nofollow">' : ''}
 <link rel="canonical" href="${base+path}">
 <link rel="alternate" hreflang="zh-Hans" href="${base + (en ? other : path)}">
 <link rel="alternate" hreflang="en" href="${base + (en ? path : other)}">
@@ -91,20 +85,22 @@ ${isArticle?`<script type="application/ld+json">${JSON.stringify({'@context':'ht
 ${script ? `<script type="module" src="/dm/assets/${script}"></script>` : ''}
 </head><body>
 <a class="skip" href="#main">${t('跳到正文','Skip to content')}</a>
-${links}
+<header class="site-header"></header>
 <main id="main">
-<section class="subhero dark grid-bg"><div class="wrap">
+${hero || `<section class="subhero dark grid-bg${artId ? ' dct-industry-hero dct-industry-' + artId : ''}"><div class="wrap"><div>
 <nav aria-label="${t('面包屑','Breadcrumb')}"><a href="${root}">DCT-IIOS</a> / ${escape(title)}</nav>
+${alliance ? `<span class="status planned">${t('拟议联盟 · 审阅预览','Proposed alliance · review preview')}</span>` : ''}
 <h1>${escape(title)}</h1><p>${escape(description)}</p>
-</div></section>
-${body}
-<div class="wrap v2-share" aria-label="${t('分享页面','Share page')}"><a href="https://www.linkedin.com/sharing/share-offsite/?url=${share}">LinkedIn</a><a href="https://wa.me/?text=${share}">WhatsApp</a></div>
+</div>${artId ? industryArt(artId) : ''}
+</div></section>`}
+${content}
+${alliance ? '' : `<div class="wrap v2-share" aria-label="${t('分享页面','Share page')}"><a href="https://www.linkedin.com/sharing/share-offsite/?url=${share}">LinkedIn</a><a href="https://wa.me/?text=${share}">WhatsApp</a></div>`}
 </main>
-${footer}
+<footer></footer>
 </body></html>
 `;
     savePage(route + '/', html);
-    files.push(path);
+    if (!alliance) files.push(path);
   }
 
   function assessment(route,type,title,description,inputs) {
@@ -119,6 +115,9 @@ ${footer}
 <label>${t('规格资料','Specification text')}<textarea name="specification" rows="9" minlength="12" maxlength="12000" required></textarea></label>`);
   assessment('lab/export-readiness','export',t('外销成熟度评估','Export Readiness Assessment'),t('Beta · 浏览器内自评。缺失维度记录为Unknown；结果及资料仅在当前页面中处理。','Beta · Browser-based self-assessment. Missing dimensions remain Unknown. Inputs and results stay on this page.'),dimensions.map(([id,zh,english])=>`<label>${t(zh,english)}
 <select name="${id}"><option value="">Unknown</option><option value="0">${t('0 · 未建立','0 · Not established')}</option><option value="1">${t('1 · 起步','1 · Initial')}</option><option value="2">${t('2 · 可提供证据','2 · Evidence available')}</option><option value="3">${t('3 · 持续验证','3 · Regularly validated')}</option></select></label>`).join(''));
+  page('lab/calculators',t('工程计算器','Engineering Calculators'),t('查阅适用单位、公式及假设，再运行 AIDC 或机器视觉初步计算。','Review units, formulas and assumptions, then run preliminary calculations for AIDC or machine vision.'),
+    `<section class="section"><div class="wrap"><h2>AIDC</h2><div class="v2-grid">${calculatorCards(['flow','cdu','rack','ups','pue','savings'],en)}</div>
+<h2>${t('机器视觉','Machine vision')}</h2><div class="v2-grid">${calculatorCards(['fov','line','throughput'],en)}</div></div></section>`, 'calculator-client.mjs');
 
   const localized = values => values[en ? 1 : 0];
   function diagramSvg(id, nodes, title) {
@@ -144,14 +143,15 @@ ${nodes.map((node,index)=>{
   }
   const diagrams = records => records.map(([id,title,nodes,interfaceNote]) => {
     const steps = localized(nodes).split('|');
-    return `<article class="card v2-diagram" id="${id}">
+    const diagramType = aidcDiagrams.some(([code]) => code === id) ? 'engineering' : platformDiagrams.some(([code]) => code === id) ? 'architecture' : 'ecosystem';
+    return `<article class="card v2-diagram dct-diagram-${diagramType}" id="${id}">
 <h3>${id} · ${escape(localized(title))}</h3>
 ${diagramSvg(id,steps,localized(title))}
 <ol class="v2-diagram-mobile">${steps.map(node=>`<li>${escape(node)}</li>`).join('')}</ol>
 <details><summary>${t('接口及验证状态','Interfaces and validation status')}</summary><p>${escape(localized(interfaceNote))}</p></details></article>`;
   }).join('');
   const industrySlug = id => id === 'industrial' ? 'industrial-ai' : id;
-  const industryLinks = industries.map(item => `<a class="card v2-entry" href="${root}industries/${industrySlug(item.id)}/"><strong>${escape(item.name)}</strong>${escape(item.brief)}</a>`).join('');
+  const industryLinks = industryShowcase(industries, premium);
   const researchLinks = research.map(([slug,,zh,english,descZh,descEn]) =>
     `<a class="card v2-entry" href="${root}insights/${slug}/"><strong>${escape(t(zh,english))}</strong>${escape(t(descZh,descEn))}</a>`).join('');
   const ecosystemLinks = [
@@ -167,7 +167,7 @@ ${diagramSvg(id,steps,localized(title))}
 <a href="#benchmarks">${t('同业标杆','Peer benchmarks')}</a>
 </div></nav>
 <section class="section" id="industry-knowledge"><div class="wrap">
-<h2>${t('产业知识','Industry knowledge')}</h2><div class="v2-grid">${industryLinks}</div>
+<h2>${t('产业知识','Industry knowledge')}</h2>${industryLinks}
 </div></section>
 <section class="section tinted" id="ecosystem-insights"><div class="wrap">
 <h2>${t('生态洞察','Ecosystem insights')}</h2><div class="v2-grid">${ecosystemLinks.map(([route, title, description]) =>
@@ -190,7 +190,7 @@ ${benchmarkSection(t, escape)}`);
       [t('新加坡及东盟应用','Singapore and ASEAN applications'),item.market],
       [t('产品及供应商类别','Products and supplier types'),item.products+' '+item.partners],
     ];
-    page('industries/'+industrySlug(id),item.name,item.brief,`<section class="section"><div class="wrap">
+    page('industries/'+industrySlug(id),aidc ? t('AIDC 工程智能中心','AIDC Engineering Intelligence Centre') : item.name,item.brief,`<section class="section"><div class="wrap">
 <h2>${t('产业链与系统架构','Supply chain and system architecture')}</h2>
 <div class="v2-grid">${item.chain.map(([name,details])=>`<article class="card"><h3>${escape(name)}</h3><p>${escape(details)}</p></article>`).join('')}</div>
 ${aidc?`<h2>${t('AIDC概念架构','AIDC conceptual architectures')}</h2><div class="v2-grid v2-wide">${diagrams(aidcDiagrams)}</div>
@@ -209,13 +209,17 @@ ${keys.length?`<h2>${t('初步工程计算','Preliminary engineering calculation
   page('platform/runtime',t('AI运行时与验证架构','AI Runtime and Validation Architecture'),t('规划任务生命周期、工具调用及人工审核，标注当前已验证部分。','Task orchestration, tool calls and human approval with implementation status.'),`<section class="section"><div class="wrap">
 <p><strong>${t('规划中的状态机','Planned state machine')}</strong> Created → Queued → Running → Evidence Review → Human Approval → Completed / Failed</p>
 <div class="v2-grid v2-wide">${diagrams(platformDiagrams)}</div>
-<h2>${t('执行控制台示例回放','Execution console sample replay')}</h2>
+<section class="dct-execution dark" aria-labelledby="execution-title"><h2 id="execution-title">${t('执行控制台示例回放','Execution console sample replay')}</h2>
 <p>Simulation · ${t('虚构测试记录，无成本或延迟测量。','Synthetic record. Cost and latency were not measured.')}</p>
+<div class="table-wrap"><table aria-labelledby="execution-title"><thead><tr>${t(['任务 ID','Agent ID','阶段','工具或证据','人工审批','输出与重试'],['Task ID','Agent ID','Stage','Tool or evidence','Human approval','Output and retries']).map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+<tbody><tr><th scope="row">SAMPLE-RFQ-01</th><td>A00</td><td>Created</td><td>${t('接收规格 40 kW','Requirement received: 40 kW')}</td><td>Pending</td><td>Queued · —</td></tr>
+<tr><th scope="row">SAMPLE-RFQ-01</th><td>A00</td><td>Evidence Review</td><td>rfq-rule-check · Unknown</td><td>Pending</td><td>${t('缺少实测功率 · 待补证','Measured power missing · evidence requested')}</td></tr>
+<tr><th scope="row">SAMPLE-RFQ-01</th><td>A00</td><td>Human Approval</td><td>${t('额定工况测量记录待提供','Rated-condition measurements requested')}</td><td>Pending</td><td>${t('等待审批 · 未重试','Awaiting approval · no retries')}</td></tr></tbody></table></div>
 <ol><li><details open><summary>Created · SAMPLE-RFQ-01</summary><p>${t('示例输入：机柜需要至少40 kW。','Example input: a rack needs at least 40 kW.')}</p></details></li>
 <li><details><summary>Running · rfq-rule-check</summary><p>${t('候选资料：示例规格表缺少实测功率。','Candidate source: sample specifications omit the measured power.')}</p></details></li>
 <li><details><summary>Evidence Review · Unknown</summary><p>${t('要求人工获取额定工况证据。','Ask the reviewer to obtain evidence at the rated operating point.')}</p></details></li>
 <li><details><summary>Human Approval · Pending</summary><p>${t('例程在人工审批前暂停。','Sample replay pauses before human approval.')}</p></details></li></ol>
-<a href="${root}technology/proof/">${t('验证证据与能力状态','Evidence and capability status')}</a>
+<a href="${root}technology/proof/">${t('验证证据与能力状态','Evidence and capability status')}</a></section>
 </div></section>`);
 
   const evidence = [
@@ -243,7 +247,9 @@ ${url?`<p><a href="${url}">${t('官方网站','Official website')}</a></p>
 <div class="actions"><a class="button primary" href="${root}partners/?type=association#apply">${t('申请联合研讨会','Propose a joint workshop')}</a></div>
 </div></section>`);
 
-  page('ai-street','Johor AI Street',t('DCT-AIS · 柔佛 Johor Jaya 拟议国际技术体验及场景验证合作。','DCT-AIS · Proposed International Technology Living Lab in Johor Jaya.'),`<section class="section"><div class="wrap">
+  page('ai-street','Johor AI Street',t('Physical AI Living Lab · 柔佛 Johor Jaya 拟议国际技术体验及场景验证合作。','Physical AI Living Lab · Proposed technology experience and scenario validation in Johor Jaya.'),`<section class="section"><div class="wrap">
+<h2>${t('从场景验证到商业转化','From scenario validation to commercialization')}</h2>
+<ol class="dct-cycle">${t(['真实场景','AI 感知','产品体验','用户反馈','产业知识库','商业转化'],['Physical scenarios','AI perception','Product experience','User feedback','Industrial knowledge base','Commercialization']).map(step=>`<li>${step}</li>`).join('')}</ol>
 <div class="v2-grid">${scenarios.map(([zh,english,zhDetails,enDetails])=>`<article class="card"><h2>${escape(t(zh,english))}</h2><p>${escape(t(zhDetails,enDetails))}</p></article>`).join('')}</div>
 <p>${t('AIDC及工业AI拟通过专业技术展示、预约交流和B2B对接验证需求。','AIDC and industrial AI are proposed for technical demonstrations, scheduled meetings and B2B matching.')}</p>
 <div class="v2-grid v2-wide">${diagrams(streetDiagrams)}</div>
@@ -266,7 +272,9 @@ ${diagram.length?`<div class="v2-grid v2-wide">${diagrams(diagram)}</div>`:`<ol 
 ${paragraphs.map(paragraph=>`<p>${escape(localized(paragraph))}</p>`).join('')}
 <p>${t('适用范围：早期技术研讨与PoC定义。现场设计以完整规格、设备资料及项目验收条件为依据。','Scope: early technical discussion and PoC definition. Site design depends on full specifications, equipment data and project acceptance conditions.')}</p>
 <h2>${t('参考资料','References')}</h2><ul>${references[id].map(([name,url])=>`<li><a href="${url}">${escape(name)}</a></li>`).join('')}</ul>
-<a class="button secondary" href="${root}opportunities/">${t('查看拟议合作','Explore proposed collaboration')}</a>
+<div class="actions"><a class="button secondary" href="${root}industries/${industrySlug(id)}/">${t('查看关联产业','View related industry')}</a>
+${id === 'aidc' || id === 'industrial' ? `<a class="button secondary" href="${root}lab/calculators/">${t('工程公式与计算器','Engineering formulas and calculators')}</a>` : ''}
+<a class="button secondary" href="${root}opportunities/">${t('查看拟议合作','Explore proposed collaboration')}</a></div>
 </div></article>`);
   }
 
@@ -308,18 +316,39 @@ ${marketBody}</div></section>`;
   savePage('partners/', insertSection(partnerPage, 'merged-opportunities', '<section class="section " id="apply">', marketSection));
 
   const platform = readPage('platform/');
-  const platformContents = platform.match(/<main id="main">(.*?)<\/main>/s)[1]
+  const platformMain = platform.match(/<main id="main">(.*?)<\/main>/s)[1];
+  const platformHero = platformMain.match(/<section\b.*?<\/section>/s)[0];
+  const storedPlatform = platformMain.match(/<!-- dct-platform-source -->(.*?)<!-- \/dct-platform-source -->/s)?.[1] || platformMain.slice(platformHero.length);
+  const rawPlatform = platformModules(storedPlatform, premium);
+  const platformContent = docLayout(rawPlatform, premium, 'platform');
+  const platformContents = platformHero
     .replace('<section class="subhero dark grid-bg">', '<section class="subhero dark grid-bg" id="ai-platform">')
-    .replace('<h1>AI Platform</h1>', '<h2>AI Platform</h2>');
+    .replace('<h1>AI Platform</h1>', '<div class="dct-subhero-name"><img src="/dm/assets/brand/icon-192.png" alt="" width="54" height="54"><h2>AI Platform</h2></div>') + platformContent;
   const platformScript = platform.match(/<script type="module" src="[^"]+\/platform\.mjs"><\/script>/)[0];
   const home = readPage('')
+    .replace(/<section class="hero [^"]*">.*?<\/section>/s, () => homeHero(premium))
     .replace(/<a href="#ai-platform">AI Platform<\/a>/, '')
     .replace('<a href="#architecture">', '<a href="#ai-platform">AI Platform</a><a href="#architecture">')
     .replace(platformScript, '')
     .replace('</head>', platformScript + '</head>');
-  savePage('', insertSection(home, 'merged-platform', '<section class="section tinted" id="ecosystem">', platformContents));
-  savePage('platform/', platform);
-  savePage('lab/', readPage('lab/'));
+  const homeWithPlatform = insertSection(home, 'merged-platform', '<section class="section tinted" id="ecosystem">', platformContents);
+  const evidenceLinks = `<section class="section" id="home-evidence"><div class="wrap"><h2>${t('技术可信度','Technical Evidence')}</h2><div class="dct-evidence-links">
+<a href="${root}lab/rfq/">${t('RFQ 分析','RFQ Analysis')} · Simulation</a><a href="${root}lab/calculators/">${t('工程计算器','Engineering Calculators')} · Beta</a>
+<a href="${root}insights/">${t('技术研究','Technical Research')}</a><a href="${root}technology/proof/">${t('证据与能力状态','Evidence & capability status')}</a>
+</div></div></section>`;
+  const industryWithShowcase = insertSection(homeWithPlatform, 'premium-industry', '<div class="industry-tabs"', industryLinks);
+  const homeWithFlywheel = insertSection(industryWithShowcase, 'premium-flywheel', '<figure class="diagram" id="arch-3"', industryFlywheel(t));
+  savePage('', insertSection(homeWithFlywheel, 'premium-evidence', '<section class="section " id="cooperate">', evidenceLinks)
+    .replace('class="regional-network"', 'class="regional-network" id="regional-network"')
+    .replace('id="regional-network" id="regional-network"', 'id="regional-network"'));
+  savePage('platform/', platform.replace(platformMain, () => platformHero + docLayout(rawPlatform, premium, 'platform', true)));
+  const lab = readPage('lab/');
+  const labMain = lab.match(/<main id="main">(.*?)<\/main>/s)[1];
+  const labHero = labMain.match(/<section\b.*?<\/section>/s)[0];
+  const rawLab = labMain.match(/<!-- dct-lab-source -->(.*?)<!-- \/dct-lab-source -->/s)?.[1] || labMain.slice(labHero.length);
+  savePage('lab/', lab.replace(labMain, () => labHero
+    .replace('<h1>AI Lab</h1>', `<h1>${t('产业智能工作台','Industrial Intelligence Workbench')}</h1>`)
+    + workbench(`<!-- dct-lab-source -->${rawLab}<!-- /dct-lab-source -->`, { ...premium, route:'lab/' })));
 
   page('lab/rfq', t('AI采购需求分析','AI RFQ Matching'), t('将采购文本拆解为需求矩阵、筛选条件和PoC计划。数值硬性条件由确定性规则检查。','Extract a requirements matrix, screening criteria and PoC plan. Deterministic rules check numeric constraints.'), `<section class="section"><div class="wrap v2-tool">
 <p id="provider-status" role="status">${t('正在检查接口配置。','Checking provider configuration.')}</p>
@@ -334,6 +363,7 @@ ${marketBody}</div></section>`;
 <button class="button primary" disabled>${t('分析采购需求','Analyze RFQ')}</button>
 </form><div id="rfq-result" aria-live="polite"></div>
 </div></section>`, 'rfq-client.mjs');
+  buildAlliance(page, premium);
 }
 
 const originalRoutes = ['', 'platform/', 'lab/', 'partners/'].flatMap(route=>['/dm/'+route,'/dm/en/'+route]);

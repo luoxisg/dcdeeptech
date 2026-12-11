@@ -10,15 +10,20 @@ import { opportunities } from '../../dm/assets/opportunities.mjs';
 import { openCrm, statuses, csvRows } from './crm.mjs';
 import { adminAuthenticated, fault, json, rateLimiter, readJson } from './http.mjs';
 import { assessRfq, providerMode } from './rfq.mjs';
+import { alliancePortal } from './gga-portal.mjs';
 
 const publicDirectory = fileURLToPath(new URL('../../dm', import.meta.url));
 const adminDirectory = new URL('./admin/', import.meta.url);
-const contentTypes = { '.html':'text/html; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.xml':'application/xml; charset=utf-8', '.png':'image/png' };
+const contentTypes = { '.html':'text/html; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.xml':'application/xml; charset=utf-8', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2' };
 
 async function asset(res, filename) {
   const data = await readFile(filename);
   const path = filename instanceof URL ? filename.pathname : filename;
-  res.writeHead(200, { 'Content-Type': contentTypes[extname(path)] });
+  const headers = { 'Content-Type': contentTypes[extname(path)] };
+  if (typeof filename === 'string' && filename.startsWith(resolve(publicDirectory, 'assets', 'brand') + sep)) {
+    headers['Cache-Control'] = 'public, max-age=86400';
+  }
+  res.writeHead(200, headers);
   res.end(data);
 }
 
@@ -27,6 +32,7 @@ export function createDmServer({ crm, origin, password, trustProxy = false, env 
   const applicationLimiter = rateLimiter(12, 60_000);
   const globalApplications = rateLimiter(120, 60_000);
   const adminLimiter = rateLimiter(20, 60_000);
+  const allianceLimiter = rateLimiter(15, 60_000);
   const rfqLimiter = rateLimiter(8, 60_000);
   const globalRfq = rateLimiter(30, 60_000);
   const ip = req => trustProxy ? req.headers['x-dm-client-ip'] ?? req.socket.remoteAddress : req.socket.remoteAddress;
@@ -113,6 +119,7 @@ export function createDmServer({ crm, origin, password, trustProxy = false, env 
         }
         throw fault(404, 'Not found.');
       }
+      if (alliancePortal(req,res,url,env,()=>allianceLimiter(ip(req)))) return;
       if (serveStatic && method === 'GET' && pathname.startsWith('/dm/') && !pathname.startsWith('/dm/api/')) {
         const relative = decodeURIComponent(pathname.slice(4)) + (pathname.endsWith('/') ? 'index.html' : '');
         const file = await realpath(resolve(publicDirectory, relative));
