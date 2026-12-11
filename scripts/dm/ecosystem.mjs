@@ -33,7 +33,7 @@ export const streetDiagrams = [
   ['V2-25',dual('产品体验反馈闭环','Product trial feedback loop'),dual('同意后参与|任务测试|故障及反馈|制造商修订','Consent and participation|Task test|Failures and feedback|Manufacturer revision'),dual('默认使用汇总反馈，个人记录按授权保存。','Use aggregated feedback by default. Keep personal records only with authorization.')],
   ['V2-26',dual('AI商户Agent','Merchant agent'),dual('商品知识|受控推荐|人工确认|线索归档','Product knowledge|Controlled recommendation|Human confirmation|Lead record'),dual('客服不得承诺未经确认的价格、库存或资质。','Do not issue unverified commitments about price, inventory or credentials.')],
   ['V2-27',dual('街区物联网','District IoT'),dual('摄像头与传感器|边缘网关|事件平台|人员响应','Cameras and sensors|Edge gateway|Event platform|Staff response'),dual('场景验证前需确定网络隔离、掉线处理及保留期限。','Scope network isolation, offline behavior and retention before trials.')],
-  ['V2-28',dual('深圳—新加坡—柔佛商业网络','Shenzhen–Singapore–Johor network'),dual('深圳制造能力|新加坡需求及治理|柔佛场景验证|区域交付','Shenzhen manufacturing|Singapore demand and governance|Johor validation|Regional delivery'),dual('拟议责任分工。正式合作以明确协议为准。','Proposed responsibilities. Formal collaboration depends on agreed terms.')],
+  ['V2-28',dual('新加坡与全球产业商业化网络','Singapore and the global commercialization network'),dual('全球技术与制造能力|新加坡需求及治理|柔佛场景验证|区域交付','Global industrial partners|Singapore demand and governance|Johor validation|Regional delivery'),dual('拟议责任分工。正式合作以明确协议为准。','Proposed responsibilities. Formal collaboration depends on agreed terms.')],
 ];
 
 export const research = [

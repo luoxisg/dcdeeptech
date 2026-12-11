@@ -8,7 +8,7 @@ const download = document.querySelector('#assessment-download');
 const print = document.querySelector('#assessment-print');
 let report = '';
 const routes = {
-  product:'SZ-SI / DCT-AIS',quality:'DCT-IIOS',brand:'JM-DI / PH-MPO',docs:'JM-DI / DCT-IIOS',
+  product:'DCT-IIOS / DCT-AIS',quality:'DCT-IIOS',brand:'JM-DI / PH-MPO',docs:'JM-DI / DCT-IIOS',
   price:'DCT-IIOS',sales:'DCT-IIOS / PH-MPO',delivery:'FZ-PS / DCT-TAC',support:'DCT-AIS / DCT-IIOS',channel:'DCT-TAC / DCT-IIOS',
 };
 const labels = {

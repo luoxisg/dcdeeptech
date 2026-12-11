@@ -9,7 +9,7 @@ export const demoGraph = {
     ['cdu', 'Product', 'Sample CDU', 'Simulated equipment with specifications from the lab example.', 475, 200],
     ['rack', 'Product', 'Sample rack', 'Used to verify clearance and external interfaces.', 660, 95],
     ['ups', 'Product', 'Sample UPS', 'Used to verify power and acceptance interfaces.', 670, 295],
-    ['maker', 'Supplier', 'Sample Chinese manufacturer', 'A fictional liquid-cooling supplier.', 110, 380],
+    ['maker', 'Supplier', 'Sample liquid-cooling supplier', 'A fictional liquid-cooling supplier.', 110, 380],
     ['si', 'Partner', 'Sample regional integrator', 'A simulated Singapore integration and maintenance provider.', 280, 370],
     ['standard', 'Standard', 'Sample technical standard', 'A fictional acceptance specification used to illustrate relationships.', 670, 200],
     ['poc', 'Project', 'Sample PoC', 'Simulated on-site validation for the review workflow.', 475, 390],

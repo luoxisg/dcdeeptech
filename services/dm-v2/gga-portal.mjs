@@ -38,7 +38,7 @@ export function alliancePortal(req, res, url, env, allowed) {
   const selection = url.searchParams.get('status');
   const filter = Object.hasOwn(stages,selection) ? selection : '';
   const ops = view === 'shenzhen';
-  const title = ops ? t('深圳科技企业国际化增长中心','Shenzhen Global Growth Centre') : t('DC Deep Tech 联合运营中心','DC Deep Tech Joint Operations');
+  const title = ops ? t('企业国际增长中心','Enterprise Growth Centre') : t('DC Deep Tech 联合运营中心','DC Deep Tech Joint Operations');
   const table = rows => `<div class="table-wrap"><table><thead><tr>${t(['项目编号','产业','阶段','服务','示例金额'],['Reference','Sector','Stage','Service','Illustrative amount']).map(key=>`<th scope="col">${key}</th>`).join('')}</tr></thead>
 <tbody>${rows.filter(row=>!filter||row[2]===filter).map(([id,sector,stage,service,value])=>`<tr><th scope="row">${id}</th><td>${sector}</td><td>${t(stages[stage],stage)}</td><td>${service}</td><td>${value}</td></tr>`).join('')}</tbody></table></div>`;
   const pairs = t([

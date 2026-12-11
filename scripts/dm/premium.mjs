@@ -24,7 +24,7 @@ export function premiumChrome(html, { root, route, alternateRoot, industries, t,
   const ecosystemLabel = t('国际产业生态', 'Ecosystem');
   const partnerLabel = t('成为合作伙伴', 'Become a Partner');
   const ecosystemLinks = [
-    ['#ecosystem', t('深圳制造商生态','Shenzhen manufacturing')],
+    ['#ecosystem', t('全球产业伙伴','Global industrial partners')],
     ['ecosystem/', 'Singapore TACs'], ['ai-street/', 'Johor AI Street'],
     ['#regional-network', 'Regional Delivery Network'], ['partners/#MPO-01', 'PH-MPO'],
   ];
@@ -71,7 +71,7 @@ ${link('#ai-platform',t('AI中台','AI Platform'))}${link('industries/',industry
 export function homeHero({ t, root, escape }) {
   const stages = [
     ['Global Industrial Demand', '全球产业需求', '采购目标、应用场景和当地工程约束。', 'Procurement goals, use cases and local engineering constraints.'],
-    ['China Manufacturing', '中国制造', '制造商产能、质量管理及出口准备度。', 'Manufacturing capacity, quality management and export readiness.'],
+    ['Global Supply', '全球先进制造', '制造商产能、质量管理及出口准备度。', 'Manufacturing capacity, quality management and export readiness.'],
     ['Technical Evidence', '技术证据', '规格、测试记录和可追溯的工程证据。', 'Specifications, test records and traceable engineering evidence.'],
     ['Industry Intelligence', '产业情报', '产业链、市场信号及区域生态。', 'Value chains, market signals and regional ecosystems.'],
     ['Intelligent Matching', '智能匹配', '用硬性技术条件和证据覆盖率筛选方案。', 'Screen options against engineering requirements and evidence coverage.'],
@@ -84,7 +84,7 @@ export function homeHero({ t, root, escape }) {
 <div class="hero-copy"><p class="eyebrow"><span class="signal"></span>SINGAPORE · INDUSTRIAL INTELLIGENCE</p>
 <h1>${t('让产业需求与先进技术精准连接','Intelligence for the Physical Economy.')}</h1>
 ${t('<p class="hero-en" lang="en">Intelligence for the Physical Economy.</p>','')}
-<p class="hero-description">${t('通过多智能体、产业知识图谱、工程技术匹配及区域交付生态，将先进制造能力转化为国际产业商业价值。','Connect advanced manufacturing to global industrial demand through multi-agent workflows, industrial knowledge graphs, engineering validation and regional delivery.')}</p>
+<p class="hero-description">${t('通过多智能体、产业知识图谱、工程技术匹配及区域交付生态，将先进制造能力转化为国际产业商业价值。','From Singapore, DC Deep Tech connects technology providers and industrial buyers worldwide through industrial AI, engineering validation and regional delivery partnerships.')}</p>
 <div class="actions"><a class="button primary" href="#ai-platform">${t('探索AI产业智能中台','Explore the AI Platform')}</a><a class="button secondary" href="${root}lab/">${t('体验AI Lab','Try AI Lab')}</a><a class="button text" href="${root}partners/#apply">${t('成为合作伙伴','Become a Partner')} ↗</a></div>
 </div><figure class="dct-network" id="arch-1" aria-labelledby="hero-network-title">
 <figcaption id="hero-network-title">${t('产业智能数据流','Industrial Intelligence Data Flow')}</figcaption>

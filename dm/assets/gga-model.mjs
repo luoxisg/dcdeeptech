@@ -5,7 +5,7 @@ export const fields = [
   ['conversion','付费服务转化率 (%)','Paid conversion (%)',0,100,.1],
   ['fee','月服务费 (SGD)','Monthly service fee (SGD)',0,1000000,.01],
   ['months','平均付费月数','Average paid months',0,12,1],
-  ['china','中国运营方分配比例 (%)','China operator allocation (%)',0,100,.1],
+  ['china','企业服务方分配比例 (%)','Enterprise services operator allocation (%)',0,100,.1],
   ['global','国际运营方分配比例 (%)','Global operator allocation (%)',0,100,.1],
   ['direct','第三方直接服务成本 (SGD)','Third-party direct service costs (SGD)',0,1000000000,.01],
   ['fixed','新增固定运营成本 (SGD)','Additional fixed operating costs (SGD)',0,1000000000,.01],

@@ -6,7 +6,7 @@ export function buildAlliance(page, { root, industries, t, escape }) {
   const status = t('拟议联盟 · 审阅预览','Proposed alliance · review preview');
   const navLinks = [
     ['',t('联盟概览','Alliance')],
-    ['china/',t('中国企业增长中心','China Growth')],
+    ['china/',t('企业国际增长中心','Enterprise Growth')],
     ['global/',t('全球产业智能中心','Global Intelligence')],
     ['services/',t('联合服务','Joint Services')],
     ['growth/',t('收益模拟','Growth Model')],
@@ -25,36 +25,37 @@ export function buildAlliance(page, { root, industries, t, escape }) {
 ${cycle ? `<p class="loop-note">${t('交付与客户反馈回流到下一轮服务识别。','Delivery and client feedback inform the next service discovery cycle.')}</p>` : ''}</figure>`;
   };
   const proposed = t('双方职责、联合品牌授权、收益和客户权益须以正式协议为准。','Roles, co-brand authorization, revenue and customer rights are subject to a formal agreement.');
-  const china = t('新中泰然投资拟牵头国内企业运营，负责企业组合、客户关系、资源整合、制造商筛选与增值服务。','新中泰然投资 is the proposed China operating lead for portfolio development, client relationships, resource coordination, manufacturer screening and value-added services.');
+  const china = t('拟邀请各地企业服务伙伴协助企业准入、客户联络、能力评估及增值服务。具体职责待确认。','Enterprise service partners across markets may support onboarding, client relationships, capability screening and value-added services. Responsibilities remain subject to agreement.');
   const global = t('DC Deep Tech 拟牵头新加坡国际运营，负责 DCT-IIOS、海外需求、技术销售、PoC 与区域交付。','DC Deep Tech is the proposed Singapore operating lead for DCT-IIOS, overseas demand, technical sales, PoCs and regional delivery.');
   const joint = t('双方共同设计服务、推进联合销售、登记项目，并按授权管理客户关系及收益。','Both operators propose to design services, develop sales, register deals and manage client relationships and revenue within granted permissions.');
   const support = t('拟议支持范围包括 JM-DI 九米数字基础设施、FZ-PS FOZL 专业服务、PH-MPO 菲律宾营销流程外包、DCT-TAC 与 DCT-AIS。','Proposed support covers JM-DI digital infrastructure, FZ-PS FOZL professional services, PH-MPO marketing process outsourcing, DCT-TAC and DCT-AIS.');
   const draft = (path,title,description,body,script = '', options = {}) =>
     page('alliance' + (path ? '/' + path : ''), title, description, nav + body, script, { alliance:true, ...options });
-  const routeTitle = t('让中国科技企业获得新的利润增长与新的海外市场','Unlock New Revenue and New Global Markets.');
-  const intro = t('联合深圳科技企业服务网络与新加坡 AI 产业智能中台，为中国创新企业建立从产品国际化、海外市场发现、技术验证到区域销售及交付的商业化路径。','Connecting Shenzhen enterprise services with Singapore-based industrial AI, from export readiness and demand discovery through technical validation, regional sales and delivery.');
+  const routeTitle = t('帮助科技企业拓展全球市场','Unlock New Revenue and New Global Markets.');
+  const intro = t('以新加坡为运营枢纽，连接不同市场的科技企业、产业客户和交付伙伴，支持市场需求发现、工程验证及区域商业化。','Coordinated from Singapore, the proposed alliance connects technology companies, industrial buyers and delivery partners across markets, from demand discovery and engineering validation to commercialization.');
+  const partnerLabel = t(allianceBrand.partnerName, 'Enterprise service partners');
   const partnerBrand = allianceBrand.approvedPartnerLogo
-    ? `<img src="${escape(allianceBrand.approvedPartnerLogo)}" alt="${escape(allianceBrand.partnerName)}">`
-    : escape(allianceBrand.partnerName);
+    ? `<img src="${escape(allianceBrand.approvedPartnerLogo)}" alt="${escape(partnerLabel)}">`
+    : escape(partnerLabel);
   const brands = `<div class="gga-brands"><a href="${root}alliance/global/"><img src="/dm/assets/brand/logo-horizontal.webp" alt="DC DEEPTECH" width="488" height="95"></a>
-<span aria-hidden="true">×</span><a class="gga-china-brand" href="${root}alliance/china/" lang="zh-Hans">${partnerBrand}</a></div>`;
+<span aria-hidden="true">×</span><a class="gga-china-brand" href="${root}alliance/china/">${partnerBrand}</a></div>`;
   const allianceHero = `<section class="subhero dark grid-bg gga-hero"><div class="wrap gga-hero-layout"><div>
 ${brands}<p class="eyebrow">GLOBAL GROWTH ALLIANCE</p><span class="status planned">${status}</span><h1>${routeTitle}</h1><p>${intro}</p>
 ${actions([['alliance/#operating-model',t('探索联合增长联盟','Explore the alliance')],['lab/export-readiness/',t('评估企业国际化机会','Assess export readiness')],['alliance/markets/',t('寻找海外产业市场','Explore overseas markets')],['alliance/join/',t('申请战略合作','Explore partnership')]])}
 </div><figure class="gga-hero-model" aria-label="${t('双核心增长模式','Dual-core growth model')}">
 <div class="gga-hero-operators">
-<div><strong lang="zh-Hans">新中泰然投资</strong><span>${t('企业服务 · 中国运营','Enterprise services · China operations')}</span></div>
+<div><strong>${t('企业服务伙伴','Enterprise service partners')}</strong><span>${t('企业服务 · 企业准入','Enterprise services · onboarding')}</span></div>
 <div><strong>DC Deep Tech</strong><span>${t('产业智能 · 国际运营','Industrial intelligence · Global operations')}</span></div>
 </div>
 <div class="gga-hero-bridge"><strong>Global Growth Alliance</strong><span>${t('技术底座：DCT-IIOS','Technology platform: DCT-IIOS')}</span></div>
 <div class="gga-hero-outcomes"><strong>NEW REVENUE</strong><strong>NEW MARKETS</strong></div>
 </figure></div></section>`;
-  const industryFields = t(['中国供给','目标市场','AI 中台赋能','联合商业机会'],['China supply','Target markets','Industrial AI support','Joint opportunities']);
+  const industryFields = t(['全球技术供给','目标市场','AI 中台赋能','联合商业机会'],['Global technology supply','Target markets','Industrial AI support','Joint opportunities']);
   const miniMatrix = industries.map(item=>`<details class="card"><summary>${escape(item.name)}</summary>
 <dl class="facts">${sectorGrowth[item.id].map((value,i)=>`<dt>${industryFields[i]}</dt><dd>${escape(local(value))}</dd>`).join('')}</dl>
 ${actions([['industries/' + (item.id === 'industrial' ? 'industrial-ai' : item.id) + '/',t('产业知识','Industry knowledge')],['lab/', 'AI Lab']])}</details>`).join('');
   const coreDiagram = diagram(1,t('双核心联合运营架构','Dual-core operating architecture'),[
-    [t('中国运营中心','China operations'),china],[t('共同运营层','Joint operations'),joint],
+    [t('企业服务协调','Enterprise services'),china],[t('共同运营层','Joint operations'),joint],
     [t('新加坡运营中心','Singapore operations'),global],[t('专业支持','Specialist support'),support],
     [t('联合产出','Joint outcomes'),t('新增服务收入、海外商机、区域伙伴与产业知识。','Service income, overseas opportunities, regional partnerships and industrial knowledge.')],
   ]);
@@ -71,10 +72,10 @@ ${actions([['industries/' + (item.id === 'industrial' ? 'industrial-ai' : item.i
   ]);
   draft('',t('国际化增长联盟','Global Growth Alliance'),intro,
     `<section class="section" id="operating-model"><div class="wrap"><h2>${t('两个运营核心，一个增长联盟','Two operating leads, one growth alliance')}</h2>
-<div class="gga-dual"><article><h3>新中泰然投资</h3><p>${china}</p></article><article><h3>Global Growth Alliance</h3><p>${joint}</p></article><article><h3>DC Deep Tech</h3><p>${global}</p></article></div>
+<div class="gga-dual"><article><h3>${t('企业服务伙伴','Enterprise service partners')}</h3><p>${china}</p></article><article><h3>Global Growth Alliance</h3><p>${joint}</p></article><article><h3>DC Deep Tech</h3><p>${global}</p></article></div>
 <p>${proposed}</p>${coreDiagram}
-${diagram(2,t('中国企业资源与海外市场连接','China supply and overseas market connection'),[
-  [t('深圳企业组合','Shenzhen portfolios'),china],['DCT-IIOS',t('将供给、需求和工程证据关联。','Connect supply, demand and engineering evidence.')],[t('海外市场','Overseas markets'),global],
+${diagram(2,t('全球技术与产业市场对接','Global technology and industrial market access'),[
+  [t('国际企业网络','International enterprise network'),china],['DCT-IIOS',t('将供给、需求和工程证据关联。','Connect supply, demand and engineering evidence.')],[t('海外市场','Overseas markets'),global],
 ])}</div></section>`
     + section(t('新的利润增长，新的海外市场','New Revenue. New Markets. Shared Growth.'),cards([
       ['New Revenue',t('国际化评估、研究、数字基础设施及落地服务形成一次性收入，持续销售运营与联合项目扩展客户价值。','Readiness, research, digital infrastructure and establishment support create scoped service income. Recurring sales operations and joint projects extend customer value.')],
@@ -87,17 +88,17 @@ ${diagram(2,t('中国企业资源与海外市场连接','China supply and overse
     '', { hero:allianceHero });
 
   const chinaModules = t([
-    ['科技企业资源网络','依据授权维护国内企业服务网络。'],['企业客户组合分析','按产业、能力与需求分层。'],
+    ['科技企业资源网络','依据授权维护各地企业服务网络。'],['企业客户组合分析','按产业、能力与需求分层。'],
     ['制造商技术画像','登记产品、验证资料、产能及出口准备度。'],['国际化服务识别','与现有客户确认目标市场和付费服务需求。'],
-    ['企业增值运营','以评估、英文基础设施、海外销售和交付丰富服务触点。'],['国内外资源协同','按项目授权与国际团队联动。'],
+    ['企业增值运营','以评估、英文基础设施、海外销售和交付丰富服务触点。'],['跨市场资源协同','按项目授权与国际团队联动。'],
   ],[
-    ['Enterprise network','Maintain authorized domestic service relationships.'],['Portfolio analysis','Segment companies by industry, capability and demand.'],
+    ['Enterprise network','Maintain authorized enterprise service relationships across markets.'],['Portfolio analysis','Segment companies by industry, capability and demand.'],
     ['Manufacturer profiling','Capture products, validation, capacity and export readiness.'],['Internationalization needs','Confirm target markets and paid service needs with clients.'],
     ['Value-added operations','Extend service touchpoints through readiness, digital infrastructure, sales and delivery.'],['Resource coordination','Work across teams under project-level authorization.'],
   ]);
-  draft('china',t('将深圳科技企业服务网络转化为国际化增长能力','Turn Shenzhen’s Enterprise Network into International Growth'),china,
-    section(t('中国企业增长中心','China Enterprise Growth Centre'),cards(chinaModules) + diagram(9,t('企业服务产品体系','Enterprise service system'),[
-      [t('传统企业服务','Domestic services'),china],[t('国际化能力评估与数字基础设施','Readiness and digital infrastructure'),chinaModules[3][1]],
+  draft('china',t('帮助企业进入国际市场','Help Enterprises Enter Global Markets'),china,
+    section(t('企业国际增长中心','Enterprise Growth Centre'),cards(chinaModules) + diagram(9,t('企业服务产品体系','Enterprise service system'),[
+      [t('企业服务','Enterprise services'),china],[t('国际化能力评估与数字基础设施','Readiness and digital infrastructure'),chinaModules[3][1]],
       [t('海外产业销售与技术商业化','International technical sales'),global],[t('持续运营服务','Continuing operations'),chinaModules[4][1]],
     ]) + actions([['alliance/services/',t('查看联合服务','Joint services')],['lab/export-readiness/',t('运行成熟度评估','Run readiness assessment')]])));
 
@@ -123,7 +124,7 @@ ${diagram(2,t('中国企业资源与海外市场连接','China supply and overse
 <span class="eyebrow">GGA-${id} · ${t('拟议服务','Proposed service')}</span><h3>${local(title)}</h3>
 <dl class="facts">${[
     [t('目标','Objective'),local(value)],[t('适用企业','For'),local(audience)],[t('输入资料','Inputs'),local(inputs)],[t('AI 中台','AI platform'),local(ai)],
-    [t('人工服务','Human services'),local(human)],[t('交付物','Deliverables'),local(deliverable)],[t('双方职责','Responsibilities'),t('中方负责国内企业服务与授权资料，国际方负责海外运营及证据审查。','China operations handles domestic services and approved client information. Global operations handles overseas work and evidence review.')],
+    [t('人工服务','Human services'),local(human)],[t('交付物','Deliverables'),local(deliverable)],[t('双方职责','Responsibilities'),t('企业服务伙伴拟负责企业准入和授权资料；新加坡协调团队拟负责市场运营及证据审查。','Enterprise service partners may handle onboarding and authorized information. The Singapore coordination team may handle market operations and evidence review.')],
     [t('收费方式','Pricing model'),local(billing)+' · '+t('按服务范围评估','Scoped assessment')],
   ].map(([key,value])=>`<dt>${key}</dt><dd>${value}</dd>`).join('')}</dl>
   ${actions([['alliance/join/?service=GGA-'+id,t('了解申请路径','Explore the application route')]])}</article>`).join('');
@@ -147,7 +148,7 @@ ${diagram(2,t('中国企业资源与海外市场连接','China supply and overse
 
   const marketLabels = t(['重点产业','目标客户','市场进入','已核实及待确认','本地资源','技术及合规要求'],['Priority sectors','Target clients','Market entry','Evidence & open items','Local resources','Engineering & compliance']);
   draft('markets',t('全球市场拓展中心','Global Market Development'),t('面向 B2B 工业项目、B2C 体验和企业 AI 服务的目标市场及拟议渠道。','Target markets and proposed pathways for B2B industrial projects, B2C trials and enterprise AI.'),section(t('区域合作网络','Regional market network'),
-    `<figure class="diagram gga-diagram" id="GGA-ARCH-12"><figcaption>GGA-ARCH-12 · ${t('深圳—新加坡—柔佛—菲律宾—东盟','Shenzhen–Singapore–Johor–Philippines–ASEAN')}</figcaption>
+    `<figure class="diagram gga-diagram" id="GGA-ARCH-12"><figcaption>GGA-ARCH-12 · ${t('全球技术网络—新加坡—柔佛—菲律宾—东盟','Global technology network–Singapore–Johor–Philippines–ASEAN')}</figcaption>
 <div class="gga-market-grid">${markets.map(([id,zh,en,...values])=>`<details class="card" id="${id}"><summary>${t(zh,en)}</summary><dl class="facts">
 ${values.slice(0,6).map((value,i)=>`<dt>${marketLabels[i]}</dt><dd>${local(value)}</dd>`).join('')}</dl><a class="text-link" href="${root + (values[6][0].startsWith('../') ? values[6][0].slice(3) : 'alliance/'+values[6][0])}">${t('查看相关资料与机会','Related resources and opportunities')} ↗</a></details>`).join('')}</div></figure>`
     + diagram(11,t('新加坡 TACs 市场开发网络','Singapore TAC market development network'),[
@@ -176,13 +177,13 @@ ${values.slice(0,6).map((value,i)=>`<dt>${marketLabels[i]}</dt><dd>${local(value
     section(t('拟议权益与数据机制','Proposed rights and data framework'),diagram(13,t('双方客户及商业权益保护','Mutual protection of customers and commercial rights'),rights)
       + diagram(14,t('联合项目运营及收益分配','Joint opportunity operations and allocation'),[rights[0],rights[5],rights[3]])
       + diagram(15,t('双运营工作台与数据权限','Dual workbenches and data permissions'),[
-        [t('中国运营视图','China operations view'),china],[t('经授权共享项目视图','Authorized joint project view'),rights[4][1]],[t('国际运营视图','Global operations view'),global],
+        [t('企业服务视图','Enterprise services view'),china],[t('经授权共享项目视图','Authorized joint project view'),rights[4][1]],[t('国际运营视图','Global operations view'),global],
       ]) + diagram(16,t('联合国际化 90 天试点路线','Proposed 90-day pilot roadmap'),timeline)));
 
   const intents = t(['新的海外市场','企业国际化服务','联合技术商业化','海外销售及渠道','产品场景验证','企业服务商战略合作'],
     ['New overseas markets','Enterprise internationalization services','Joint commercialization','Overseas sales and channels','Product scenario validation','Strategic enterprise-services collaboration']);
-  const roles = t(['深圳高科技企业','中国企业服务机构','制造商','国际采购客户','AI 技术企业','系统集成商','产业联盟','海外经销商','场景运营伙伴','专业服务及营销外包机构'],
-    ['Shenzhen technology company','China enterprise service provider','Manufacturer','International buyer','AI company','System integrator','Industry association','Overseas distributor','Scenario partner','Professional or marketing services provider']);
+  const roles = t(['科技企业','企业服务机构','制造商','国际采购客户','AI 技术企业','系统集成商','产业联盟','海外经销商','场景运营伙伴','专业服务及营销外包机构'],
+    ['Technology company','Enterprise service provider','Manufacturer','International buyer','AI company','System integrator','Industry association','Overseas distributor','Scenario partner','Professional or marketing services provider']);
   const selector = (name, labels) => `<select name="${name}" required>${labels.map((label,i)=>`<option value="${i}">${label}</option>`).join('')}</select>`;
   draft('join',t('联合合作申请','Alliance Partnership Enquiry'),t('联合受理尚未开放。请选择身份与方向，查看拟议对接路径。','Alliance intake is pending. Select a role and goal to preview the proposed routing.'),
     section(t('合作方向预览','Preview a partnership pathway'),`<form id="gga-enquiry" class="v2-tool" data-root="${root}">

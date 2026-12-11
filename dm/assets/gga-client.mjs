@@ -43,7 +43,7 @@ if (model) {
         [t('单客户服务期毛利','Gross value per client over paid term'),money(data.customerGross)],
         [t('净利润','Net income'),t('未建模','Outside model scope')],
       ];
-      const operators = t(['中国运营方','国际运营方'],['China operator','Global operator']);
+      const operators = t(['企业服务方','国际运营方'],['Enterprise services operator','Global operator']);
       output.innerHTML = `<h2>${t('测算结果','Scenario results')}</h2><dl class="gga-metrics">${metrics.map(([label,value])=>
         `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
 ${bars(t('企业资源转化漏斗','Enterprise conversion funnel'),[
@@ -92,7 +92,7 @@ if (enquiry) {
     const roleMessage = role === '3'
       ? t('海外采购及技术需求由 DC Deep Tech 国际运营团队拟议接洽。','DC Deep Tech’s international team is the proposed contact for overseas procurement and technology demand.')
       : ['0','1','2'].includes(role)
-        ? t('国内企业及企业服务需求拟由双方授权运营团队接洽。','Authorized teams from both parties would handle China enterprise and service enquiries.')
+        ? t('企业准入及服务需求拟由经授权的团队接洽。','Authorized teams would handle onboarding and enterprise service enquiries.')
         : t('由相应运营团队评估合作类型与授权范围。','The relevant operations team would evaluate partnership type and authorization scope.');
     route.textContent = roleMessage + (joint ? ' ' + t('符合条件的项目可经授权后进入联合评估。','Eligible projects may advance to joint review with authorization.') : '');
     link.href = enquiry.dataset.root + 'partners/?type=' + roleIds[Number(role)] + '#apply';

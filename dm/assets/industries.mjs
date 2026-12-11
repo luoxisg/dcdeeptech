@@ -23,7 +23,7 @@ export const industries = [
     ],
     products: '智能喂食设备、饮水设备、监控及互动设备、智能猫砂盆、定位与活动监测、健康管理应用、门店智能体。健康功能聚焦日常观察。',
     market: '面向新加坡及东盟零售，优先验证热湿环境与本地售后需求。',
-    partners: '中国宠物设备制造商、零售渠道、宠物服务机构、IoT企业及社区运营方。',
+    partners: '各地宠物设备制造商、零售渠道、宠物服务机构、IoT企业及社区运营方。',
   },
   {
     id: 'robotics', name: '家用机器人', en: 'Home Robotics', diagram: 16,

@@ -23,7 +23,7 @@ export const industries = [
     ],
     products: 'Smart feeders, fountains, cameras and interactive devices, litter boxes, location and activity tracking, wellness apps and shop agents. Wellness functions support everyday observation.',
     market: 'For Singapore and ASEAN retail, prioritize testing in hot and humid conditions and assess local support needs.',
-    partners: 'Chinese pet equipment manufacturers, retailers, pet services, IoT companies and community operators.',
+    partners: 'Pet equipment manufacturers worldwide, retailers, pet services, IoT companies and community operators.',
   },
   {
     id: 'robotics', name: 'Home robotics', en: 'Home Robotics', diagram: 16,
