@@ -1,5 +1,5 @@
 // Public review copy. The second value in each localized pair is English.
-export const allianceBrand = { partnerName:'企业服务伙伴', approvedPartnerLogo:'' };
+export const allianceBrand = { partnerName:'中新泰然投资公司', partnerNameEn:'Zhongxin Tairan Investment', approvedPartnerLogo:'' };
 
 export const allianceServices = [
   ['01',['企业国际化成熟度评估','Export Readiness Assessment'],['计划首次外销的企业','First-time exporters'],['产品资料、行业与目标市场','Product profile, industry and target market'],['识别准备度缺口','Identify readiness gaps'],['访谈并复核证据','Interview and review evidence'],['差距清单及优先行动','Gap register and prioritized actions'],['降低进入市场前的返工','Reduce market-entry rework'],['项目制','Fixed scope']],

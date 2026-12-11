@@ -25,7 +25,8 @@ export function buildAlliance(page, { root, industries, t, escape }) {
 ${cycle ? `<p class="loop-note">${t('交付与客户反馈回流到下一轮服务识别。','Delivery and client feedback inform the next service discovery cycle.')}</p>` : ''}</figure>`;
   };
   const proposed = t('双方职责、联合品牌授权、收益和客户权益须以正式协议为准。','Roles, co-brand authorization, revenue and customer rights are subject to a formal agreement.');
-  const china = t('拟邀请各地企业服务伙伴协助企业准入、客户联络、能力评估及增值服务。具体职责待确认。','Enterprise service partners across markets may support onboarding, client relationships, capability screening and value-added services. Responsibilities remain subject to agreement.');
+  const partnerLabel = t(allianceBrand.partnerName, allianceBrand.partnerNameEn + '（' + allianceBrand.partnerName + '）');
+  const china = t('中新泰然投资公司拟参与企业服务、客户联络、能力评估及市场拓展。具体职责待双方确认。','Zhongxin Tairan Investment is a proposed collaborator in enterprise services, client engagement, capability assessment and market development. Responsibilities remain subject to agreement.');
   const global = t('DC Deep Tech 拟牵头新加坡国际运营，负责 DCT-IIOS、海外需求、技术销售、PoC 与区域交付。','DC Deep Tech is the proposed Singapore operating lead for DCT-IIOS, overseas demand, technical sales, PoCs and regional delivery.');
   const joint = t('双方共同设计服务、推进联合销售、登记项目，并按授权管理客户关系及收益。','Both operators propose to design services, develop sales, register deals and manage client relationships and revenue within granted permissions.');
   const support = t('拟议支持范围包括 JM-DI 九米数字基础设施、FZ-PS FOZL 专业服务、PH-MPO 菲律宾营销流程外包、DCT-TAC 与 DCT-AIS。','Proposed support covers JM-DI digital infrastructure, FZ-PS FOZL professional services, PH-MPO marketing process outsourcing, DCT-TAC and DCT-AIS.');
@@ -33,7 +34,6 @@ ${cycle ? `<p class="loop-note">${t('交付与客户反馈回流到下一轮服�
     page('alliance' + (path ? '/' + path : ''), title, description, nav + body, script, { alliance:true, ...options });
   const routeTitle = t('帮助科技企业拓展全球市场','Unlock New Revenue and New Global Markets.');
   const intro = t('以新加坡为运营枢纽，连接不同市场的科技企业、产业客户和交付伙伴，支持市场需求发现、工程验证及区域商业化。','Coordinated from Singapore, the proposed alliance connects technology companies, industrial buyers and delivery partners across markets, from demand discovery and engineering validation to commercialization.');
-  const partnerLabel = t(allianceBrand.partnerName, 'Enterprise service partners');
   const partnerBrand = allianceBrand.approvedPartnerLogo
     ? `<img src="${escape(allianceBrand.approvedPartnerLogo)}" alt="${escape(partnerLabel)}">`
     : escape(partnerLabel);
@@ -44,7 +44,7 @@ ${brands}<p class="eyebrow">GLOBAL GROWTH ALLIANCE</p><span class="status planne
 ${actions([['alliance/#operating-model',t('探索联合增长联盟','Explore the alliance')],['lab/export-readiness/',t('评估企业国际化机会','Assess export readiness')],['alliance/markets/',t('寻找海外产业市场','Explore overseas markets')],['alliance/join/',t('申请战略合作','Explore partnership')]])}
 </div><figure class="gga-hero-model" aria-label="${t('双核心增长模式','Dual-core growth model')}">
 <div class="gga-hero-operators">
-<div><strong>${t('企业服务伙伴','Enterprise service partners')}</strong><span>${t('企业服务 · 企业准入','Enterprise services · onboarding')}</span></div>
+<div><strong>${escape(partnerLabel)}</strong><span>${t('企业服务 · 企业准入','Enterprise services · onboarding')}</span></div>
 <div><strong>DC Deep Tech</strong><span>${t('产业智能 · 国际运营','Industrial intelligence · Global operations')}</span></div>
 </div>
 <div class="gga-hero-bridge"><strong>Global Growth Alliance</strong><span>${t('技术底座：DCT-IIOS','Technology platform: DCT-IIOS')}</span></div>
@@ -72,7 +72,7 @@ ${actions([['industries/' + (item.id === 'industrial' ? 'industrial-ai' : item.i
   ]);
   draft('',t('国际化增长联盟','Global Growth Alliance'),intro,
     `<section class="section" id="operating-model"><div class="wrap"><h2>${t('两个运营核心，一个增长联盟','Two operating leads, one growth alliance')}</h2>
-<div class="gga-dual"><article><h3>${t('企业服务伙伴','Enterprise service partners')}</h3><p>${china}</p></article><article><h3>Global Growth Alliance</h3><p>${joint}</p></article><article><h3>DC Deep Tech</h3><p>${global}</p></article></div>
+<div class="gga-dual"><article><h3>${escape(partnerLabel)}</h3><p>${china}</p></article><article><h3>Global Growth Alliance</h3><p>${joint}</p></article><article><h3>DC Deep Tech</h3><p>${global}</p></article></div>
 <p>${proposed}</p>${coreDiagram}
 ${diagram(2,t('全球技术与产业市场对接','Global technology and industrial market access'),[
   [t('国际企业网络','International enterprise network'),china],['DCT-IIOS',t('将供给、需求和工程证据关联。','Connect supply, demand and engineering evidence.')],[t('海外市场','Overseas markets'),global],
