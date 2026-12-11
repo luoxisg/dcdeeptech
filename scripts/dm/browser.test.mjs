@@ -56,12 +56,36 @@ test('bilingual pages, alternate links and responsive width at four viewports',a
   }
 });
 
-test('opportunity filters, attributed submission and authenticated administration',async()=>{
+test('merged bilingual navigation opens the platform and industry resources',async()=>{
   const page = await browser.newPage({viewport:{width:390,height:900}});
-  await page.goto(origin+'/dm/en/opportunities/');
-  await page.locator('select[name=industry]').selectOption('aidc');
+  for (const lang of ['', 'en/']) {
+    const root = '/dm/' + lang;
+    await page.goto(origin + root);
+    const nav = page.locator('.site-header nav');
+    assert.deepEqual(await nav.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href'))),
+      [root, root + 'lab/', root + 'partners/', root + 'industries/']);
+    await page.locator('.anchor-bar a[href="#ai-platform"]').click();
+    await expect(page.locator('#ai-platform')).toBeVisible();
+    await page.locator('#agent-search').fill('A00');
+    await expect(page.locator('.agent-item:visible')).toHaveCount(1);
+    await nav.locator('a[href$="/industries/"]').click();
+    await expect(page.locator('#industry-knowledge a')).toHaveCount(8);
+    await expect(page.locator('#ecosystem-insights a')).toHaveCount(3);
+    await expect(page.locator('#industry-research a[href*="/insights/"][href$="/"]')).toHaveCount(8);
+    await page.locator('a[href="#benchmarks"]').click();
+    await expect(page.locator('#benchmarks tbody tr')).toHaveCount(6);
+    await expect(page.locator('#benchmarks')).toContainText('WeWork / German Accelerator');
+  }
+  await page.close();
+});
+
+test('merged opportunity filters, attributed submission and authenticated administration',async()=>{
+  const page = await browser.newPage({viewport:{width:390,height:900}});
+  await page.goto(origin+'/dm/en/partners/#opportunities');
+  const filters = page.locator('#opportunity-filters');
+  await filters.locator('select[name=industry]').selectOption('aidc');
   await expect(page.locator('#opportunity-count')).toHaveText('2 opportunities');
-  await page.locator('select[name=partner]').selectOption('manufacturer');
+  await filters.locator('select[name=partner]').selectOption('manufacturer');
   await expect(page.locator('#opportunity-count')).toHaveText('1 opportunity');
   await page.locator('#AIDC-01 a').click();
   await expect(page.locator('#application-opportunity')).toHaveText('Proposed opportunity: AIDC-01');

@@ -11,7 +11,7 @@ import { openCrm, statuses, csvRows } from './crm.mjs';
 import { adminAuthenticated, fault, json, rateLimiter, readJson } from './http.mjs';
 import { assessRfq, providerMode } from './rfq.mjs';
 
-const publicDirectory = fileURLToPath(new URL('../../dm/', import.meta.url)).replace(/\/$/, '');
+const publicDirectory = fileURLToPath(new URL('../../dm', import.meta.url));
 const adminDirectory = new URL('./admin/', import.meta.url);
 const contentTypes = { '.html':'text/html; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.svg':'image/svg+xml', '.xml':'application/xml; charset=utf-8', '.png':'image/png' };
 
