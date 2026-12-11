@@ -2,6 +2,16 @@ import { demoGraph, relations } from './graph.mjs';
 import { escape as e } from './ui.mjs';
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
+function labelText(name) {
+  const words = name.split(' ');
+  let firstLine = words.shift();
+  while (words.length && firstLine.length + words[0].length < 17) firstLine += ' ' + words.shift();
+  const secondLine = words.join(' ');
+  return '<text text-anchor="middle" dominant-baseline="middle">' +
+    '<tspan x="5" y="' + (secondLine ? '-5' : '1') + '">' + e(firstLine) + '</tspan>' +
+    (secondLine ? '<tspan x="5" y="9">' + e(secondLine) + '</tspan>' : '') + '</text>';
+}
+
 const typeColors = { Product: '#80d8e7', Evidence: '#efc78d', Demand: '#bfbaff', Project: '#b7dfac' };
 
 export function mountGraph(host) {
@@ -17,7 +27,7 @@ export function mountGraph(host) {
     types.map(type => '<option>' + e(type) + '</option>').join('') + '</select></label>' +
     '<button type="button" data-zoom="-1" aria-label="缩小图谱">缩小</button><button type="button" data-zoom="1" aria-label="放大图谱">放大</button>' +
     '<button type="button" data-reset>重置图谱</button><output aria-live="polite">100%</output></div>' +
-    '<div class="graph-stage"><svg viewBox="0 0 760 450" role="img" aria-label="模拟产业关系图，节点可拖动。也可使用下方按钮和键盘访问节点。"></svg></div>' +
+    '<div class="graph-stage" tabindex="0" role="region" aria-label="产业知识图谱"><svg viewBox="0 0 760 450" role="img" aria-label="模拟产业关系图，节点可拖动。也可使用下方按钮和键盘访问节点。"></svg></div>' +
     '<div class="toggle-list" role="group" aria-label="图谱节点"></div><div class="result-card graph-detail" aria-live="polite"></div>' +
     '<details><summary>查看关系词典</summary><dl class="facts">' + Object.entries(relations).map(([name, meaning]) =>
       '<dt>' + e(name) + '</dt><dd>' + e(meaning) + '</dd>').join('') + '</dl></details>');
@@ -50,7 +60,7 @@ export function mountGraph(host) {
       return '<g class="' + className + '" data-node="' + id + '" transform="translate(' + x + ' ' + y + ')">' +
         '<title>' + e(name) + ' · ' + e(type) + '</title><rect x="-66" y="-17" width="132" height="34"/>' +
         '<circle cx="-55" cy="0" r="3" fill="' + (typeColors[type] ?? '#a0c0d5') + '"/>' +
-        '<text x="5" y="1" text-anchor="middle" dominant-baseline="middle">' + e(name) + '</text></g>';
+        labelText(name) + '</g>';
     }).join('');
     percentage.value = Math.round(100 * zoom) + '%';
     host.querySelector('[data-zoom="-1"]').disabled = zoom <= 1;

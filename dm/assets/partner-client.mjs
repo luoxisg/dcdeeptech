@@ -34,7 +34,14 @@ function displayErrors(errors) {
 }
 
 for (const button of buttons) {
-  button.addEventListener('click', () => showPartner(partners.find(item => item.id === button.dataset.partner)));
+  button.addEventListener('click', () => {
+    const partner = partners.find(item => item.id === button.dataset.partner);
+    showPartner(partner);
+    const url = new URL(location.href);
+    url.searchParams.set('type', partner.id);
+    history.replaceState(history.state, '', url);
+    window.dispatchEvent(new Event('dm-routechange'));
+  });
 }
 const initial = partners.find(item => item.id === new URLSearchParams(location.search).get('type'));
 if (initial) showPartner(initial);
@@ -62,7 +69,7 @@ form.addEventListener('submit', async event => {
   result.textContent = '正在校验申请资料…';
   try {
     const response = await fetch(form.action, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DM-Language': document.documentElement.lang }, body: JSON.stringify(payload),
     });
     const data = await response.json();
     displayErrors(data.errors ?? {});

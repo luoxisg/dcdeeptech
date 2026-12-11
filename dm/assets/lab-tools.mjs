@@ -78,14 +78,18 @@ export function mountAssessment(host) {
   update();
 }
 
+const matrixCell = (label, value) => '<td role="cell"><span class="matrix-label" aria-hidden="true">' +
+  e(label) + '</span><span>' + value + '</span></td>';
+
 const matchStates = { pass: '满足', fail: '技术偏差', unknown: 'Unknown · 缺证' };
 function matchingResults(template, requirements) {
   return mockProvider.match(template, requirements).map(item => '<article class="result-card"><h3>' + e(item.name) +
     '</h3><p>' + status(item.status, 'demo') + ' · 匹配评分 ' + item.score + '/100 · 证据覆盖（置信度指标） ' + item.confidence +
-    '%</p><div class="table-wrap" role="region" aria-label="' + e(item.name) + ' 技术要求矩阵" tabindex="0"><table><caption>技术要求矩阵 · 所列条件均为必选</caption>' +
-    '<thead><tr><th scope="col">要求</th><th scope="col">目标</th><th scope="col">样本值</th><th scope="col">校验结果 / 证据</th></tr></thead><tbody>' +
-    item.rows.map(row => '<tr><th scope="row">' + e(row.label) + '</th><td>' + e(row.want) + '</td><td>' + e(row.value ?? '—') +
-      '</td><td>' + matchStates[row.status] + (row.source ? ' · ' + e(row.source) : '') + '</td></tr>').join('') +
+    '%</p><div class="table-wrap" role="region" aria-label="' + e(item.name) + ' 技术要求矩阵" tabindex="0"><table role="table"><caption>技术要求矩阵 · 所列条件均为必选</caption>' +
+    '<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">要求</th><th scope="col" role="columnheader">目标</th><th scope="col" role="columnheader">样本值</th><th scope="col" role="columnheader">校验结果 / 证据</th></tr></thead><tbody role="rowgroup">' +
+    item.rows.map(row => '<tr role="row"><th scope="row" role="rowheader">' + e(row.label) + '</th>' +
+      matrixCell('目标', e(row.want)) + matrixCell('样本值', e(row.value ?? '—')) +
+      matrixCell('校验结果 / 证据', matchStates[row.status] + (row.source ? ' · ' + e(row.source) : '')) + '</tr>').join('') +
     '</tbody></table></div><p class="result-note">PoC建议：' + (item.status.startsWith('规则通过') ? e(template.poc) :
       item.status === '缺证待审核' ? '补齐证据并由工程负责人复核后再评估是否试验。' : '先解决矩阵中的硬性技术偏差，再重新评估。') + '</p></article>').join('');
 }
@@ -105,7 +109,7 @@ export function mountMatching(host) {
     fields.innerHTML = template.fields.map((field, index) => field.options
       ? selector(e(field.label), field.id, field.options.map(value => '<option' + (template.defaults[index] === value ? ' selected' : '') + '>' +
         e(value) + '</option>').join(''))
-      : '<label>' + e(field.label) + '<input required type="number" step="any" min="' + field.min + '" max="' + field.max +
+      : '<label>' + e(field.label) + '<input required type="number" inputmode="decimal" step="any" min="' + field.min + '" max="' + field.max +
         '" name="' + field.id + '" value="' + template.defaults[index] + '"></label>').join('');
     calculate();
   }
