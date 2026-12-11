@@ -132,6 +132,7 @@ test('merged opportunity filters, attributed submission and authenticated admini
   const page = await browser.newPage({viewport:{width:390,height:900}});
   await page.goto(origin+'/dm/en/partners/#opportunities');
   const filters = page.locator('#opportunity-filters');
+  await expect(page.locator('[data-opportunity][aria-pressed]')).toHaveCount(0);
   await filters.locator('select[name=industry]').selectOption('aidc');
   await expect(page.locator('#opportunity-count')).toHaveText('2 opportunities');
   await filters.locator('select[name=partner]').selectOption('manufacturer');

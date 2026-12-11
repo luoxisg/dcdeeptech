@@ -3,7 +3,7 @@ import { partners, validateApplication } from './partners.mjs';
 import { renderFields } from './partner-fields.mjs';
 
 const form = document.querySelector('#application-form');
-const buttons = [...document.querySelectorAll('[data-partner]')];
+const buttons = [...document.querySelectorAll('#partner-types [data-partner]')];
 const fields = document.querySelector('#application-fields');
 const result = document.querySelector('#application-status');
 const submit = form.querySelector('[type=submit]');

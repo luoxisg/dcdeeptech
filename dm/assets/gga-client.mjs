@@ -18,8 +18,14 @@ const model = document.querySelector('#gga-growth-form');
 if (model) {
   const output = document.querySelector('#gga-growth-output');
   const error = document.querySelector('#gga-growth-error');
+  let pending;
+  let lastInputs = '';
   const results = () => {
+    clearTimeout(pending);
     const input = Object.fromEntries(fields.map(([id])=>[id,model.elements[id].valueAsNumber]));
+    const signature = JSON.stringify(input);
+    if (signature === lastInputs) return;
+    lastInputs = signature;
     try {
       const data = calculateGrowth(input);
       error.textContent = '';
@@ -60,7 +66,11 @@ ${bars(t('单客户服务期价值','Per-client value over the paid term'),[
     }
   };
   model.addEventListener('submit',event=>{ event.preventDefault(); results(); });
-  model.addEventListener('input',results);
+  model.addEventListener('input',event=>{
+    if (event.target === model.elements.scenario) return;
+    clearTimeout(pending);
+    pending = setTimeout(results,120);
+  });
   model.elements.scenario.addEventListener('change',()=> {
     for (const [id,value] of Object.entries(scenarios[model.elements.scenario.value])) model.elements[id].value = value;
     results();
