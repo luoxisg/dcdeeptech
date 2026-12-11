@@ -1,3 +1,4 @@
+import { connectApplications, sendApplication } from '/dm/assets/application-service.mjs';
 import { partners, validateApplication } from './partners.mjs';
 import { renderFields } from './partner-fields.mjs';
 
@@ -38,6 +39,10 @@ for (const button of buttons) {
     const partner = partners.find(item => item.id === button.dataset.partner);
     showPartner(partner);
     const url = new URL(location.href);
+    if (url.searchParams.get('type') !== partner.id) {
+      url.searchParams.delete('opportunity');
+      document.querySelector('#application-opportunity').textContent = '';
+    }
     url.searchParams.set('type', partner.id);
     history.replaceState(history.state, '', url);
     window.dispatchEvent(new Event('dm-routechange'));
@@ -45,6 +50,7 @@ for (const button of buttons) {
 }
 const initial = partners.find(item => item.id === new URLSearchParams(location.search).get('type'));
 if (initial) showPartner(initial);
+await connectApplications(form);
 submit.disabled = false;
 
 form.addEventListener('submit', async event => {
@@ -68,15 +74,16 @@ form.addEventListener('submit', async event => {
   for (const button of buttons) button.disabled = true;
   result.textContent = 'Validating application details…';
   try {
-    const response = await fetch(form.action, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DM-Language': document.documentElement.lang }, body: JSON.stringify(payload),
-    });
-    const data = await response.json();
+    const data = await sendApplication(form, payload);
     displayErrors(data.errors ?? {});
-    result.textContent = typeof data.message === 'string' ? data.message : 'The validation result could not be confirmed. Try again later.';
-    if (!response.ok && form.querySelector('[aria-invalid=true]')) {
-      form.querySelector('[aria-invalid=true]').focus();
-    } else result.focus();
+    result.textContent = data.message;
+    if (data.saved) {
+      form.reset();
+      drafts.clear();
+      form.elements.type.value = buttons.find(button => button.getAttribute('aria-pressed') === 'true').dataset.partner;
+    }
+    const invalid = form.querySelector('[aria-invalid=true]');
+    (invalid ?? result).focus();
   } catch {
     result.textContent = 'Could not reach the validation service. Submission was not confirmed. Try again later.';
     result.focus();

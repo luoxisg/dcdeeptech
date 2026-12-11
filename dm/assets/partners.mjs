@@ -33,6 +33,8 @@ export const partners = [
     fields: [...ecosystem, capability, coverage, experience, resources, proposal, field('services', '专长及服务范围', 'textarea')] },
   { id: 'strategic', name: '战略投资及场景运营伙伴', en: 'Strategic & Scenario Partners', value: '共同定义场景验证、资源投入及商业可行性指标。',
     fields: [...ecosystem, capability, integration, coverage, experience, resources, proposal, field('site', '拟议场景及验证目标', 'textarea')] },
+  { id: 'mpo', name: 'MPO服务商', en: 'PH-MPO', value: '提交工业B2B营销能力、交付模式及质量控制方案。',
+    fields: [...ecosystem, capability, coverage, experience, proposal, field('services', '服务模式及质量控制', 'textarea')] },
 ];
 
 export const maxLength = field => field.type === 'textarea' ? 1200 : 250;
@@ -43,7 +45,7 @@ export function validateApplication(body) {
   const partner = partners.find(item => item.id === body.type);
   if (!partner) return { errors: { type: '请选择合作类别。' } };
   const errors = {};
-  if (body.consent !== true) errors.consent = '请阅读并同意演示数据处理说明。';
+  if (body.consent !== true) errors.consent = '请阅读并同意数据使用说明。';
   const values = {};
   for (const entry of partner.fields) {
     const raw = body[entry.id];

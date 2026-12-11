@@ -33,6 +33,8 @@ export const partners = [
     fields: [...ecosystem, capability, coverage, experience, resources, proposal, field('services', 'Specialties and service coverage', 'textarea')] },
   { id: 'strategic', name: 'Strategic investor or pilot site operator', en: 'Strategic & Scenario Partners', value: 'Define the pilot, resource commitments and commercial feasibility metrics together.',
     fields: [...ecosystem, capability, integration, coverage, experience, resources, proposal, field('site', 'Proposed pilot and validation goals', 'textarea')] },
+  { id: 'mpo', name: 'MPO service providers', en: 'PH-MPO', value: 'Submit your industrial B2B marketing capability and delivery model.',
+    fields: [...ecosystem, capability, coverage, experience, proposal, field('services', 'Service model and quality controls', 'textarea')] },
 ];
 
 export const maxLength = field => field.type === 'textarea' ? 1200 : 250;
@@ -43,7 +45,7 @@ export function validateApplication(body) {
   const partner = partners.find(item => item.id === body.type);
   if (!partner) return { errors: { type: 'Choose a partner role.' } };
   const errors = {};
-  if (body.consent !== true) errors.consent = 'Read and agree to the demo data handling statement.';
+  if (body.consent !== true) errors.consent = 'Read and agree to the data-use statement.';
   const values = {};
   for (const entry of partner.fields) {
     const raw = body[entry.id];

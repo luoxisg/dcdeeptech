@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Runtime and Validation Architecture | DC Deep Tech</title>
+<meta name="description" content="Task orchestration, tool calls and human approval with implementation status.">
+<link rel="canonical" href="https://dcdeeptech.com/dm/en/platform/runtime/">
+<link rel="alternate" hreflang="zh-Hans" href="https://dcdeeptech.com/dm/platform/runtime/">
+<link rel="alternate" hreflang="en" href="https://dcdeeptech.com/dm/en/platform/runtime/">
+<meta property="og:title" content="AI Runtime and Validation Architecture | DC Deep Tech">
+<meta property="og:description" content="Task orchestration, tool calls and human approval with implementation status.">
+<meta property="og:url" content="https://dcdeeptech.com/dm/en/platform/runtime/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://dcdeeptech.com/dm/assets/covers/en-platform-runtime.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="alternate" hreflang="x-default" href="https://dcdeeptech.com/dm/platform/runtime/">
+<link rel="icon" href="/dm/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/dm/assets/site.css">
+<link rel="stylesheet" href="/dm/assets/v2.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DCT-IIOS","item":"https://dcdeeptech.com/dm/en/"},{"@type":"ListItem","position":2,"name":"AI Runtime and Validation Architecture","item":"https://dcdeeptech.com/dm/en/platform/runtime/"}]}</script>
+
+
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap header-grid"><a class="brand" href="/dm/en/"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M16 2 29 9v14l-13 7-13-7V9L16 2Z M3 9l13 7 13-7M16 16v14M9.5 5.5l13 7v7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>DC DEEP TECH<small>INDUSTRIAL INTELLIGENCE OS</small></span></a><nav aria-label="Main navigation"><a href="/dm/en/">Overview</a><a href="/dm/en/platform/">AI Platform</a><a href="/dm/en/lab/">AI Lab</a><a href="/dm/en/partners/">Partner With Us</a><a href="/dm/en/industries/">Industries</a><a href="/dm/en/opportunities/">Opportunities</a><details class="v2-nav"><summary>Ecosystem and insights</summary><div><a href="/dm/en/ecosystem/">Singapore ecosystem</a><a href="/dm/en/ai-street/">Johor AI Street</a><a href="/dm/en/technology/proof/">Technology evidence</a><a href="/dm/en/insights/">Research</a></div></details></nav><a class="language-switch" data-language-switch href="/dm/platform/runtime/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></div></header>
+<main id="main">
+<section class="subhero dark grid-bg"><div class="wrap">
+<nav aria-label="Breadcrumb"><a href="/dm/en/">DCT-IIOS</a> / AI Runtime and Validation Architecture</nav>
+<h1>AI Runtime and Validation Architecture</h1><p>Task orchestration, tool calls and human approval with implementation status.</p>
+</div></section>
+<section class="section"><div class="wrap">
+<p><strong>Planned state machine</strong> Created → Queued → Running → Evidence Review → Human Approval → Completed / Failed</p>
+<div class="v2-grid v2-wide"><article class="card v2-diagram" id="V2-01">
+<h3>V2-01 · Agent runtime</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Agent runtime">
+<defs><marker id="V2-01-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-01-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-01-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-01-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Task queue</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Scheduler and registry</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Context and tools</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Human approval</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Task queue</li><li>Scheduler and registry</li><li>Context and tools</li><li>Human approval</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Planned: event queue, retry, timeout and state machine.</p></details></article><article class="card v2-diagram" id="V2-02">
+<h3>V2-02 · Multi-agent communication</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 212" role="img" aria-label="Multi-agent communication">
+<defs><marker id="V2-02-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 200 105 L 230 53" marker-end="url(#V2-02-arrow)"/><path class="diagram-edge" d="M 200 105 L 230 157" marker-end="url(#V2-02-arrow)"/><path class="diagram-edge" d="M 415 53 L 445 105" marker-end="url(#V2-02-arrow)"/><path class="diagram-edge" d="M 415 157 L 445 105" marker-end="url(#V2-02-arrow)"/>
+<rect x="20" y="72" width="180" height="66" rx="8"/><foreignObject x="28" y="78" width="164" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Master decomposition</div></foreignObject><rect x="235" y="20" width="180" height="66" rx="8"/><foreignObject x="243" y="26" width="164" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Task A: retrieval</div></foreignObject><rect x="235" y="124" width="180" height="66" rx="8"/><foreignObject x="243" y="130" width="164" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Task B: rule checks</div></foreignObject><rect x="450" y="72" width="180" height="66" rx="8"/><foreignObject x="458" y="78" width="164" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Aggregation and approval</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Master decomposition</li><li>Task A: retrieval</li><li>Task B: rule checks</li><li>Aggregation and approval</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Message contract: task ID, agent ID, I/O schemas, evidence, confidence, status and approval. Evidence may run in parallel, dependent tasks in sequence. Failures trigger retry or fallback.</p></details></article><article class="card v2-diagram" id="V2-03">
+<h3>V2-03 · Industrial GraphRAG</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Industrial GraphRAG">
+<defs><marker id="V2-03-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-03-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-03-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-03-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Parsing and entity resolution</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Relations and vector index</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Hybrid retrieval and traversal</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Citation verification</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Parsing and entity resolution</li><li>Relations and vector index</li><li>Hybrid retrieval and traversal</li><li>Citation verification</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Planned: metadata filtering, time versioning, ranking and access controls. The current interactive graph uses static relationships.</p></details></article><article class="card v2-diagram" id="V2-04">
+<h3>V2-04 · Multimodal document analysis</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Multimodal document analysis">
+<defs><marker id="V2-04-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-04-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-04-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-04-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">PDF, images, drawings and tables</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Parse and extract</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Specs and gaps</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Source location</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>PDF, images, drawings and tables</li><li>Parse and extract</li><li>Specs and gaps</li><li>Source location</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Planned: evaluate each format on samples. Complex CAD support remains unverified.</p></details></article><article class="card v2-diagram" id="V2-05">
+<h3>V2-05 · Engineering reasoning</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Engineering reasoning">
+<defs><marker id="V2-05-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-05-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-05-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-05-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">LLM classification</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Deterministic conversion</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Mandatory thresholds</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Rejection or Unknown</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>LLM classification</li><li>Deterministic conversion</li><li>Mandatory thresholds</li><li>Rejection or Unknown</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Beta: entered RFQ rules are evaluated independently. Model output cannot override a rejection.</p></details></article><article class="card v2-diagram" id="V2-06">
+<h3>V2-06 · AI evaluation</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="AI evaluation">
+<defs><marker id="V2-06-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-06-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-06-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-06-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Labeled dataset</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Execution and regression</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Evidence and false passes</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Review and versioning</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Labeled dataset</li><li>Execution and regression</li><li>Evidence and false passes</li><li>Review and versioning</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Extraction accuracy, retrieval precision/recall, citation accuracy, latency, cost and human-review rates: Not Evaluated.</p></details></article><article class="card v2-diagram" id="V2-07">
+<h3>V2-07 · Agent execution console</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Agent execution console">
+<defs><marker id="V2-07-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-07-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-07-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-07-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Task creation</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Tool call</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Evidence review</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Completion or failure</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Task creation</li><li>Tool call</li><li>Evidence review</li><li>Completion or failure</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Planned: authorized task events, cost and approval summaries. Example replays are labeled Simulation.</p></details></article><article class="card v2-diagram" id="V2-08">
+<h3>V2-08 · AI provider architecture</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="AI provider architecture">
+<defs><marker id="V2-08-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-08-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-08-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-08-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">User consent</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Server policy</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Mock / OpenAI / Dify</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Schema and rule validation</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>User consent</li><li>Server policy</li><li>Mock / OpenAI / Dify</li><li>Schema and rule validation</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Beta: adapters and fallback are implemented. Configure and test external services. DCT Business API remains planned.</p></details></article><article class="card v2-diagram" id="V2-09">
+<h3>V2-09 · Opportunity marketplace</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Opportunity marketplace">
+<defs><marker id="V2-09-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-09-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-09-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-09-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Proposed themes</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Filters and status</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Opportunity ID</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Application</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Proposed themes</li><li>Filters and status</li><li>Opportunity ID</li><li>Application</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Beta: proposed themes are listed and CRM retains opportunity attribution.</p></details></article><article class="card v2-diagram" id="V2-10">
+<h3>V2-10 · Application and CRM flow</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Application and CRM flow">
+<defs><marker id="V2-10-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-10-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-10-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-10-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Consent and form</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Validation and rate limits</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">SQLite transaction</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Authorized review</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Consent and form</li><li>Validation and rate limits</li><li>SQLite transaction</li><li>Authorized review</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Beta: the API issues a reference only after a successful write.</p></details></article><article class="card v2-diagram" id="V2-11">
+<h3>V2-11 · Data access and security</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Data access and security">
+<defs><marker id="V2-11-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-11-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-11-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-11-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Static site</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Same-origin proxy</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Admin authentication</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Restricted database</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Static site</li><li>Same-origin proxy</li><li>Admin authentication</li><li>Restricted database</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Beta: single instance. Production requires TLS, persistent storage and restricted admin access.</p></details></article><article class="card v2-diagram" id="V2-12">
+<h3>V2-12 · Commercialization data loop</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Commercialization data loop">
+<defs><marker id="V2-12-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-12-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-12-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-12-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Collaboration need</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Validation</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Engineering delivery</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Evidence feedback</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Collaboration need</li><li>Validation</li><li>Engineering delivery</li><li>Evidence feedback</li></ol>
+<details><summary>Interfaces and validation status</summary><p>Conceptual: evidence reuse depends on permissions and review.</p></details></article></div>
+<h2>Execution console sample replay</h2>
+<p>Simulation · Synthetic record. Cost and latency were not measured.</p>
+<ol><li><details open><summary>Created · SAMPLE-RFQ-01</summary><p>Example input: a rack needs at least 40 kW.</p></details></li>
+<li><details><summary>Running · rfq-rule-check</summary><p>Candidate source: sample specifications omit the measured power.</p></details></li>
+<li><details><summary>Evidence Review · Unknown</summary><p>Ask the reviewer to obtain evidence at the rated operating point.</p></details></li>
+<li><details><summary>Human Approval · Pending</summary><p>Sample replay pauses before human approval.</p></details></li></ol>
+<a href="/dm/en/technology/proof/">Evidence and capability status</a>
+</div></section>
+<div class="wrap v2-share" aria-label="Share page"><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fdcdeeptech.com%2Fdm%2Fen%2Fplatform%2Fruntime%2F">LinkedIn</a><a href="https://wa.me/?text=https%3A%2F%2Fdcdeeptech.com%2Fdm%2Fen%2Fplatform%2Fruntime%2F">WhatsApp</a></div>
+</main>
+<footer class="site-footer"><div class="wrap footer-grid"><div><a class="brand" href="/dm/en/"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M16 2 29 9v14l-13 7-13-7V9L16 2Z M3 9l13 7 13-7M16 16v14M9.5 5.5l13 7v7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>DC DEEP TECH<small>INDUSTRIAL INTELLIGENCE OS</small></span></a><p>Based in Singapore, connecting Chinese manufacturing with global industrial demand.</p></div><nav aria-label="Footer navigation"><a href="/dm/en/">Overview</a><a href="/dm/en/platform/">AI Platform</a><a href="/dm/en/lab/">AI Lab</a><a href="/dm/en/partners/" aria-current="page">Partner With Us</a></nav><a class="parent-link" href="https://dcdeeptech.com/">DC Deep Tech main site</a></div></footer>
+</body></html>

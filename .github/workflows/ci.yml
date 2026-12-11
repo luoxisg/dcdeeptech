@@ -7,6 +7,19 @@ on:
     branches: [main, develop]
 
 jobs:
+  dm-v2:
+    name: DCT-IIOS build and integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node scripts/dm/build.mjs
+      - run: git diff --exit-code -- dm
+      - run: node --test services/dm-v2/server.test.mjs scripts/dm/calculations.test.mjs scripts/dm/assessments.test.mjs
+      - run: python3 -m unittest discover -s scripts/pages -v
+
   dfplan:
     name: DFplan native modules and voice tests
     runs-on: ubuntu-latest

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DCT CRM | Administration</title>
+<link rel="stylesheet" href="./admin.css">
+<script type="module" src="./admin.mjs"></script>
+</head>
+<body>
+<main>
+<h1>Partner applications / 合作申请</h1>
+<form id="filters">
+<label>Industry / 产业 <select name="industry"><option value="">All / 全部</option></select></label>
+<label>Partner type / 类别 <select name="type"><option value="">All / 全部</option></select></label>
+<label>Status / 状态 <select name="status"><option value="">All / 全部</option></select></label>
+<button>Filter / 筛选</button>
+<a id="export" href="./applications?format=csv">Export latest 5,000 as CSV / 导出最新5,000条</a>
+</form>
+<p id="notice" role="status"></p>
+<div id="results"></div>
+<button id="more" type="button" hidden>More / 下一页</button>
+<details id="maintenance"><summary>Maintenance audit / 维护操作记录</summary><pre></pre></details>
+</main>
+</body>
+</html>

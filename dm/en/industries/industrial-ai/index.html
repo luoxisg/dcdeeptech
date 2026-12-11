@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Industrial AI | DC Deep Tech</title>
+<meta name="description" content="Optimize optics, edge inference and production feedback, and validate against engineering acceptance criteria.">
+<link rel="canonical" href="https://dcdeeptech.com/dm/en/industries/industrial-ai/">
+<link rel="alternate" hreflang="zh-Hans" href="https://dcdeeptech.com/dm/industries/industrial-ai/">
+<link rel="alternate" hreflang="en" href="https://dcdeeptech.com/dm/en/industries/industrial-ai/">
+<meta property="og:title" content="Industrial AI | DC Deep Tech">
+<meta property="og:description" content="Optimize optics, edge inference and production feedback, and validate against engineering acceptance criteria.">
+<meta property="og:url" content="https://dcdeeptech.com/dm/en/industries/industrial-ai/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://dcdeeptech.com/dm/assets/covers/en-industries-industrial-ai.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="alternate" hreflang="x-default" href="https://dcdeeptech.com/dm/industries/industrial-ai/">
+<link rel="icon" href="/dm/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/dm/assets/site.css">
+<link rel="stylesheet" href="/dm/assets/v2.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DCT-IIOS","item":"https://dcdeeptech.com/dm/en/"},{"@type":"ListItem","position":2,"name":"Industrial AI","item":"https://dcdeeptech.com/dm/en/industries/industrial-ai/"}]}</script>
+
+<script type="module" src="/dm/assets/calculator-client.mjs"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap header-grid"><a class="brand" href="/dm/en/"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M16 2 29 9v14l-13 7-13-7V9L16 2Z M3 9l13 7 13-7M16 16v14M9.5 5.5l13 7v7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>DC DEEP TECH<small>INDUSTRIAL INTELLIGENCE OS</small></span></a><nav aria-label="Main navigation"><a href="/dm/en/">Overview</a><a href="/dm/en/platform/">AI Platform</a><a href="/dm/en/lab/">AI Lab</a><a href="/dm/en/partners/">Partner With Us</a><a href="/dm/en/industries/">Industries</a><a href="/dm/en/opportunities/">Opportunities</a><details class="v2-nav"><summary>Ecosystem and insights</summary><div><a href="/dm/en/ecosystem/">Singapore ecosystem</a><a href="/dm/en/ai-street/">Johor AI Street</a><a href="/dm/en/technology/proof/">Technology evidence</a><a href="/dm/en/insights/">Research</a></div></details></nav><a class="language-switch" data-language-switch href="/dm/industries/industrial-ai/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></div></header>
+<main id="main">
+<section class="subhero dark grid-bg"><div class="wrap">
+<nav aria-label="Breadcrumb"><a href="/dm/en/">DCT-IIOS</a> / Industrial AI</nav>
+<h1>Industrial AI</h1><p>Optimize optics, edge inference and production feedback, and validate against engineering acceptance criteria.</p>
+</div></section>
+<section class="section"><div class="wrap">
+<h2>Supply chain and system architecture</h2>
+<div class="v2-grid"><article class="card"><h3>Camera + Optics + Lighting</h3><p>Choose imaging based on defect size, cycle time and surface material.</p></article><article class="card"><h3>Image Acquisition</h3><p>Manage triggers, exposure, calibration and sample traceability.</p></article><article class="card"><h3>Edge AI</h3><p>Set latency and throughput benchmarks.</p></article><article class="card"><h3>Defect Detection</h3><p>Check missed detections, false positives, sample bias and transfer performance.</p></article><article class="card"><h3>PLC / MES Integration</h3><p>Connect reject mechanisms, work orders and product tracking.</p></article><article class="card"><h3>Quality Analytics</h3><p>Track process changes through defect distributions and schedule retests.</p></article></div>
+
+<div class="v2-grid"><article class="card"><h2>Engineering selection</h2><p>Field of view, working distance, lens MTF and motion blur jointly constrain sampling. Estimate pixel coverage for the smallest defect and verify with physical samples.</p></article><article class="card"><h2>Technology and maturity</h2><p>Rules-based vision suits stable geometry. Deep learning covers variable appearance. VLMs can assist explanation and review, with separate throughput and consistency testing.</p></article><article class="card"><h2>Risks and validation</h2><p>Stratify defects for PoC. Reproduce lighting and trigger timing at FAT. Validate line throughput, false rejects, PLC faults and manual bypass at SAT.</p></article><article class="card"><h2>Singapore and ASEAN applications</h2><p>For ASEAN electronics lines, plan sample-based PoCs, factory acceptance tests (FAT), site acceptance tests (SAT) and delivery.</p></article><article class="card"><h2>Products and supplier types</h2><p>2D and 3D vision, deep-learning inspection, industrial VLMs, semiconductor and PCB inspection, robot guidance, AI quality management, predictive maintenance and edge computing. Industrial camera, optics, vision software and automation suppliers, OEMs, integrators and factories.</p></article></div>
+<h2>Preliminary engineering calculations</h2><div class="v2-grid v2-wide"><article class="card v2-tool"><h3>Field of view and sampling</h3><p><code>Sampling = FOV / pixels; target pixels = target size / sampling</code></p><p>Estimates uniform horizontal sampling at the working plane. Measure distortion, depth of field and signal-to-noise separately.</p>
+<form data-calculator="fov"><label>Horizontal field of view (mm)<input type="number" name="width" required min="0.000001" max="1000000000000" step="any"></label><label>Horizontal pixels (px)<input type="number" name="pixels" required min="1" max="10000000" step="1"></label><label>Smallest target size (mm)<input type="number" name="target" required min="0.000001" max="1000000000000" step="any"></label>
+<button class="button primary">Calculate</button><output aria-live="polite"></output></form></article>
+<article class="card v2-tool"><h3>Line-scan acquisition rate</h3><p><code>Line rate = (speed × 1,000) / line pitch</code></p><p>Assumes constant acquisition speed. Verify encoder, exposure and transport limits.</p>
+<form data-calculator="line"><label>Part speed (m/s)<input type="number" name="speed" required min="0" max="1000000000000" step="any"></label><label>Line pitch (mm/line)<input type="number" name="pitch" required min="0.000001" max="1000000000000" step="any"></label>
+<button class="button primary">Calculate</button><output aria-live="polite"></output></form></article>
+<article class="card v2-tool"><h3>Inspection throughput</h3><p><code>Throughput = stations × (60,000 / cycle ms) × availability</code></p><p>Assumes independent parallel stations with equal cycles. Shared handling and inspection retries can limit throughput.</p>
+<form data-calculator="throughput"><label>Inspection cycle per station (ms)<input type="number" name="cycle" required min="0.000001" max="1000000000000" step="any"></label><label>Parallel stations (stations)<input type="number" name="stations" required min="1" max="1000" step="1"></label><label>Availability (%)<input type="number" name="availability" required min="0" max="100" step="any"></label>
+<button class="button primary">Calculate</button><output aria-live="polite"></output></form></article></div>
+<h2>Agent applications and collaboration</h2>
+<p>Use RFQ analysis to structure screening criteria. Evaluate collaboration against technical evidence and agreed test conditions.</p>
+<div class="actions"><a class="button primary" href="/dm/en/lab/rfq/">AI RFQ Matching</a><a class="button secondary" href="/dm/en/opportunities/">Find opportunities</a></div>
+<h2>Technical references</h2><ul><li><a href="https://www.emva.org/standards-technology/emva-1288/">EMVA 1288</a></li><li><a href="https://www.emva.org/standards-technology/genicam/">GenICam</a></li></ul>
+</div></section>
+<div class="wrap v2-share" aria-label="Share page"><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fdcdeeptech.com%2Fdm%2Fen%2Findustries%2Findustrial-ai%2F">LinkedIn</a><a href="https://wa.me/?text=https%3A%2F%2Fdcdeeptech.com%2Fdm%2Fen%2Findustries%2Findustrial-ai%2F">WhatsApp</a></div>
+</main>
+<footer class="site-footer"><div class="wrap footer-grid"><div><a class="brand" href="/dm/en/"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M16 2 29 9v14l-13 7-13-7V9L16 2Z M3 9l13 7 13-7M16 16v14M9.5 5.5l13 7v7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>DC DEEP TECH<small>INDUSTRIAL INTELLIGENCE OS</small></span></a><p>Based in Singapore, connecting Chinese manufacturing with global industrial demand.</p></div><nav aria-label="Footer navigation"><a href="/dm/en/">Overview</a><a href="/dm/en/platform/">AI Platform</a><a href="/dm/en/lab/">AI Lab</a><a href="/dm/en/partners/" aria-current="page">Partner With Us</a></nav><a class="parent-link" href="https://dcdeeptech.com/">DC Deep Tech main site</a></div></footer>
+</body></html>

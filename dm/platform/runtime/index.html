@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI运行时与验证架构 | DC Deep Tech</title>
+<meta name="description" content="规划任务生命周期、工具调用及人工审核，标注当前已验证部分。">
+<link rel="canonical" href="https://dcdeeptech.com/dm/platform/runtime/">
+<link rel="alternate" hreflang="zh-Hans" href="https://dcdeeptech.com/dm/platform/runtime/">
+<link rel="alternate" hreflang="en" href="https://dcdeeptech.com/dm/en/platform/runtime/">
+<meta property="og:title" content="AI运行时与验证架构 | DC Deep Tech">
+<meta property="og:description" content="规划任务生命周期、工具调用及人工审核，标注当前已验证部分。">
+<meta property="og:url" content="https://dcdeeptech.com/dm/platform/runtime/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://dcdeeptech.com/dm/assets/covers/zh-platform-runtime.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="alternate" hreflang="x-default" href="https://dcdeeptech.com/dm/platform/runtime/">
+<link rel="icon" href="/dm/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/dm/assets/site.css">
+<link rel="stylesheet" href="/dm/assets/v2.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DCT-IIOS","item":"https://dcdeeptech.com/dm/"},{"@type":"ListItem","position":2,"name":"AI运行时与验证架构","item":"https://dcdeeptech.com/dm/platform/runtime/"}]}</script>
+
+
+</head><body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header"><div class="wrap header-grid"><a class="brand" href="/dm/"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M16 2 29 9v14l-13 7-13-7V9L16 2Z M3 9l13 7 13-7M16 16v14M9.5 5.5l13 7v7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>DC DEEP TECH<small>INDUSTRIAL INTELLIGENCE OS</small></span></a><nav aria-label="主导航"><a href="/dm/">产业中台</a><a href="/dm/platform/">AI Platform</a><a href="/dm/lab/">AI Lab</a><a href="/dm/partners/">Partner With Us</a><a href="/dm/industries/">产业知识</a><a href="/dm/opportunities/">合作机会</a><details class="v2-nav"><summary>生态与洞察</summary><div><a href="/dm/ecosystem/">新加坡产业生态</a><a href="/dm/ai-street/">Johor AI Street</a><a href="/dm/technology/proof/">技术可信度中心</a><a href="/dm/insights/">产业研究</a></div></details></nav><a class="language-switch" data-language-switch href="/dm/en/platform/runtime/" lang="en" hreflang="en">English</a></div></header>
+<main id="main">
+<section class="subhero dark grid-bg"><div class="wrap">
+<nav aria-label="面包屑"><a href="/dm/">DCT-IIOS</a> / AI运行时与验证架构</nav>
+<h1>AI运行时与验证架构</h1><p>规划任务生命周期、工具调用及人工审核，标注当前已验证部分。</p>
+</div></section>
+<section class="section"><div class="wrap">
+<p><strong>规划中的状态机</strong> Created → Queued → Running → Evidence Review → Human Approval → Completed / Failed</p>
+<div class="v2-grid v2-wide"><article class="card v2-diagram" id="V2-01">
+<h3>V2-01 · Agent运行时</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Agent运行时">
+<defs><marker id="V2-01-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-01-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-01-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-01-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">任务队列</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">调度器与注册表</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">上下文及工具</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">人工审批</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>任务队列</li><li>调度器与注册表</li><li>上下文及工具</li><li>人工审批</li></ol>
+<details><summary>接口及验证状态</summary><p>规划：事件队列、重试、超时与状态机。</p></details></article><article class="card v2-diagram" id="V2-02">
+<h3>V2-02 · 多Agent通信</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 212" role="img" aria-label="多Agent通信">
+<defs><marker id="V2-02-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 200 105 L 230 53" marker-end="url(#V2-02-arrow)"/><path class="diagram-edge" d="M 200 105 L 230 157" marker-end="url(#V2-02-arrow)"/><path class="diagram-edge" d="M 415 53 L 445 105" marker-end="url(#V2-02-arrow)"/><path class="diagram-edge" d="M 415 157 L 445 105" marker-end="url(#V2-02-arrow)"/>
+<rect x="20" y="72" width="180" height="66" rx="8"/><foreignObject x="28" y="78" width="164" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Master分解</div></foreignObject><rect x="235" y="20" width="180" height="66" rx="8"/><foreignObject x="243" y="26" width="164" height="54"><div xmlns="http://www.w3.org/1999/xhtml">子任务A：检索</div></foreignObject><rect x="235" y="124" width="180" height="66" rx="8"/><foreignObject x="243" y="130" width="164" height="54"><div xmlns="http://www.w3.org/1999/xhtml">子任务B：规则</div></foreignObject><rect x="450" y="72" width="180" height="66" rx="8"/><foreignObject x="458" y="78" width="164" height="54"><div xmlns="http://www.w3.org/1999/xhtml">汇总与审批</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>Master分解</li><li>子任务A：检索</li><li>子任务B：规则</li><li>汇总与审批</li></ol>
+<details><summary>接口及验证状态</summary><p>消息契约：Task ID、Agent ID、输入输出Schema、证据、置信度、状态、审批。可并行收集证据，串行执行依赖任务；失败触发重试或回退。</p></details></article><article class="card v2-diagram" id="V2-03">
+<h3>V2-03 · Industrial GraphRAG</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Industrial GraphRAG">
+<defs><marker id="V2-03-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-03-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-03-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-03-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">解析与实体消歧</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">结构化关系及向量索引</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">混合检索与图遍历</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">引用验证</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>解析与实体消歧</li><li>结构化关系及向量索引</li><li>混合检索与图遍历</li><li>引用验证</li></ol>
+<details><summary>接口及验证状态</summary><p>规划：元数据过滤、时间版本、证据重排及权限检查。现有交互图谱使用静态关系。</p></details></article><article class="card v2-diagram" id="V2-04">
+<h3>V2-04 · 多模态资料理解</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="多模态资料理解">
+<defs><marker id="V2-04-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-04-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-04-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-04-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">PDF、图片、图纸及表格</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">解析与提取</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">规格矩阵与缺口</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">来源定位</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>PDF、图片、图纸及表格</li><li>解析与提取</li><li>规格矩阵与缺口</li><li>来源定位</li></ol>
+<details><summary>接口及验证状态</summary><p>规划：样本验证各文件类型。复杂CAD解析尚待验证。</p></details></article><article class="card v2-diagram" id="V2-05">
+<h3>V2-05 · 工程规则与AI</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="工程规则与AI">
+<defs><marker id="V2-05-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-05-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-05-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-05-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">LLM辅助分类</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">确定性单位转换</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">强制门槛</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">否决或Unknown</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>LLM辅助分类</li><li>确定性单位转换</li><li>强制门槛</li><li>否决或Unknown</li></ol>
+<details><summary>接口及验证状态</summary><p>Beta：RFQ输入的硬性参数独立判定；模型输出无法覆盖否决。</p></details></article><article class="card v2-diagram" id="V2-06">
+<h3>V2-06 · AI评价体系</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="AI评价体系">
+<defs><marker id="V2-06-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-06-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-06-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-06-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">标注测试集</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">执行与回归</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">证据与误通过率</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">审核与版本</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>标注测试集</li><li>执行与回归</li><li>证据与误通过率</li><li>审核与版本</li></ol>
+<details><summary>接口及验证状态</summary><p>提取准确率、检索准确率及召回率、引用准确率、延迟、成本和人工复核率：Not Evaluated。</p></details></article><article class="card v2-diagram" id="V2-07">
+<h3>V2-07 · Agent执行控制台</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="Agent执行控制台">
+<defs><marker id="V2-07-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-07-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-07-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-07-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">任务创建</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">工具调用</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">证据审查</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">完成或失败</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>任务创建</li><li>工具调用</li><li>证据审查</li><li>完成或失败</li></ol>
+<details><summary>接口及验证状态</summary><p>规划：权限控制下的真实事件、成本与审批摘要。示例回放标记为Simulation。</p></details></article><article class="card v2-diagram" id="V2-08">
+<h3>V2-08 · AI Provider架构</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="AI Provider架构">
+<defs><marker id="V2-08-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-08-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-08-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-08-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">用户同意</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">服务端策略</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Mock / OpenAI / Dify</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">Schema与规则验证</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>用户同意</li><li>服务端策略</li><li>Mock / OpenAI / Dify</li><li>Schema与规则验证</li></ol>
+<details><summary>接口及验证状态</summary><p>Beta：接口及回退已实现。外部服务需配置并实测。DCT Business API 保留为规划。</p></details></article><article class="card v2-diagram" id="V2-09">
+<h3>V2-09 · 产业机会市场</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="产业机会市场">
+<defs><marker id="V2-09-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-09-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-09-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-09-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">拟议合作主题</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">筛选及状态</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">机会编号</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">合作申请</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>拟议合作主题</li><li>筛选及状态</li><li>机会编号</li><li>合作申请</li></ol>
+<details><summary>接口及验证状态</summary><p>Beta：发起方登记拟议主题，CRM保留机会关联。</p></details></article><article class="card v2-diagram" id="V2-10">
+<h3>V2-10 · 合作申请与CRM</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="合作申请与CRM">
+<defs><marker id="V2-10-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-10-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-10-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-10-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">同意与表单</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">验证及限流</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">SQLite事务</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">授权审核</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>同意与表单</li><li>验证及限流</li><li>SQLite事务</li><li>授权审核</li></ol>
+<details><summary>接口及验证状态</summary><p>Beta：仅成功写入后返回申请编号。</p></details></article><article class="card v2-diagram" id="V2-11">
+<h3>V2-11 · 数据权限及安全</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="数据权限及安全">
+<defs><marker id="V2-11-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-11-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-11-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-11-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">静态站点</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">同源反向代理</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">管理员认证</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">受限数据库</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>静态站点</li><li>同源反向代理</li><li>管理员认证</li><li>受限数据库</li></ol>
+<details><summary>接口及验证状态</summary><p>Beta：单实例。生产需配置TLS、持久卷和管理员访问控制。</p></details></article><article class="card v2-diagram" id="V2-12">
+<h3>V2-12 · 产业商业化数据飞轮</h3>
+<svg class="v2-diagram-svg" viewBox="0 0 668 150" role="img" aria-label="产业商业化数据飞轮">
+<defs><marker id="V2-12-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="diagram-edge" d="M 156 81 L 175 81" marker-end="url(#V2-12-arrow)"/><path class="diagram-edge" d="M 316 81 L 335 81" marker-end="url(#V2-12-arrow)"/><path class="diagram-edge" d="M 476 81 L 495 81" marker-end="url(#V2-12-arrow)"/>
+<rect x="20" y="48" width="136" height="66" rx="8"/><foreignObject x="28" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">合作需求</div></foreignObject><rect x="180" y="48" width="136" height="66" rx="8"/><foreignObject x="188" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">技术验证</div></foreignObject><rect x="340" y="48" width="136" height="66" rx="8"/><foreignObject x="348" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">工程交付</div></foreignObject><rect x="500" y="48" width="136" height="66" rx="8"/><foreignObject x="508" y="54" width="120" height="54"><div xmlns="http://www.w3.org/1999/xhtml">证据反馈</div></foreignObject></svg>
+<ol class="v2-diagram-mobile"><li>合作需求</li><li>技术验证</li><li>工程交付</li><li>证据反馈</li></ol>
+<details><summary>接口及验证状态</summary><p>概念架构：证据经过权限与审核流程后才能复用。</p></details></article></div>
+<h2>执行控制台示例回放</h2>
+<p>Simulation · 虚构测试记录，无成本或延迟测量。</p>
+<ol><li><details open><summary>Created · SAMPLE-RFQ-01</summary><p>示例输入：机柜需要至少40 kW。</p></details></li>
+<li><details><summary>Running · rfq-rule-check</summary><p>候选资料：示例规格表缺少实测功率。</p></details></li>
+<li><details><summary>Evidence Review · Unknown</summary><p>要求人工获取额定工况证据。</p></details></li>
+<li><details><summary>Human Approval · Pending</summary><p>例程在人工审批前暂停。</p></details></li></ol>
+<a href="/dm/technology/proof/">验证证据与能力状态</a>
+</div></section>
+<div class="wrap v2-share" aria-label="分享页面"><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fdcdeeptech.com%2Fdm%2Fplatform%2Fruntime%2F">LinkedIn</a><a href="https://wa.me/?text=https%3A%2F%2Fdcdeeptech.com%2Fdm%2Fplatform%2Fruntime%2F">WhatsApp</a></div>
+</main>
+<footer class="site-footer"><div class="wrap footer-grid"><div><a class="brand" href="/dm/"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M16 2 29 9v14l-13 7-13-7V9L16 2Z M3 9l13 7 13-7M16 16v14M9.5 5.5l13 7v7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>DC DEEP TECH<small>INDUSTRIAL INTELLIGENCE OS</small></span></a><p>立足新加坡，连接中国制造与全球产业需求。</p></div><nav aria-label="页脚导航"><a href="/dm/">产业中台</a><a href="/dm/platform/">AI Platform</a><a href="/dm/lab/">AI Lab</a><a href="/dm/partners/" aria-current="page">Partner With Us</a></nav><a class="parent-link" href="https://dcdeeptech.com/">DC Deep Tech 主站</a></div></footer>
+</body></html>

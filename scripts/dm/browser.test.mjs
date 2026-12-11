@@ -1,0 +1,174 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium, expect } from '@playwright/test';
+import { openCrm } from '../../services/dm-v2/crm.mjs';
+import { createDmServer } from '../../services/dm-v2/server.mjs';
+
+let browser, server, crm, dir, origin;
+const evidence = process.env.DM_SCREENSHOTS;
+const password = 'local-browser-test-password';
+const industries = ['aidc','industrial-ai','pet','robotics','agents','silver','security','heritage'];
+const routes = ['', 'platform/', 'lab/', 'partners/', 'opportunities/', 'lab/rfq/', 'lab/technical-assessment/', 'lab/export-readiness/', 'platform/runtime/', 'technology/proof/', 'industries/', 'ecosystem/', 'ai-street/', 'insights/',
+  ...['rack-power-cooling','cdu-direct-to-chip','vlm-vision','multi-agent-graphrag','home-robotics','pet-aiot','assistive-living','private-heritage-graph'].map(id=>'insights/'+id+'/'),
+  ...industries.map(id=>'industries/'+id+'/')];
+
+before(async () => {
+  dir = await mkdtemp(join(tmpdir(),'dm-browser-'));
+  crm = openCrm(join(dir,'crm.db'));
+  server = createDmServer({ crm, origin:() => origin, password, env:{}, serveStatic:true });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  origin = 'http://127.0.0.1:' + server.address().port;
+  browser = await chromium.launch({ executablePath:process.env.DM_CHROMIUM || undefined });
+  if (evidence) await mkdir(evidence,{recursive:true});
+});
+
+after(async () => {
+  await browser?.close();
+  if (server?.listening) await new Promise(resolve=>server.close(resolve));
+  crm?.db.close();
+  if (dir) await rm(dir,{recursive:true,force:true});
+});
+
+test('bilingual pages, alternate links and responsive width at four viewports',async()=>{
+  for (const width of [1440,768,390,360]) {
+    const page = await browser.newPage({viewport:{width,height:900}});
+    for (const lang of ['', 'en/']) for (const route of routes) {
+      const path = '/dm/'+lang+route;
+      const response = await page.goto(origin+path);
+      assert.equal(response.status(),200,path);
+      assert.ok(await page.title(),path);
+      const canonical = await page.locator('link[rel=canonical]').getAttribute('href');
+      assert.equal(canonical,'https://dcdeeptech.com'+path,path);
+      const alternate = await page.locator(`link[hreflang=${lang?'zh-Hans':'en'}]`).getAttribute('href');
+      assert.equal(alternate,'https://dcdeeptech.com/dm/'+(lang?'':'en/')+route,path);
+      const cover = await page.locator('meta[property="og:image"]').getAttribute('content');
+      assert.ok(cover?.endsWith('.png'),path);
+      if (width === 1440) assert.equal((await page.request.get(origin+new URL(cover).pathname)).status(),200,path);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth),0,path+' @ '+width);
+      if (evidence && [1440,390].includes(width) && ['', 'platform/', 'lab/', 'partners/','opportunities/','industries/aidc/','lab/rfq/'].includes(route)) {
+        await page.screenshot({path:join(evidence,'v2-'+lang.replace('/','-')+(route||'home').replaceAll('/','-')+width+'.png')});
+      }
+    }
+    await page.close();
+  }
+});
+
+test('opportunity filters, attributed submission and authenticated administration',async()=>{
+  const page = await browser.newPage({viewport:{width:390,height:900}});
+  await page.goto(origin+'/dm/en/opportunities/');
+  await page.locator('select[name=industry]').selectOption('aidc');
+  await expect(page.locator('#opportunity-count')).toHaveText('2 opportunities');
+  await page.locator('select[name=partner]').selectOption('manufacturer');
+  await expect(page.locator('#opportunity-count')).toHaveText('1 opportunity');
+  await page.locator('#AIDC-01 a').click();
+  await expect(page.locator('#application-opportunity')).toHaveText('Proposed opportunity: AIDC-01');
+  await expect(page.locator('#application-form [type=submit]')).toHaveText('Submit application');
+  for (const name of ['organization','region','contact','email','products','advantages','support','goal']) {
+    await page.locator(`#field-${name}`).fill(name==='email'?'contact@example.test':'Browser test '+name);
+  }
+  await page.locator('#field-industry').selectOption({index:1});
+  await page.locator('input[name=consent]').check();
+  await page.locator('#application-form [type=submit]').click();
+  await expect(page.locator('#application-status')).toHaveText(/Application saved\. Reference: DCT-/);
+  assert.equal(crm.list()[0].opportunity,'AIDC-01');
+  assert.equal((await page.request.get(origin+'/dm/admin/')).status(),401);
+  await page.close();
+  const admin = await browser.newPage({httpCredentials:{username:'admin',password}});
+  await admin.goto(origin+'/dm/admin/');
+  await admin.locator('summary').filter({hasText:'Browser test organization'}).click();
+  await admin.getByText('Internal note / 内部备注').locator('textarea').fill('Validated in Chromium');
+  await admin.locator('#results select').selectOption('Validated');
+  await admin.getByRole('button',{name:'Save / 保存'}).click();
+  await expect(admin.locator('#notice')).toHaveText('Saved / 已保存');
+  assert.equal(crm.list()[0].status,'Validated');
+  await admin.close();
+});
+
+test('RFQ rejects the entered hard check and the coolant calculator computes independently',async()=>{
+  const page = await browser.newPage({viewport:{width:360,height:900}});
+  await page.goto(origin+'/dm/en/lab/rfq/');
+  await expect(page.locator('#provider-status')).toContainText('Simulation');
+  await page.locator('#requirement').fill('Rack must provide 40 kW of capacity.');
+  await page.locator('#add-rule').click();
+  await page.locator('input[name=label]').fill('Rack power');
+  await page.locator('input[name=limit]').fill('40');
+  await page.locator('input[name=actual]').fill('39');
+  await page.locator('select[name=unit]').selectOption('kW');
+  await page.getByRole('button',{name:'Analyze RFQ'}).click();
+  await expect(page.locator('#rfq-result')).toContainText('Rejected');
+  await page.goto(origin+'/dm/en/industries/aidc/');
+  const flow = page.locator('[data-calculator=flow]');
+  for (const [name,value] of Object.entries({load:'60',delta:'10',heat:'4',density:'1000'})) {
+    await flow.locator(`input[name=${name}]`).fill(value);
+  }
+  await flow.getByRole('button').click();
+  await expect(flow.locator('output')).toHaveText('1.5 kg/s · 90 L/min · 5.4 m³/h');
+  await page.close();
+});
+
+test('the existing interactive graph can zoom and select a relationship on mobile',async()=>{
+  const page = await browser.newPage({viewport:{width:390,height:900}});
+  await page.goto(origin+'/dm/en/platform/#arch-6');
+  const graph = page.locator('#arch-6');
+  await graph.scrollIntoViewIfNeeded();
+  await expect(graph.locator('.graph-stage svg')).toBeVisible();
+  await graph.getByRole('button',{name:'Zoom into graph'}).click();
+  await expect(graph.locator('output')).not.toHaveText('100%');
+  await graph.locator('.toggle-list button').first().click();
+  await expect(graph.locator('.graph-detail')).not.toBeEmpty();
+  await page.close();
+});
+
+test('technical and export assessments preserve unknowns and download Markdown',async()=>{
+  const page = await browser.newPage({viewport:{width:390,height:900}});
+  await page.goto(origin+'/dm/en/lab/technical-assessment/');
+  await page.locator('[name=industry]').fill('Data centres');
+  await page.locator('[name=market]').fill('Singapore');
+  await page.locator('[name=specification]').fill('Application: rack power\nRated power 48 kW');
+  await page.getByRole('button',{name:'Generate assessment'}).click();
+  await expect(page.locator('#assessment-result')).toContainText('48 kW · Source line 2');
+  await expect(page.locator('#assessment-result')).toContainText('Pressure · Unknown');
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export Markdown'}).click();
+  assert.equal((await downloaded).suggestedFilename(),'dct-technical.md');
+  await page.goto(origin+'/dm/en/lab/export-readiness/');
+  await page.locator('[name=product]').selectOption('3');
+  await page.getByRole('button',{name:'Generate assessment'}).click();
+  await expect(page.locator('#assessment-result')).toContainText('Rated dimensions: 1/9');
+  await expect(page.locator('#assessment-result')).toContainText('Channel readiness · Unknown');
+  await page.close();
+});
+
+test('the five original AI Lab simulations remain usable',async()=>{
+  const page = await browser.newPage({viewport:{width:390,height:900}});
+  await page.goto(origin+'/dm/en/lab/');
+  async function show(name) {
+    const tool = page.locator(`[data-feature="${name}"]`);
+    await tool.scrollIntoViewIfNeeded();
+    return tool;
+  }
+  const radar = await show('radar');
+  await expect(radar.getByRole('status')).toContainText('simulated opportunities');
+  await radar.locator('select[name=industry]').selectOption('aidc');
+  await expect(radar.locator('.radar-results')).not.toBeEmpty();
+
+  const assessment = await show('assessment');
+  const before = await assessment.locator('#assessment-result').textContent();
+  await assessment.locator('select[name=gate-0]').selectOption('fail');
+  await expect(assessment.locator('#assessment-result')).not.toHaveText(before);
+
+  const matching = await show('matching');
+  await matching.getByRole('button',{name:'Run matching rules'}).click();
+  await expect(matching.getByRole('status')).toContainText('Checked 3 sample candidates');
+
+  const decision = await show('decision');
+  await expect(decision.locator('#decision-result')).toContainText('human approval required');
+  const graph = await show('graph');
+  await expect(graph.locator('.graph-stage svg')).toBeVisible();
+  await graph.getByRole('button',{name:'Zoom into graph'}).click();
+  await expect(graph.locator('output')).not.toHaveText('100%');
+  await page.close();
+});
