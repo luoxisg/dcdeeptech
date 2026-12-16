@@ -262,6 +262,13 @@ img {
 .pic img {
   aspect-ratio: 1.46;
 }
+.portrait img, .preview img {
+  object-fit: contain;
+  background: #e7e3d9;
+}
+.grid:not(.list) .portrait img {
+  background: #ddd6c9;
+}
 .tick,
 .badge,
 article .zoom,
