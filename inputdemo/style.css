@@ -960,3 +960,31 @@ aside:not(.editor) .preview img {height:clamp(145px,23vh,280px);aspect-ratio:aut
   .save-bar button,.editor .save-bar button {flex-basis:42%}
   .editor .editor-head small {font-size:13px}
 }
+
+.desk{margin:14px 0 22px}
+.actions,.tray,.meter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.actions button,.tray button{min-height:42px;padding:7px 13px;font-size:16px}
+.actions button.active,.actions button.pin{color:white;background:var(--green)}
+.meter{color:var(--green);font-weight:650}
+.meter progress{flex:1;min-width:65px;accent-color:var(--green);height:12px}
+.gaps button{font-size:14px;padding:4px 9px;min-height:36px}
+.tray{padding:12px;border-radius:12px;background:#e8eee8}
+.tray input,.proof input{flex:1 0 130px;min-width:0;max-width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;color:#234637;background:white}
+.decade{grid-column:1/-1;color:var(--green);margin:12px 0 0;padding-left:12px;border-left:4px solid var(--green)}
+.proof{position:fixed;inset:0;z-index:100;background:#132922;color:white;display:flex;flex-direction:column;padding:10px 3vw 20px;overflow:auto}
+.proof .actions{justify-content:center;flex-shrink:0}
+.proof-images{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;flex:1;min-height:240px;grid-template-rows:100%}
+.proof-images.double{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scroll-photo{overflow:auto;background:#0d1d18;display:flex;align-items:flex-start}
+.canvas-photo{position:relative;margin:auto;flex-shrink:0}
+.canvas-photo img{width:100%;height:auto;display:block;cursor:crosshair}
+.proof .pin{position:absolute;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:#16624e;color:white;border:2px solid white;box-shadow:0 1px 6px #0006}
+.proof small{text-align:center;color:#dcf1de;font-size:16px}
+body:has(.proof){overflow:hidden}
+@media(max-width:650px){.proof-images.double{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr));min-height:470px}.proof .actions{gap:4px}.proof .actions button{padding:5px 9px;font-size:14px}.proof .pin{width:24px;height:24px;font-size:13px}}
+.proof .actions button:not(.active){color:#153f36}
+.photo-frame{position:relative;flex-shrink:0;margin:auto;overflow:hidden}
+.photo-frame .canvas-photo{position:absolute;left:50%;top:50%;margin:0}
+.proof .actions button.active{background:#aee8d2;color:#143c33}
+.proof .actions{max-height:25vh;overflow:auto}
+.proof .pin{border-radius:50%}

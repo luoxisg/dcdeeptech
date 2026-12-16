@@ -40,618 +40,1168 @@ Error generating stack: `+l.message+`
         throw Error("invalid date");
     }
   }
-  function UI(e){if(typeof e!="string"||e.length>35e6)throw Error("size");return Uint8Array.from(atob(e),a=>a.charCodeAt(0))}async function gi(e){if(!e||e.size>25*1024**2)throw Error("size");let a=new Uint8Array(await e.arrayBuffer()),t=a[0]===255&&a[1]===216?"image/jpeg":a[0]===137&&a[1]===80?"image/png":null;if(!t)throw Error("format");let l=new Blob([a],{type:t}),u=await createImageBitmap(l);try{let{width:o,height:f}=u;if(o*f>5e7)throw Error("dimensions");let d=Math.min(1,640/Math.max(o,f)),r=document.createElement("canvas");r.width=Math.max(1,Math.round(o*d)),r.height=Math.max(1,Math.round(f*d)),r.getContext("2d").drawImage(u,0,0,r.width,r.height);let s=await new Promise(L=>r.toBlob(L,"image/jpeg",.87));if(!s)throw Error("thumbnail");return{original:l,thumb:s}}finally{u.close()}}async function ag(e){let a=await crypto.subtle.digest("SHA-256",e);return Array.from(new Uint8Array(a),t=>t.toString(16).padStart(2,"0")).join("")}function ug(e){return JSON.stringify([...ol.slice(0,7).map(a=>e[a]),e.front.original.size,e.back?.original.size,e.order])}async function zI(e){let a=new Map;for(let l of ALBUM_SAMPLES){let u=await e.get("album",l.id);if(!u||u.title===l.title)continue;let o=async d=>d?await ag(await d.original.arrayBuffer())+".jpg":null,f=[u.id,await o(u.front),await o(u.back),...ol.slice(1,7).map(d=>u[d])];LEGACY[l.id]?.includes(await ag(new TextEncoder().encode(JSON.stringify(f))))&&a.set(u.id,ug(u))}let t=ALBUM_SAMPLES.filter(l=>a.has(l.id));t.length&&await Si(e,t,!1,a)}async function Si(e,a,t=!1,l=null,onlyMissing=false){if(!Array.isArray(a)||!a.length||new Set(a.map(d=>d.id)).size!==a.length)throw Error("invalid records");let u=[];for(let d of a){lg(d);let r=Object.fromEntries(ol.slice(0,7).map(s=>[s,d[s]]));for(let s of["front","back"])r[s]=s==="back"&&!d.back?null:await gi(new Blob([UI(d[s])]));u.push(r)}let o=e.transaction("album","readwrite");if(t&&await o.store.count())return;let f=Date.now();for(let[d,r]of u.entries()){let s=await o.store.get(r.id);if(onlyMissing&&s)continue;l&&(!s||l.get(r.id)!==ug(s))||await o.store.put({...r,order:s?.order??f+d/u.length})}return await o.done,u.length}async function HI(){let e=await Wh("inputdemo-family-album",1,{upgrade(a){a.createObjectStore("album",{keyPath:"id"})}});if(await e.count("album")){
+  function UI(e){if(typeof e!="string"||e.length>35e6)throw Error("size");return Uint8Array.from(atob(e),a=>a.charCodeAt(0))}async function gi(e){if(!e||e.size>25*1024**2)throw Error("size");let a=new Uint8Array(await e.arrayBuffer()),t=a[0]===255&&a[1]===216?"image/jpeg":a[0]===137&&a[1]===80?"image/png":null;if(!t)throw Error("format");let l=new Blob([a],{type:t}),u=await createImageBitmap(l);try{let{width:o,height:f}=u;if(o*f>5e7)throw Error("dimensions");let d=Math.min(1,640/Math.max(o,f)),r=document.createElement("canvas");r.width=Math.max(1,Math.round(o*d)),r.height=Math.max(1,Math.round(f*d)),r.getContext("2d").drawImage(u,0,0,r.width,r.height);let s=await new Promise(L=>r.toBlob(L,"image/jpeg",.87));if(!s)throw Error("thumbnail");return{original:l,thumb:s}}finally{u.close()}}async function ag(e){let a=await crypto.subtle.digest("SHA-256",e);return Array.from(new Uint8Array(a),t=>t.toString(16).padStart(2,"0")).join("")}function ug(e){return JSON.stringify([...ol.slice(0,7).map(a=>e[a]),e.front.original.size,e.back?.original.size,e.order])}async function zI(e){let a=new Map;for(let l of ALBUM_SAMPLES){let u=await e.get("album",l.id);if(!u||u.title===l.title)continue;let o=async d=>d?await ag(await d.original.arrayBuffer())+".jpg":null,f=[u.id,await o(u.front),await o(u.back),...ol.slice(1,7).map(d=>u[d])];LEGACY[l.id]?.includes(await ag(new TextEncoder().encode(JSON.stringify(f))))&&a.set(u.id,ug(u))}let t=ALBUM_SAMPLES.filter(l=>a.has(l.id));t.length&&await Si(e,t,!1,a)}async function Si(e,a,t=!1,l=null,onlyMissing=false){if(!Array.isArray(a)||!a.length||new Set(a.map(d=>d.id)).size!==a.length)throw Error("invalid records");let u=[];for(let d of a){lg(d);let r=Object.fromEntries(ol.slice(0,7).map(s=>[s,d[s]]));if(d.pins)r.pins=pins(d);if(d.profiles)r.profiles=readProfiles(d);for(let s of["front","back"])r[s]=s==="back"&&!d.back?null:await gi(new Blob([UI(d[s])]));u.push(r)}let o=e.transaction("album","readwrite");if(t&&await o.store.count())return;let f=Date.now();for(let[d,r]of u.entries()){let s=await o.store.get(r.id);if(onlyMissing&&s)continue;l&&(!s||l.get(r.id)!==ug(s))||await o.store.put({...r,order:s?.order??f+d/u.length})}return await o.done,u.length}async function HI(){let e=await Wh("inputdemo-family-album",1,{upgrade(a){a.createObjectStore("album",{keyPath:"id"})}});if(await e.count("album")){
   try {
     const keys=new Set(await e.getAllKeys("album"));
     const missing=ALBUM_SAMPLES.filter(item=>["sg54","sg14"].includes(item.id)&&!keys.has(item.id));
     if(missing.length)await Si(e,missing,false,null,true);
   } catch { console.warn("Historical samples could not be added."); }
 }
-return await e.count("album")?globalThis.crypto?.subtle&&await zI(e).catch(()=>console.warn("Sample update skipped.")):await Si(e,ALBUM_SAMPLES,!0),e}function _I(e){let a=xi.default.parse(e,{header:!0,skipEmptyLines:!0});if(a.errors.length)throw Error("csv");return a.data.map(t=>{for(let l of ol)t[l]=t[l].replace(/^'/,"");return t.people=JSON.parse(t.people),t})}async function og(e){return(await e.getAll("album")).sort((a,t)=>a.order-t.order)}async function fg(e,a,t){let l=await(tg??=HI());if(e==="restore"){let r=t.get("file"),s=await r.text();return Si(l,/\.csv$/i.test(r.name)?_I(s):JSON.parse(s))}if(a==="GET"){let r=await og(l);for(let s of Vo.values())URL.revokeObjectURL(s);return Vo.clear(),r.reverse().map(({order:s,...L})=>{for(let x of["front","back"])if(L[x]){let c=L.id+":"+x;Vo.set(c,URL.createObjectURL(L[x].original)),Vo.set(c+"-thumb",URL.createObjectURL(L[x].thumb)),L[x]=c}return L})}if(e==="photos"){let r=[];for(let x of t.getAll("files"))r.push({id:crypto.randomUUID(),title:x.name.replace(/\.[^.]+$/,""),taken:"",place:"",people:[],story:"",memo:"",front:await gi(x),back:null});let s=l.transaction("album","readwrite"),L=Date.now();return r.forEach((x,c)=>s.store.add({...x,order:L-c/r.length})),await s.done,r.map(x=>x.id)}let u=e.split("/")[1],o=a==="POST"?await gi(t.get("file")):null,f=l.transaction("album","readwrite"),d=await f.store.get(u);if(o)d.back=o;else{let r=JSON.parse(t);lg(r);for(let s of ol.slice(1,7))d[s]=r[s]}await f.store.put(d),await f.done}var dg=(e,a)=>Vo.get(e+(a?"-thumb":""));async function PI(e){let a=new Uint8Array(await e.arrayBuffer()),t="";for(let l=0;l<a.length;l+=24576)t+=btoa(String.fromCharCode(...a.subarray(l,l+24576)));return t}async function rg(e){let a=await og(await tg);for(let u of a){delete u.order;for(let o of["front","back"])u[o]&&(u[o]=await PI(u[o].original));if(e==="csv"){u.people=JSON.stringify(u.people);for(let o of ol)/^[=+\-@'\t\r\n]/.test(u[o])&&(u[o]="'"+u[o])}}let t=e==="csv"?"\uFEFF"+xi.default.unparse(a,{columns:ol,quotes:!0}):JSON.stringify(a),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([t],{type:"application/octet-stream"})),l.download="album-"+new Date().toISOString().slice(0,10)+"."+e,l.click(),setTimeout(()=>URL.revokeObjectURL(l.href),6e4)}async function sg(e,a,t,l,u){let o=window.SpeechRecognition||window.webkitSpeechRecognition;if(!o||!("processLocally"in o.prototype)||!o.available)throw Error("unsupported");let f={langs:[e?"en-US":"zh-CN"],processLocally:!0},d=await o.available(f);if(d!=="available"&&(d!=="downloadable"||!o.install||!confirm(e?"Download the browser offline English language pack?":"\u4E0B\u8F7D\u6D4F\u89C8\u5668\u7684\u79BB\u7EBF\u4E2D\u6587\u8BED\u97F3\u5305\uFF1F")||!await o.install(f)))throw Error("no language pack");let r=new o;if(r.lang=f.langs[0],r.processLocally=!0,r.processLocally!==!0)throw Error("offline only");r.continuous=!0,r.onresult=L=>{for(let x=L.resultIndex;x<L.results.length;x++)L.results[x].isFinal&&l(L.results[x][0].transcript)},r.onerror=u,r.onend=()=>{clearTimeout(s),t(!1)},a.current=r,r.start();let s=setTimeout(()=>r.stop(),6e4);t(!0)}var ar={
+return await e.count("album")?globalThis.crypto?.subtle&&await zI(e).catch(()=>console.warn("Sample update skipped.")):await Si(e,ALBUM_SAMPLES,!0),e}function _I(e){let a=xi.default.parse(e,{header:!0,skipEmptyLines:!0});if(a.errors.length)throw Error("csv");return a.data.map(t=>{for(let l of ol)t[l]=t[l].replace(/^'/,"");return t.people=JSON.parse(t.people),t})}async function og(e){return(await e.getAll("album")).sort((a,t)=>a.order-t.order)}async function fg(e,a,t){let l=await(tg??=HI());if(e==="restore"){let r=t.get("file"),s=await r.text();return Si(l,/\.csv$/i.test(r.name)?_I(s):JSON.parse(s))}if(a==="GET"){let r=await og(l);for(let s of Vo.values())URL.revokeObjectURL(s);return Vo.clear(),r.reverse().map(({order:s,...L})=>{for(let x of["front","back"])if(L[x]){let c=L.id+":"+x;Vo.set(c,URL.createObjectURL(L[x].original)),Vo.set(c+"-thumb",URL.createObjectURL(L[x].thumb)),L[x]=c}return L})}if(e==="photos"){let r=[];for(let x of t.getAll("files"))r.push({id:crypto.randomUUID(),title:x.name.replace(/\.[^.]+$/,""),taken:"",place:"",people:[],story:"",memo:"",front:await gi(x),back:null});let s=l.transaction("album","readwrite"),L=Date.now();return r.forEach((x,c)=>s.store.add({...x,order:L-c/r.length})),await s.done,r.map(x=>x.id)}let u=e.split("/")[1],o=a==="POST"?await gi(t.get("file")):null,f=l.transaction("album","readwrite"),d=await f.store.get(u);if(o)d.back=o;else{let r=JSON.parse(t);lg(r);for(let s of ol.slice(1,7))d[s]=r[s];d.pins=pins(r)}await f.store.put(d),await f.done}var dg=(e,a)=>Vo.get(e+(a?"-thumb":""));async function PI(e){let a=new Uint8Array(await e.arrayBuffer()),t="";for(let l=0;l<a.length;l+=24576)t+=btoa(String.fromCharCode(...a.subarray(l,l+24576)));return t}async function rg(e){let a=await og(await tg);for(let u of a){delete u.order;for(let o of["front","back"])u[o]&&(u[o]=await PI(u[o].original));if(e==="csv"){u.people=JSON.stringify(u.people);for(let o of ol)/^[=+\-@'\t\r\n]/.test(u[o])&&(u[o]="'"+u[o])}}let t=e==="csv"?"\uFEFF"+xi.default.unparse(a,{columns:ol,quotes:!0}):JSON.stringify(a),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([t],{type:"application/octet-stream"})),l.download="album-"+new Date().toISOString().slice(0,10)+"."+e,l.click(),setTimeout(()=>URL.revokeObjectURL(l.href),6e4)}async function sg(e,a,t,l,u){let o=window.SpeechRecognition||window.webkitSpeechRecognition;if(!o||!("processLocally"in o.prototype)||!o.available)throw Error("unsupported");let f={langs:[e?"en-US":"zh-CN"],processLocally:!0},d=await o.available(f);if(d!=="available"&&(d!=="downloadable"||!o.install||!confirm(e?"Download the browser offline English language pack?":"\u4E0B\u8F7D\u6D4F\u89C8\u5668\u7684\u79BB\u7EBF\u4E2D\u6587\u8BED\u97F3\u5305\uFF1F")||!await o.install(f)))throw Error("no language pack");let r=new o;if(r.lang=f.langs[0],r.processLocally=!0,r.processLocally!==!0)throw Error("offline only");r.continuous=!0,r.onresult=L=>{for(let x=L.resultIndex;x<L.results.length;x++)L.results[x].isFinal&&l(L.results[x][0].transcript)},r.onerror=u,r.onend=()=>{clearTimeout(s),t(!1)},a.current=r,r.start();let s=setTimeout(()=>r.stop(),6e4);t(!0)}var ar={
 "sg54": {"title": "李光耀一行与吴丹合影", "place": "纽约联合国总部", "people": ["阿都拉欣·伊萨", "李光耀", "吴丹", "拉惹勒南", "黄麟根"], "story": "新加坡总理李光耀访问联合国总部。左起为阿都拉欣·伊萨、李光耀、联合国秘书长吴丹、拉惹勒南和黄麟根。", "memo": "联合国档案照片 · UN Photo/Teddy Chen"}, "sg14": {"title": "两岁的李光耀与父亲", "place": "新加坡尼路", "people": ["李光耀", "李进坤"], "story": "两岁的李光耀与父亲李进坤在新加坡尼路家中合影。", "memo": "李光耀提供，经《海峡时报》刊载。摄影者不详。"},
 sample0:{title:"\u65B0\u52A0\u5761\u6CB3\u7684\u65E7\u65F6\u5149",place:"\u514B\u62C9\u7801\u5934",people:[],story:"\u7EA6 1900 \u5E74\u7684\u660E\u4FE1\u7247\u3002\u6CB3\u9762\u4E0A\u505C\u6EE1\u4E86\u9A73\u8239\uFF0C\u8FDC\u5904\u53EF\u89C1\u798F\u5EB7\u5B81\u5C71\u548C\u65E7\u91CC\u5FB7\u6865\u3002",memo:"North Boat Quay \xB7 Singapore River, c. 1900. Wikimedia Commons \xB7 Singapore Boat Quay ca. 1900.jpg\u3002\u80CC\u9762\u9898\u8BB0\u4E3A AI \u793A\u610F\u3002"},sample1:{title:"\u4E00\u5BB6\u4E09\u53E3\u7684\u5408\u5F71",place:"\u65B0\u52A0\u5761",people:["\u5BB6\u4EBA","\u5B69\u5B50"],story:"\u7EA6 1900 \u5E74\uFF0C\u4E00\u5BB6\u4E09\u53E3\u5728\u65B0\u52A0\u5761\u5408\u5F71\u3002\u5B69\u5B50\u5750\u5728\u4E2D\u95F4\uFF0C\u4E24\u4F4D\u5927\u4EBA\u4ECE\u4E24\u4FA7\u671B\u5411\u5B69\u5B50\u3002",memo:"Family portrait, Singapore, c. 1900 \xB7 G. R. Lambert & Co. \xB7 Leiden University Libraries, KITLV 50187."},sample2:{title:"\u8001\u8857\u4E0A\u7684\u884C\u4EBA",place:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3",people:["\u884C\u4EBA"],story:"1967 \u5E74 8 \u6708 26 \u65E5\uFF0C\u884C\u4EBA\u4ECE\u5E97\u5C4B\u524D\u8D70\u8FC7\u3002\u8857\u8FB9\u6302\u7740\u4E2D\u6587\u62DB\u724C\uFF0C\u6C7D\u8F66\u9A76\u8FC7\u8DEF\u53E3\u3002",memo:"Downtown Singapore \xB7 AaronPogs \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"\u6C99\u7239\u644A\u524D\u7684\u70DF\u706B",place:"\u65B0\u52A0\u5761",people:["\u644A\u4E3B","\u98DF\u5BA2"],story:"\u644A\u4E3B\u7528\u6247\u5B50\u6247\u7740\u70AD\u706B\uFF0C\u70E4\u67B6\u4E0A\u6392\u6EE1\u6C99\u7239\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\uFF0C\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\u3002",memo:"Satay, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"\u719F\u98DF\u4E2D\u5FC3\u7684\u5348\u540E",place:"\u65B0\u52A0\u5761",people:["\u98DF\u5BA2"],story:"\u51E0\u4F4D\u98DF\u5BA2\u5750\u5728\u719F\u98DF\u4E2D\u5FC3\u7684\u5706\u684C\u65C1\uFF0C\u8EAB\u540E\u662F\u996E\u6599\u644A\u548C\u624B\u5199\u83DC\u5355\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\u3002",memo:"Hawker Centre, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};var Ci={
 "sg54": {"title": "Lee Kuan Yew and the Singapore delegation with U Thant", "place": "United Nations Headquarters, New York", "people": ["Abdul Rahim Ishak", "Lee Kuan Yew", "U Thant", "S. Rajaratnam", "Wong Lin Ken"], "story": "The Singapore prime minister visited UN Headquarters. From left: Abdul Rahim Ishak, Lee Kuan Yew, Secretary-General U Thant, S. Rajaratnam and Wong Lin Ken.", "memo": "UN archive · UN Photo/Teddy Chen", "zhMemo": "联合国档案照片 · UN Photo/Teddy Chen", "credit": ["UN Photo/Teddy Chen", "UN Photo/Teddy Chen"], "file": "Singapore%E2%80%99s_Lee_Kuan_Yew%2C_S._Rajaratnam%2C_Abdul_Rahim_Ishak%2C_Wong_Lin_Ken_with_U_Thant_at_the_UN_in_1967.jpg"}, "sg14": {"title": "Lee Kuan Yew at two with his father", "place": "Neil Road, Singapore", "people": ["Lee Kuan Yew", "Lee Chin Koon"], "story": "Two-year-old Lee Kuan Yew with his father Lee Chin Koon at their home on Neil Road.", "memo": "Courtesy of Lee Kuan Yew via The Straits Times. Photographer unknown.", "zhMemo": "李光耀提供，经《海峡时报》刊载。摄影者不详。", "credit": ["摄影者不详", "Unknown photographer"], "file": "Lee_Chin_Koon_and_Lee_Kuan_Yew%2C_1925.jpg"},
 sample0:{title:"The Singapore River",place:"Clarke Quay",people:[],story:"This postcard from around 1900 shows boats moored along the Singapore River, with Fort Canning Hill and the old Read Bridge in the distance.",memo:"The inscription on the back is an AI-generated illustration.",zhMemo:"\u80CC\u9762\u9898\u8BB0\u7531\u4EBA\u5DE5\u667A\u80FD\u751F\u6210\uFF0C\u4EC5\u4F5C\u793A\u610F\u3002",credit:["\u4F5C\u8005\u4E0D\u8BE6","Unknown photographer"],file:"Singapore_Boat_Quay_ca._1900.jpg"},sample1:{title:"A Family of Three",place:"Singapore",people:["Family","Child"],story:"In this Singapore portrait from around 1900, a child sits between two adults who turn to look at the child.",memo:"From the Leiden University Libraries collection, KITLV 50187.",zhMemo:"\u83B1\u987F\u5927\u5B66\u56FE\u4E66\u9986\u9986\u85CF\uFF0C\u7F16\u53F7 50187\u3002",credit:["\u5170\u4F2F\u7279\u6444\u5F71\u516C\u53F8","G. R. Lambert & Co."],file:"KITLV_-_50187_-_Lambert_%26_Co.,_G.R._-_Singapore_-_Klingalese_family_at_Singapore_-_circa_1900.tif"},sample2:{title:"Downtown on Foot",place:"Downtown Singapore",people:["Pedestrians"],story:"On 26 August 1967, people walk past shophouses with Chinese signs as cars pass through the junction.",memo:"A street scene in downtown Singapore.",zhMemo:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3\u8857\u666F\u3002",credit:["AaronPogs","AaronPogs"],file:"Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"At the Satay Stall",place:"Singapore",people:["Hawker","Diners"],story:"A hawker fans the charcoal beneath rows of satay skewers. The photograph was taken in 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"At the Hawker Centre",place:"Singapore",people:["Diners"],story:"Diners sit around a table at a hawker centre, with a drinks stall and a handwritten menu behind them. The photograph dates from 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};function ql(e,a){if(!e||!Object.hasOwn(ar,e.id))return e;let t=ar[e.id],l=Ci[e.id],u={...e};for(let o of["title","place","story","memo"])e[o]===t[o]&&(u[o]=a?l[o]:o==="memo"?l.zhMemo:t[o]);return a&&(u.people=e.people.map(o=>l.people[t.people.indexOf(o)]??o)),u}function ng(e,a){if(!Object.hasOwn(Ci,e))return null;let t=Ci[e];return{author:t.credit[Number(a)],url:"https://commons.wikimedia.org/wiki/File:"+t.file,licensed:ar[e].memo.includes("CC BY-SA")}}var tr=_l(dl(),1);var ig=e=>(e.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g)??[]).join("-").toLowerCase();function cg(e,a,t=[]){if(a==null)throw new Error("[lucide]: iconNode is required when icon name is used");return{name:ig(e),size:24,node:a,...t.length>0?{aliases:t}:{}}}var mg=e=>{let a="",t=!1;for(let l of e){if(l==="-"||l==="_"||l<=" "){t=a.length>0;continue}a.length===0?a+=l.toLowerCase():a+=t?l.toUpperCase():l,t=!1}return a};var pg=e=>{let a=mg(e);return a.charAt(0).toUpperCase()+a.slice(1)};var Yo=_l(dl(),1);var Xo=(...e)=>{let a=new Set;for(let t of e)if(typeof t=="string")for(let l of t.split(/\s+/))l&&a.add(l);return[...a].join(" ")};var Rl={xmlns:"http://www.w3.org/2000/svg",width:24,height:24,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"};function Ii(e){return e!=null}function Lg(e,a={}){let t=a.attributeNames??{},l=c=>t[c]??c,u=e.size??e.width??Rl.width,o=e.size??e.height??Rl.height,f=e.aliases?.filter(c=>typeof c=="string"&&c.trim()!=="").map(c=>`lucide-${c}`)??[],d=[...e.name?[`lucide-${e.name}`]:[],...f],r=a.className?.split(" ").filter(Boolean)??[],s=a.includeDefaultClasses===!1?Xo(...r):Xo("lucide",...d,...r),L=a.strokeWidth??Rl["stroke-width"];if(a.absoluteStrokeWidth){let c=Number(L)*Number(e.size??e.width??Rl.width)/Number(a.size??a.width??Rl.width);Number.isFinite(c)&&(L=c)}return["svg",{...Object.entries(Rl).reduce((c,[h,A])=>(c[l(h)]=A,c),{}),..."color"in a&&a.color&&{[l("stroke")]:a.color},..."size"in a&&Ii(a.size)&&{[l("width")]:a.size,[l("height")]:a.size},..."width"in a&&Ii(a.width)&&{[l("width")]:a.width},..."height"in a&&Ii(a.height)&&{[l("height")]:a.height},[l("stroke-width")]:L,...s&&{[l("class")]:s},[l("viewBox")]:`0 0 ${u} ${o}`,...a.hasA11yProp===!1?{[l("aria-hidden")]:"true"}:{},..."attributes"in a&&a.attributes},e.node.map(c=>{let[h,A,b]=c,k=a.nonScalingStroke?{[l("vector-effect")]:"non-scaling-stroke",...A}:A;return b?[h,k,b]:[h,k]})]}function hg(e,a={}){return Lg(e,{...a,attributeNames:{...a.attributeNames,class:"className","stroke-width":"strokeWidth","stroke-linecap":"strokeLinecap","stroke-linejoin":"strokeLinejoin","vector-effect":"vectorEffect"}})}var gg=e=>{if(e==null||typeof e!="object")return!1;for(let a in e)if(Object.prototype.hasOwnProperty.call(e,a)&&(a.startsWith("aria-")||a==="role"||a==="title")&&e[a]!=null)return!0;return!1};var Hu=_l(dl(),1),FI=(0,Hu.createContext)({});var xg=()=>(0,Hu.useContext)(FI);var Sg=(0,Yo.forwardRef)(({color:e,size:a,width:t,height:l,strokeWidth:u,absoluteStrokeWidth:o,nonScalingStroke:f,className:d="",children:r,iconNode:s=[],icon:L={node:s,aliases:[],size:24},...x},c)=>{let{size:h=24,strokeWidth:A=2,absoluteStrokeWidth:b=!1,nonScalingStroke:k=!1,color:p="currentColor",className:i=""}=xg()??{},g=gg(x),[I,T,m=[]]=hg(L,{color:e??p,width:t??a??h,height:l??a??h,strokeWidth:u??A,absoluteStrokeWidth:o??b,nonScalingStroke:f??k,className:Xo(i,d),hasA11yProp:g,attributes:x});return(0,Yo.createElement)(I,{ref:c,...T},[...m.map(([n,S])=>(0,Yo.createElement)(n,S)),...Array.isArray(r)?r:[r]])});function R(e,a=[],t=[]){let l=typeof e=="string"?cg(e,a,t):e,u=(0,tr.forwardRef)(({className:o,...f},d)=>(0,tr.createElement)(Sg,{ref:d,icon:l,className:o,...f}));return l.name&&(u.displayName=pg(l.name)),u}var Cg={name:"arrow-left",size:24,node:[["path",{d:"m12 19-7-7 7-7",key:"1l729n"}],["path",{d:"M19 12H5",key:"x3x0zl"}]]};Cg.node;var Qo=R(Cg);var Ig={name:"calendar-days",size:24,node:[["path",{d:"M8 2v3",key:"1ioesn"}],["path",{d:"M16 2v3",key:"otl347"}],["rect",{x:"3",y:"3",width:"18",height:"18",rx:"2",key:"h1oib"}],["path",{d:"M3 9h18",key:"1pudct"}],["path",{d:"M8 13h.01",key:"1sbv64"}],["path",{d:"M12 13h.01",key:"y0uutt"}],["path",{d:"M16 13h.01",key:"wip0gl"}],["path",{d:"M8 17h.01",key:"p3bg7i"}],["path",{d:"M12 17h.01",key:"p32p05"}],["path",{d:"M16 17h.01",key:"ql8jdd"}]]};Ig.node;var Zo=R(Ig);var yg={name:"camera",size:24,node:[["path",{d:"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",key:"18u6gg"}],["circle",{cx:"12",cy:"13",r:"3",key:"1vg3eu"}]]};yg.node;var jo=R(yg);var vg={name:"check",size:24,node:[["path",{d:"M20 6 9 17l-5-5",key:"1gmf2c"}]]};vg.node;var Ko=R(vg);var Ag={name:"chevron-down",size:24,node:[["path",{d:"m6 9 6 6 6-6",key:"qrunsl"}]]};Ag.node;var Jo=R(Ag);var Tg={name:"copy",size:24,node:[["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2",key:"17jyea"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",key:"zix9uf"}]]};Tg.node;var Wo=R(Tg);var wg={name:"database",size:24,node:[["ellipse",{cx:"12",cy:"5",rx:"9",ry:"3",key:"msslwz"}],["path",{d:"M3 5v14a9 3 0 0 0 18 0V5",key:"aqi0yr"}],["path",{d:"M3 12a9 3 0 0 0 18 0",key:"115u2b"}]]};wg.node;var $o=R(wg);var Dg={name:"download",size:24,node:[["path",{d:"M12 15V3",key:"m9g1x1"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}],["path",{d:"m7 10 5 5 5-5",key:"brsn70"}]]};Dg.node;var ef=R(Dg);var bg={name:"expand",size:24,node:[["path",{d:"m15 15 6 6",key:"1s409w"}],["path",{d:"m15 9 6-6",key:"ko1vev"}],["path",{d:"M21 16v5h-5",key:"1ck2sf"}],["path",{d:"M21 8V3h-5",key:"1qoq8a"}],["path",{d:"M3 16v5h5",key:"1t08am"}],["path",{d:"m3 21 6-6",key:"wwnumi"}],["path",{d:"M3 8V3h5",key:"1ln10m"}],["path",{d:"M9 9 3 3",key:"v551iv"}]]};bg.node;var Ul=R(bg);var Mg={name:"image-plus",size:24,node:[["path",{d:"M16 5h6",key:"1vod17"}],["path",{d:"M19 2v6",key:"4bpg5p"}],["path",{d:"M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5",key:"1ue2ih"}],["path",{d:"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",key:"1xmnt7"}],["circle",{cx:"9",cy:"9",r:"2",key:"af1f0g"}]]};Mg.node;var af=R(Mg);var Bg={name:"images",size:24,node:[["path",{d:"m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16",key:"9kzy35"}],["path",{d:"M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2",key:"1t0f0t"}],["circle",{cx:"13",cy:"7",r:"1",fill:"currentColor",key:"1obus6"}],["rect",{x:"8",y:"2",width:"14",height:"14",rx:"2",key:"1gvhby"}]]};Bg.node;var tf=R(Bg);var kg={name:"languages",size:24,node:[["path",{d:"m5 8 6 6",key:"1wu5hv"}],["path",{d:"m4 14 6-6 2-3",key:"1k1g8d"}],["path",{d:"M2 5h12",key:"or177f"}],["path",{d:"M7 2h1",key:"1t2jsx"}],["path",{d:"m22 22-5-10-5 10",key:"don7ne"}],["path",{d:"M14 18h6",key:"1m8k6r"}]]};kg.node;var lf=R(kg);var Eg={name:"layout-grid",size:24,node:[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1",key:"1g98yp"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1",key:"6d4xhi"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1",key:"nxv5o0"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1",key:"1bb6yr"}]]};Eg.node;var uf=R(Eg);var Og={name:"list",size:24,node:[["path",{d:"M3 5h.01",key:"18ugdj"}],["path",{d:"M3 12h.01",key:"nlz23k"}],["path",{d:"M3 19h.01",key:"noohij"}],["path",{d:"M8 5h13",key:"1pao27"}],["path",{d:"M8 12h13",key:"1za7za"}],["path",{d:"M8 19h13",key:"m83p4d"}]]};Og.node;var of=R(Og);var qg={name:"map-pin",size:24,node:[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",key:"1r0f0z"}],["circle",{cx:"12",cy:"10",r:"3",key:"ilqhr7"}]]};qg.node;var ff=R(qg);var Rg={name:"mic",size:24,node:[["path",{d:"M12 19v3",key:"npa21l"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2",key:"1vc78b"}],["rect",{x:"9",y:"2",width:"6",height:"13",rx:"3",key:"s6n7sd"}]]};Rg.node;var _u=R(Rg);var Ug={name:"pen-line",size:24,node:[["path",{d:"M13 21h8",key:"1jsn5i"}],["path",{d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",key:"1a8usu"}]],aliases:["edit-3"]};Ug.node;var fl=R(Ug);var zg={name:"plus",size:24,node:[["path",{d:"M5 12h14",key:"1ays0h"}],["path",{d:"M12 5v14",key:"s699le"}]]};zg.node;var df=R(zg);var Hg={name:"save",size:24,node:[["path",{d:"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",key:"1c8476"}],["path",{d:"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",key:"1ydtos"}],["path",{d:"M7 3v4a1 1 0 0 0 1 1h7",key:"t51u73"}]]};Hg.node;var rf=R(Hg);var _g={name:"search",size:24,node:[["path",{d:"m21 21-4.34-4.34",key:"14j7rj"}],["circle",{cx:"11",cy:"11",r:"8",key:"4ej97u"}]]};_g.node;var sf=R(_g);var Pg={name:"shield-check",size:24,node:[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",key:"oel41y"}],["path",{d:"m9 12 2 2 4-4",key:"dzmm74"}]]};Pg.node;var nf=R(Pg);var Ng={name:"upload",size:24,node:[["path",{d:"M12 3v12",key:"1x0j5s"}],["path",{d:"m17 8-5-5-5 5",key:"7q97r8"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}]]};Ng.node;var Pu=R(Ng);var Fg={name:"users",size:24,node:[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",key:"1yyitq"}],["path",{d:"M16 3.128a4 4 0 0 1 0 7.744",key:"16gr8j"}],["path",{d:"M22 21v-2a4 4 0 0 0-3-3.87",key:"kshegd"}],["circle",{cx:"9",cy:"7",r:"4",key:"nufk8"}]]};Fg.node;var cf=R(Fg);var Gg={name:"x",size:24,node:[["path",{d:"M18 6 6 18",key:"1bl5f8"}],["path",{d:"m6 6 12 12",key:"d8bk6v"}]]};Gg.node;var zl=R(Gg);var Dt=typeof ALBUM_SAMPLES<"u";async function mf(e,a="GET",t){if(Dt)return fg(e,a,t);let l=await fetch("/api/"+e,{method:a,body:t,headers:{"X-Album":"local",...typeof t=="string"?{"Content-Type":"application/json"}:{}}});if(!l.ok)throw Error(l.status);return l.json()}var lr=(e,a=!1)=>Dt?dg(e,a):"/photos/"+(a?"thumb-"+e+".jpg":e),yi="image/jpeg,image/png",vi={q:"",people:"",year:"",place:""},Vg=["sg54","sg14","sample1","sample3","sample4","sample2","sample0"];function Xg(e){return e.sort((a,t)=>Vg.indexOf(a.id)-Vg.indexOf(t.id))}
-function GI() {
-    let [e, a] = (0, C.useState)(
-        localStorage.getItem(Dt ? "inputdemo.lang" : "lang") === "en",
-      ),
-      t = (y, M) => (e ? M : y),
-      [l, u] = (0, C.useState)([]),
-      [o, f] = (0, C.useState)(null),
-      [d, r] = (0, C.useState)(vi),
-      [s, L] = (0, C.useState)(!1),
-      [x, c] = (0, C.useState)(!1),
-      [h, A] = (0, C.useState)(""),
-      [b, k] = (0, C.useState)(""),
-      [p, i] = (0, C.useState)(!1),
-      [g, I] = (0, C.useState)(""),
-      T = (0, C.useRef)(),
-      m = (0, C.useRef)(),
-      n = (0, C.useRef)(),
-      S = (0, C.useRef)(),
-      D = (0, C.useRef)(),
-      w = (0, C.useRef)(),
-      [E, we] = (0, C.useState)(!1),
-      [ve, sa] = (0, C.useState)(!1),
-      [$, $e] = (0, C.useState)(window.innerWidth <= 980);
-    const el=C.default.createElement;
-    const [pending,setPending]=C.useState(false);
-    const [draft,setDraft]=C.useState(null);
-    const [failed,setFailed]=C.useState(false);
-    const draftKey="inputdemo.draft."+o?.id;
-    const yearOf=value=>value.match(/[0-9]{4}/)?.[0]||"";
-    const incomplete=y=>!y.taken||!y.people.length||!y.place||!y.story;
-    function O() {
-      ve || (history.pushState({ albumEditor: !0 }, ""), sa(!0));
-    }
-    function Ne() {
-      (sa(!1), history.state?.albumEditor && history.back());
-    }
-    function H() {
-      Re() && (F(De), Ne());
-    }
-    ((0, C.useEffect)(() => {
-      let y = () => $e(window.innerWidth <= 980);
-      return (
-        window.addEventListener("resize", y),
-        () => window.removeEventListener("resize", y)
-      );
-    }, []),
-      (0, C.useEffect)(() => {
-        if (ve)
-          return (
-            document.body.classList.add("editing"),
-            (D.current.scrollTop = 0),
-            D.current.focus({ preventScroll: !0 }),
-            () => document.body.classList.remove("editing")
-          );
-      }, [ve]),
-      (0, C.useEffect)(() => {
-        if (!ve) return;
-        let y = () => {
-          if (!history.state?.albumEditor) {
-            if (h || p || E || !Re()) {
-              (history.pushState({ albumEditor: !0 }, ""), A(""));
-              return;
-            }
-            (F(De), sa(!1));
-          }
-        };
-        return (
-          window.addEventListener("popstate", y),
-          () => window.removeEventListener("popstate", y)
-        );
-      }));
-    let N = (0, C.useRef)();
-    async function B() {
-      if (Dt) {
-        let M = () =>
-          ae(
-            t(
-              "\u79BB\u7EBF\u8BED\u97F3\u4E0D\u53EF\u7528\uFF0C\u8BF7\u68C0\u67E5\u6D4F\u89C8\u5668\u3001\u8BED\u8A00\u5305\u548C\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u6216\u624B\u52A8\u8F93\u5165\u3002",
-              "Offline speech unavailable. Check language packs and microphone access, or type instead.",
+const demoPins = {
+  sg54: [
+    [13, 20],
+    [35, 19],
+    [49, 24],
+    [69, 25],
+    [87, 28],
+  ],
+  sg14: [
+    [76, 31],
+    [46, 4],
+  ],
+};
+function pins(photo) {
+  const points =
+    photo.pins ??
+    (demoPins[photo.id]?.map(([x, y], i) => [ar[photo.id].people[i], x, y]) ||
+      []);
+  return Array.isArray(points)
+    ? points.filter(
+        (pin) =>
+          Array.isArray(pin) &&
+          photo.people.includes(pin[0]) &&
+          pin.slice(1).length === 2 &&
+          pin.slice(1).every((v) => Number.isFinite(v) && v >= 0 && v <= 100),
+      )
+    : [];
+}
+function readProfiles(photo) {
+  return Array.isArray(photo.profiles)
+    ? photo.profiles.filter(
+        (p) =>
+          Array.isArray(p) &&
+          p.length === 3 &&
+          p.every((v) => typeof v === "string"),
+      )
+    : [];
+}
+function Viewer({ initial, photo, shown, side, update, t, url, close }) {
+  const h = C.default.createElement;
+  const [zoom, scale] = C.useState(1),
+    [angle, turn] = C.useState(0),
+    [both, compare] = C.useState(initial),
+    [hide, toggle] = C.useState(false),
+    [mark, select] = C.useState(""),
+    [name, type] = C.useState("");
+  const [ratios, setRatios] = C.useState({});
+  const points = pins(photo);
+  const btn = (label, action, active = false) =>
+    h("button", { onClick: action, className: active ? "active" : "" }, label);
+  const reset = () => {
+    scale(1);
+    turn(0);
+  };
+  const front = !side || both;
+  function locate(ev) {
+    if (!mark) return;
+    const rect = ev.currentTarget.getBoundingClientRect();
+    const coords = [
+      ((ev.clientX - rect.left) * 100) / rect.width,
+      ((ev.clientY - rect.top) * 100) / rect.height,
+    ];
+    update({
+      ...photo,
+      people: [...new Set([...photo.people, mark])],
+      pins: [...points.filter((p) => p[0] !== mark), [mark, ...coords]],
+    });
+    select("");
+    type("");
+  }
+  function picture(back) {
+    const ratio = ratios[back] || 1,
+      sideways = angle % 180 !== 0;
+    return h(
+      "div",
+      { className: "scroll-photo", key: String(back) },
+      h(
+        "div",
+        {
+          className: "photo-frame",
+          style: {
+            width: zoom * 100 + "%",
+            aspectRatio: String(sideways ? 1 / ratio : ratio),
+          },
+        },
+        h(
+          "div",
+          {
+            className: "canvas-photo",
+            style: {
+              width: (sideways ? ratio : 1) * 100 + "%",
+              transform: "translate(-50%,-50%) rotate(" + angle + "deg)",
+            },
+            onClick: back ? undefined : locate,
+          },
+          h("img", {
+            src: url(back ? photo.back : photo.front),
+            alt: back ? t("背面", "Back") : shown.title,
+            draggable: false,
+            onLoad: (ev) => {
+              const img = ev.currentTarget;
+              const value = img.naturalWidth / img.naturalHeight;
+              setRatios((old) => ({ ...old, [back]: value }));
+            },
+          }),
+          !back &&
+            !hide &&
+            points.map(([person, x, y]) =>
+              h(
+                "button",
+                {
+                  key: person,
+                  className: "pin",
+                  title: shown.people[photo.people.indexOf(person)],
+                  style: {
+                    left: "clamp(15px, " + x + "%, 100% - 15px)",
+                    top: "clamp(15px, " + y + "%, 100% - 15px)",
+                    transform: "translate(-50%,-50%) rotate(" + -angle + "deg)",
+                  },
+                  onClick: (ev) => {
+                    ev.stopPropagation();
+                    reset();
+                    select(person);
+                  },
+                },
+                photo.people.indexOf(person) + 1,
+              ),
             ),
-          );
-        i(!0);
+        ),
+      ),
+    );
+  }
+  return h(
+    "div",
+    { className: "proof", role: "dialog", "aria-modal": true },
+    h(
+      "div",
+      { className: "actions" },
+      btn(t("完成标记，返回资料", "Back to details"), close, true),
+      btn("−", () => scale(Math.max(0.5, zoom - 0.5))),
+      h("span", null, zoom * 100 + "%"),
+      btn("＋", () => scale(Math.min(4, zoom + 0.5))),
+      btn(t("旋转", "Rotate"), () => {
+        select("");
+        turn((angle + 90) % 360);
+      }),
+      btn(t("复位", "Reset"), reset),
+      photo.back &&
+        btn(
+          t("正反对照", "Compare"),
+          () => {
+            compare(!both);
+            select("");
+            reset();
+          },
+          both,
+        ),
+      front &&
+        btn(
+          hide ? t("显示标记", "Show pins") : t("隐藏标记", "Hide pins"),
+          () => {
+            toggle(!hide);
+            select("");
+          },
+        ),
+    ),
+    h(
+      "div",
+      { className: "proof-images" + (both ? " double" : "") },
+      front && picture(false),
+      (both || side) && picture(true),
+    ),
+    front &&
+      h(
+        "div",
+        { className: "actions" },
+        photo.people.map((person, index) =>
+          h(
+            "div",
+            { key: person },
+            btn(
+              index + 1 + " " + shown.people[index],
+              () => {
+                reset();
+                toggle(false);
+                select(person);
+              },
+              mark === person,
+            ),
+          ),
+        ),
+        h("input", {
+          value: name,
+          placeholder: t("新增姓名", "New name"),
+          onChange: (ev) => type(ev.target.value),
+        }),
+        btn(t("添加标记", "Add pin"), () => {
+          if (name.trim()) {
+            reset();
+            toggle(false);
+            select(name.trim());
+          }
+        }),
+        mark &&
+          btn(t("移除标记", "Remove pin"), () => {
+            update({ ...photo, pins: points.filter((p) => p[0] !== mark) });
+            select("");
+          }),
+      ),
+    h(
+      "small",
+      null,
+      mark
+        ? t("请点击正面照片放置标记 · ", "Click the front photo to place · ") +
+            mark
+        : t(
+            "选择姓名后点照片定位，返回资料后请保存。",
+            "Select a name and click the photo. Save in details.",
+          ),
+    ),
+  );
+}
+
+function GI() {
+  let [e, a] = (0, C.useState)(
+      localStorage.getItem(Dt ? "inputdemo.lang" : "lang") === "en",
+    ),
+    t = (y, M) => (e ? M : y),
+    [l, u] = (0, C.useState)([]),
+    [o, f] = (0, C.useState)(null),
+    [d, r] = (0, C.useState)(vi),
+    [s, L] = (0, C.useState)(!1),
+    [x, c] = (0, C.useState)(!1),
+    [h, A] = (0, C.useState)(""),
+    [b, k] = (0, C.useState)(""),
+    [p, i] = (0, C.useState)(!1),
+    [g, I] = (0, C.useState)(""),
+    T = (0, C.useRef)(),
+    m = (0, C.useRef)(),
+    n = (0, C.useRef)(),
+    S = (0, C.useRef)(),
+    D = (0, C.useRef)(),
+    w = (0, C.useRef)(),
+    [E, we] = (0, C.useState)(!1),
+    [ve, sa] = (0, C.useState)(!1),
+    [$, $e] = (0, C.useState)(window.innerWidth <= 980);
+  const el = C.default.createElement;
+  const [pending, setPending] = C.useState(false);
+  const [draft, setDraft] = C.useState(null);
+  const [failed, setFailed] = C.useState(false);
+  const draftKey = "inputdemo.draft." + o?.id;
+  const yearOf = (value) => value.match(/[0-9]{4}/)?.[0] || "";
+  const incomplete = (y) =>
+    !y.taken || !y.people.length || !y.place || !y.story;
+  const [viewer, inspect] = C.useState(false);
+  C.useEffect(() => {
+    if (!viewer) return;
+    const escape = (ev) => {
+      if (ev.key === "Escape") inspect(false);
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [viewer]);
+  function O() {
+    ve || (history.pushState({ albumEditor: !0 }, ""), sa(!0));
+  }
+  function Ne() {
+    (sa(!1), history.state?.albumEditor && history.back());
+  }
+  function H() {
+    Re() && (F(De), Ne());
+  }
+  ((0, C.useEffect)(() => {
+    let y = () => $e(window.innerWidth <= 980);
+    return (
+      window.addEventListener("resize", y),
+      () => window.removeEventListener("resize", y)
+    );
+  }, []),
+    (0, C.useEffect)(() => {
+      if (ve)
+        return (
+          document.body.classList.add("editing"),
+          (D.current.scrollTop = 0),
+          D.current.focus({ preventScroll: !0 }),
+          () => document.body.classList.remove("editing")
+        );
+    }, [ve]),
+    (0, C.useEffect)(() => {
+      if (!ve) return;
+      let y = () => {
+        if (!history.state?.albumEditor) {
+          if (viewer) {
+            history.pushState({ albumEditor: true }, "");
+            inspect(false);
+            return;
+          }
+          if (h || p || E || !Re()) {
+            (history.pushState({ albumEditor: !0 }, ""), A(""));
+            return;
+          }
+          (F(De), sa(!1));
+        }
+      };
+      return (
+        window.addEventListener("popstate", y),
+        () => window.removeEventListener("popstate", y)
+      );
+    }));
+  let N = (0, C.useRef)();
+  async function B() {
+    if (Dt) {
+      let M = () =>
+        ae(
+          t(
+            "\u79BB\u7EBF\u8BED\u97F3\u4E0D\u53EF\u7528\uFF0C\u8BF7\u68C0\u67E5\u6D4F\u89C8\u5668\u3001\u8BED\u8A00\u5305\u548C\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u6216\u624B\u52A8\u8F93\u5165\u3002",
+            "Offline speech unavailable. Check language packs and microphone access, or type instead.",
+          ),
+        );
+      i(!0);
+      try {
+        await sg(
+          e,
+          N,
+          we,
+          (se) =>
+            f((ne) => ({
+              ...ne,
+              story: [ql(ne, e).story, se].filter(Boolean).join(" "),
+            })),
+          M,
+        );
+      } catch {
+        M();
+      } finally {
+        i(!1);
+      }
+      return;
+    }
+    let y;
+    i(!0);
+    try {
+      y = await navigator.mediaDevices.getUserMedia({ audio: !0 });
+      let M = new MediaRecorder(y),
+        se = [];
+      ((N.current = M), (M.ondataavailable = (ie) => se.push(ie.data)));
+      let ne = setTimeout(() => {
+        M.state === "recording" && M.stop();
+      }, 6e4);
+      ((M.onstop = async () => {
+        (clearTimeout(ne),
+          y.getTracks().forEach((ie) => ie.stop()),
+          we(!1),
+          i(!0));
         try {
-          await sg(
-            e,
-            N,
-            we,
-            (se) =>
-              f((ne) => ({
-                ...ne,
-                story: [ql(ne, e).story, se].filter(Boolean).join(" "),
-              })),
-            M,
+          let ie = new FormData();
+          ie.append("file", new Blob(se, { type: M.mimeType }), "voice");
+          let ea = await mf("voice/" + (e ? "en" : "zh"), "POST", ie);
+          ea
+            ? _("story", [ql(o, e).story, ea].filter(Boolean).join(" "))
+            : ae(
+                t(
+                  "\u6CA1\u6709\u542C\u6E05\uFF0C\u8BF7\u518D\u8BD5\u4E00\u6B21\u3002",
+                  "No speech detected. Please try again.",
+                ),
+              );
+        } catch (ie) {
+          ae(
+            ie.message === "503"
+              ? t(
+                  "\u79BB\u7EBF\u8BED\u97F3\u672A\u5B89\u88C5\uFF0C\u8BF7\u6309 README \u914D\u7F6E Whisper\u3002",
+                  "Set up offline Whisper following the README.",
+                )
+              : t(
+                  "\u8BC6\u522B\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002",
+                  "Transcription failed.",
+                ),
           );
-        } catch {
-          M();
         } finally {
           i(!1);
         }
-        return;
-      }
-      let y;
-      i(!0);
-      try {
-        y = await navigator.mediaDevices.getUserMedia({ audio: !0 });
-        let M = new MediaRecorder(y),
-          se = [];
-        ((N.current = M), (M.ondataavailable = (ie) => se.push(ie.data)));
-        let ne = setTimeout(() => {
-          M.state === "recording" && M.stop();
-        }, 6e4);
-        ((M.onstop = async () => {
-          (clearTimeout(ne),
-            y.getTracks().forEach((ie) => ie.stop()),
-            we(!1),
-            i(!0));
-          try {
-            let ie = new FormData();
-            ie.append("file", new Blob(se, { type: M.mimeType }), "voice");
-            let ea = await mf("voice/" + (e ? "en" : "zh"), "POST", ie);
-            ea
-              ? _("story", [ql(o, e).story, ea].filter(Boolean).join(" "))
-              : ae(
-                  t(
-                    "\u6CA1\u6709\u542C\u6E05\uFF0C\u8BF7\u518D\u8BD5\u4E00\u6B21\u3002",
-                    "No speech detected. Please try again.",
-                  ),
-                );
-          } catch (ie) {
-            ae(
-              ie.message === "503"
+      }),
+        M.start(),
+        we(!0));
+    } catch {
+      (y?.getTracks().forEach((M) => M.stop()),
+        ae(
+          t(
+            "\u8BF7\u5141\u8BB8\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u5E76\u4F7F\u7528\u652F\u6301\u5F55\u97F3\u7684\u6D4F\u89C8\u5668\u3002",
+            "Allow microphone access in a supported browser.",
+          ),
+        ));
+    } finally {
+      i(!1);
+    }
+  }
+  let De = l.find((y) => y.id === o?.id),
+    fe = g.trim() || JSON.stringify(De) !== JSON.stringify(o ?? void 0);
+  C.useEffect(() => {
+    setFailed(false);
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(draftKey));
+      setDraft(stored && stored.base === JSON.stringify(De) ? stored : null);
+    } catch {
+      setDraft(null);
+    }
+  }, [De]);
+  C.useEffect(() => {
+    if (!fe || !o) return;
+    try {
+      sessionStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          base: JSON.stringify(De),
+          fields: {
+            ...Object.fromEntries(ol.slice(1, 7).map((key) => [key, o[key]])),
+            pins: pins(o),
+          },
+          name: g,
+        }),
+      );
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+    const warn = (ev) => {
+      ev.preventDefault();
+      ev.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [o, g, De]);
+  function clearDraft() {
+    try {
+      sessionStorage.removeItem(draftKey);
+    } catch {}
+    setDraft(null);
+  }
+  function ae(y) {
+    (clearTimeout(w.current),
+      k(y),
+      (w.current = setTimeout(() => k(""), 4200)));
+  }
+  function Re() {
+    return (
+      !fe ||
+      (confirm(
+        t(
+          "\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF1F",
+          "Discard unsaved changes?",
+        ),
+      ) &&
+        (clearDraft(), true))
+    );
+  }
+  function F(y) {
+    (f(y), I(""), c(!1));
+  }
+  async function G(y) {
+    let M = Xg(await mf("photos"));
+    (u(M), F(M.find((se) => se.id === y) || M[0]));
+  }
+  async function de(y, M) {
+    i(!0);
+    try {
+      await y();
+    } catch (se) {
+      ae(
+        se.name === "QuotaExceededError"
+          ? t(
+              "\u6D4F\u89C8\u5668\u5B58\u50A8\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u8BF7\u5148\u5907\u4EFD\u3002",
+              "Browser storage full. Please back up.",
+            )
+          : M ||
+              (Dt
                 ? t(
-                    "\u79BB\u7EBF\u8BED\u97F3\u672A\u5B89\u88C5\uFF0C\u8BF7\u6309 README \u914D\u7F6E Whisper\u3002",
-                    "Set up offline Whisper following the README.",
+                    "\u8BF7\u5141\u8BB8\u6B64\u7F51\u7AD9\u4F7F\u7528\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\u3002",
+                    "Allow local storage for this site.",
                   )
                 : t(
-                    "\u8BC6\u522B\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002",
-                    "Transcription failed.",
-                  ),
-            );
-          } finally {
-            i(!1);
-          }
-        }),
-          M.start(),
-          we(!0));
-      } catch {
-        (y?.getTracks().forEach((M) => M.stop()),
-          ae(
-            t(
-              "\u8BF7\u5141\u8BB8\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u5E76\u4F7F\u7528\u652F\u6301\u5F55\u97F3\u7684\u6D4F\u89C8\u5668\u3002",
-              "Allow microphone access in a supported browser.",
-            ),
-          ));
-      } finally {
-        i(!1);
-      }
+                    "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u672C\u5730\u670D\u52A1\u3002",
+                    "Check the local server.",
+                  )),
+      );
+    } finally {
+      i(!1);
     }
-    let De = l.find((y) => y.id === o?.id),
-      fe = g.trim() || JSON.stringify(De) !== JSON.stringify(o ?? void 0);
-    C.useEffect(()=>{
-      setFailed(false);
-      try {
-        const stored=JSON.parse(sessionStorage.getItem(draftKey));
-        setDraft(stored && stored.base===JSON.stringify(De) ? stored : null);
-      } catch {setDraft(null)}
-    },[De]);
-    C.useEffect(()=>{
-      if(!fe||!o)return;
-      try {
-        sessionStorage.setItem(draftKey,JSON.stringify({base:JSON.stringify(De),fields:Object.fromEntries(ol.slice(1,7).map(key=>[key,o[key]])),name:g}));
-        setFailed(false);
-      } catch {setFailed(true)}
-      const warn=ev=>{ev.preventDefault();ev.returnValue=true};
-      window.addEventListener("beforeunload",warn);
-      return ()=>window.removeEventListener("beforeunload",warn);
-    },[o,g,De]);
-    function clearDraft(){try{sessionStorage.removeItem(draftKey)}catch{}setDraft(null)}
-    function ae(y) {
-      (clearTimeout(w.current),
-        k(y),
-        (w.current = setTimeout(() => k(""), 4200)));
-    }
-    function Re() {
+  }
+  ((0, C.useEffect)(() => {
+    de(() => G());
+  }, []),
+    (0, C.useEffect)(() => {
+      ((document.documentElement.lang = e ? "en" : "zh-CN"),
+        (document.title = e ? "Family Album" : "\u5BB6\u5EAD\u76F8\u518C"),
+        localStorage.setItem(Dt ? "inputdemo.lang" : "lang", e ? "en" : "zh"));
+    }, [e]),
+    (0, C.useEffect)(() => {
+      let y = (M) => {
+        M.key === "Escape" && !E && !p && (h ? A("") : ve && H());
+      };
       return (
-        !fe ||
-        (confirm(
-          t(
-            "\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF1F",
-            "Discard unsaved changes?",
-          ),
-        ) && (clearDraft(),true))
+        window.addEventListener("keydown", y),
+        () => window.removeEventListener("keydown", y)
+      );
+    }));
+  function _(y, M) {
+    f((se) => ({ ...se, [y]: M }));
+  }
+  let re = () => [
+    ...new Set([
+      ...o.people,
+      ...g
+        .split(/[,，、;\n；]/)
+        .map((y) => y.trim())
+        .filter(Boolean),
+    ]),
+  ];
+  function Ue() {
+    (_("people", re()), I(""));
+  }
+  function Se(next) {
+    const data = { ...o, people: re(), taken: o.taken.trim() };
+    try {
+      lg(data);
+    } catch {
+      return ae(
+        t(
+          "日期可填 1985、约1985、1980年代、1983-1986 或 1985-04-12",
+          "Use 1985, ~1985, 1983-1986 or 1985-04-12",
+        ),
       );
     }
-    function F(y) {
-      (f(y), I(""), c(!1));
-    }
-    async function G(y) {
-      let M = Xg(await mf("photos"));
-      (u(M), F(M.find((se) => se.id === y) || M[0]));
-    }
-    async function de(y, M) {
-      i(!0);
-      try {
-        await y();
-      } catch (se) {
-        ae(
-          se.name === "QuotaExceededError"
-            ? t(
-                "\u6D4F\u89C8\u5668\u5B58\u50A8\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u8BF7\u5148\u5907\u4EFD\u3002",
-                "Browser storage full. Please back up.",
-              )
-            : M ||
-                (Dt
-                  ? t(
-                      "\u8BF7\u5141\u8BB8\u6B64\u7F51\u7AD9\u4F7F\u7528\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\u3002",
-                      "Allow local storage for this site.",
-                    )
-                  : t(
-                      "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u672C\u5730\u670D\u52A1\u3002",
-                      "Check the local server.",
-                    )),
-        );
-      } finally {
-        i(!1);
-      }
-    }
-    ((0, C.useEffect)(() => {
-      de(() => G());
-    }, []),
-      (0, C.useEffect)(() => {
-        ((document.documentElement.lang = e ? "en" : "zh-CN"),
-          (document.title = e ? "Family Album" : "\u5BB6\u5EAD\u76F8\u518C"),
-          localStorage.setItem(
-            Dt ? "inputdemo.lang" : "lang",
-            e ? "en" : "zh",
-          ));
-      }, [e]),
-      (0, C.useEffect)(() => {
-        let y = (M) => {
-          M.key === "Escape" && !E && !p && (h ? A("") : ve && H());
-        };
-        return (
-          window.addEventListener("keydown", y),
-          () => window.removeEventListener("keydown", y)
-        );
-      }));
-    function _(y, M) {
-      f((se) => ({ ...se, [y]: M }));
-    }
-    let re = () => [
-      ...new Set([
-        ...o.people,
-        ...g
-          .split(/[,，、;\n；]/)
-          .map((y) => y.trim())
-          .filter(Boolean),
-      ]),
-    ];
-    function Ue() {
-      (_("people", re()), I(""));
-    }
-    function Se(next) {
-      const data={...o,people:re(),taken:o.taken.trim()};
-      try {lg(data)}catch{return ae(t("日期可填 1985、约1985、1980年代、1983-1986 或 1985-04-12","Use 1985, ~1985, 1983-1986 or 1985-04-12"))}
 
+    de(
+      async () => {
+        (await mf("photos/" + o.id, "PUT", JSON.stringify(data)),
+          clearDraft(),
+          await G(next === true ? following.id : o.id),
+          next === true ? (D.current.scrollTop = 0) : ve && Ne(),
+          ae(t("\u6807\u6CE8\u5DF2\u4FDD\u5B58", "Changes saved")));
+      },
+      t(
+        "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u65E5\u671F\uFF0C\u5982 1986 \u6216 1986-04-12\u3002",
+        "Check the date, e.g. 1986 or 1986-04-12.",
+      ),
+    );
+  }
+  function V(y, M) {
+    let se = [...y.target.files];
+    if (((y.target.value = ""), !se.length)) return;
+    let ne = M === "photos",
+      ie = M === "restore";
+    if (
+      ie &&
+      !confirm(
+        t(
+          "\u5907\u4EFD\u5C06\u8986\u76D6\u76F8\u540C ID \u7684\u8BB0\u5F55\uFF0C\u5176\u4ED6\u8BB0\u5F55\u4FDD\u7559\u3002\u7EE7\u7EED\uFF1F",
+          "Replace matching IDs and keep other records?",
+        ),
+      )
+    )
+      return;
+    let ea = new FormData();
+    (se.forEach((Na) => ea.append(ne ? "files" : "file", Na)),
+      A(""),
       de(
         async () => {
-          (await mf(
-            "photos/" + o.id,
-            "PUT",
-            JSON.stringify(data),
-          ),
-            clearDraft(), await G(next===true?following.id:o.id),
-            next===true ? (D.current.scrollTop=0) : ve && Ne(),
-            ae(t("\u6807\u6CE8\u5DF2\u4FDD\u5B58", "Changes saved")));
+          let Na = await mf(M, "POST", ea);
+          if (((ne || ie) && (mode("album"), r(vi)), ne || ie))
+            await G(ne ? Na[0] : null);
+          else {
+            let Hl = await mf("photos"),
+              Qg = Hl.find((Zg) => Zg.id === o.id);
+            (u(Xg(Hl)), f({ ...o, back: Qg.back }));
+          }
+          (ne && O(),
+            c(!ne && !ie),
+            ae(
+              ie
+                ? t(
+                    "\u5DF2\u6062\u590D " + Na + " \u6761\u8BB0\u5F55",
+                    Na + " records restored",
+                  )
+                : t("\u5BFC\u5165\u6210\u529F", "Imported"),
+            ));
         },
-        t(
-          "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u65E5\u671F\uFF0C\u5982 1986 \u6216 1986-04-12\u3002",
-          "Check the date, e.g. 1986 or 1986-04-12.",
-        ),
-      );
+        ie
+          ? t(
+              "\u6062\u590D\u5931\u8D25\uFF0C\u8BF7\u9009\u62E9\u672C\u76F8\u518C\u5BFC\u51FA\u7684\u539F\u59CB\u6587\u4EF6\u3002",
+              "Choose an unmodified backup.",
+            )
+          : t(
+              "\u8BF7\u4F7F\u7528\u6709\u6548\u7684 JPG/PNG\uFF0C\u6BCF\u5F20\u6700\u591A 25 MB\u30015000 \u4E07\u50CF\u7D20\u3002",
+              "Use valid JPG/PNG files up to 25 MB and 50 MP each.",
+            ),
+      ));
+  }
+  const displayDate = (item) =>
+    item.taken === "1900" &&
+    ["sample0", "sample1"].includes(item.id) &&
+    item.story === ql(ar[item.id], e).story
+      ? t("约1900", "~1900")
+      : item.taken;
+  let z = ql(o, e),
+    be = o && ng(o.id, e),
+    j = l.map((y) => ql(y, e));
+  function pe() {
+    let y = { ...d };
+    for (let [M, se] of j.entries()) {
+      let ne = ql(l[M], !e);
+      d.place && d.place === se.place && (y.place = ne.place);
+      let ie = se.people.indexOf(d.people);
+      ie >= 0 && (y.people = ne.people[ie]);
     }
-    function V(y, M) {
-      let se = [...y.target.files];
-      if (((y.target.value = ""), !se.length)) return;
-      let ne = M === "photos",
-        ie = M === "restore";
-      if (
-        ie &&
+    (r(y), k(""), a(!e));
+  }
+  function Me(y) {
+    return [y.title, y.taken, y.place, ...y.people, y.story, y.memo]
+      .join(" ")
+      .toLowerCase()
+      .includes(d.q.trim().toLowerCase());
+  }
+  const [view, viewAs] = C.useState("album"),
+    [missing, setMissing] = C.useState(""),
+    [who, choose] = C.useState(""),
+    [selected, pick] = C.useState([]);
+  const labels = {
+    taken: t("时间", "Date"),
+    place: t("地点", "Place"),
+    people: t("人物", "People"),
+    story: t("故事", "Story"),
+  };
+  const gaps = (photo, key) => !photo[key]?.length;
+  const decade = (photo) => yearOf(photo.taken)?.slice(0, 3) + "0";
+  const timeOrder = (a, b) =>
+    (yearOf(a.taken) || "9999").localeCompare(yearOf(b.taken) || "9999") ||
+    a.taken.localeCompare(b.taken);
+  const profiles = new Map([
+    [
+      "李光耀",
+      [
+        "1923",
+        t(
+          "新加坡首任总理 · 1923–2015",
+          "First prime minister of Singapore · 1923–2015",
+        ),
+      ],
+    ],
+    ["李进坤", ["", t("李光耀的父亲", "Father of Lee Kuan Yew")]],
+    ["吴丹", ["", t("联合国第三任秘书长", "Third UN Secretary-General")]],
+  ]);
+  const names = new Map();
+  for (const [idx, photo] of l.entries()) {
+    photo.people.forEach((name, i) => names.set(name, j[idx].people[i]));
+    for (const [name, birth, bio] of readProfiles(photo))
+      profiles.set(name, [birth, bio]);
+  }
+  const action = (text, fn, on = false) =>
+    el(
+      "button",
+      { key: text, onClick: fn, className: on ? "active" : "" },
+      text,
+    );
+  function mode(key) {
+    viewAs(key);
+    choose("");
+    pick([]);
+    setPending(false);
+    setMissing("");
+    r(vi);
+  }
+  function bulk(ev, profile = false) {
+    ev.preventDefault();
+    const form = new FormData(ev.currentTarget),
+      values = Object.fromEntries(
+        [...form].map(([k, v]) => [k, v.trim()]).filter(([k, v]) => v),
+      );
+    const ids = profile
+      ? l.filter((item) => item.people.includes(who)).map((item) => item.id)
+      : selected;
+    if (!ids.length || (!profile && !Object.keys(values).length))
+      return ae(t("请选择照片并填写资料", "Choose photos and enter details"));
+    if (!profile && values.taken) {
+      try {
+        lg({ ...l[0], taken: values.taken });
+      } catch {
+        return ae(t("请检查拍摄时间", "Check date"));
+      }
+    }
+    if (
+      (!profile &&
         !confirm(
           t(
-            "\u5907\u4EFD\u5C06\u8986\u76D6\u76F8\u540C ID \u7684\u8BB0\u5F55\uFF0C\u5176\u4ED6\u8BB0\u5F55\u4FDD\u7559\u3002\u7EE7\u7EED\uFF1F",
-            "Replace matching IDs and keep other records?",
-          ),
-        )
-      )
-        return;
-      let ea = new FormData();
-      (se.forEach((Na) => ea.append(ne ? "files" : "file", Na)),
-        A(""),
-        de(
-          async () => {
-            let Na = await mf(M, "POST", ea);
-            if (((ne || ie) && (setPending(false),r(vi)), ne || ie)) await G(ne ? Na[0] : null);
-            else {
-              let Hl = await mf("photos"),
-                Qg = Hl.find((Zg) => Zg.id === o.id);
-              (u(Xg(Hl)), f({ ...o, back: Qg.back }));
-            }
-            (ne && O(),
-              c(!ne && !ie),
-              ae(
-                ie
-                  ? t(
-                      "\u5DF2\u6062\u590D " + Na + " \u6761\u8BB0\u5F55",
-                      Na + " records restored",
-                    )
-                  : t("\u5BFC\u5165\u6210\u529F", "Imported"),
-              ));
-          },
-          ie
-            ? t(
-                "\u6062\u590D\u5931\u8D25\uFF0C\u8BF7\u9009\u62E9\u672C\u76F8\u518C\u5BFC\u51FA\u7684\u539F\u59CB\u6587\u4EF6\u3002",
-                "Choose an unmodified backup.",
-              )
-            : t(
-                "\u8BF7\u4F7F\u7528\u6709\u6548\u7684 JPG/PNG\uFF0C\u6BCF\u5F20\u6700\u591A 25 MB\u30015000 \u4E07\u50CF\u7D20\u3002",
-                "Use valid JPG/PNG files up to 25 MB and 50 MP each.",
-              ),
-        ));
-    }
-    const displayDate=item=>item.taken==="1900" && ["sample0","sample1"].includes(item.id) && item.story===ql(ar[item.id],e).story?t("约1900","~1900"):item.taken;
-    let z = ql(o, e),
-      be = o && ng(o.id, e),
-      j = l.map((y) => ql(y, e));
-    function pe() {
-      let y = { ...d };
-      for (let [M, se] of j.entries()) {
-        let ne = ql(l[M], !e);
-        d.place && d.place === se.place && (y.place = ne.place);
-        let ie = se.people.indexOf(d.people);
-        ie >= 0 && (y.people = ne.people[ie]);
+            "将更新所选照片，空白字段保持原样。共 ",
+            "Update selected photos, keeping blank fields unchanged. Total: ",
+          ) + ids.length,
+        )) ||
+      !Re()
+    )
+      return;
+    de(async () => {
+      const db = await tg,
+        tx = db.transaction("album", "readwrite");
+      for (const id of ids) {
+        const item = await tx.store.get(id);
+        if (profile)
+          item.profiles = [
+            ...readProfiles(item).filter((row) => row[0] !== who),
+            [who, values.birth || "", values.bio || ""],
+          ];
+        else {
+          for (const field of ["taken", "place", "story"])
+            if (values[field]) item[field] = values[field];
+          if (values.people)
+            item.people = [
+              ...new Set([
+                ...item.people,
+                ...values.people
+                  .split(/[,，、]/)
+                  .map((v) => v.trim())
+                  .filter(Boolean),
+              ]),
+            ];
+        }
+        await tx.store.put(item);
       }
-      (r(y), k(""), a(!e));
-    }
-    function Me(y) {
-      return [y.title, y.taken, y.place, ...y.people, y.story, y.memo]
-        .join(" ")
-        .toLowerCase()
-        .includes(d.q.trim().toLowerCase());
-    }
-    let Za = j.filter(
-        (y, M) =>
-          (!pending||incomplete(y)) && (!d.people || y.people.includes(d.people)) &&
-          (!d.year || yearOf(y.taken)===d.year) &&
-          (!d.place || y.place === d.place) &&
-          (Me(y) || Me(ql(l[M], !e))),
+      await tx.done;
+      await G(o?.id);
+      pick([]);
+      ae(t("已保存", "Saved"));
+    });
+  }
+  function dashboard() {
+    const count = j.filter((item) => !incomplete(item)).length;
+    const [birth, bio] = profiles.get(who) || ["", ""];
+    const nav = [
+      ["album", t("相册", "Album")],
+      ["profiles", t("人物档案", "Profiles")],
+      ["time", t("时间轴", "Timeline")],
+      ["batch", t("批量编辑", "Batch edit")],
+    ];
+    return el(
+      "div",
+      { className: "desk" },
+      el(
+        "div",
+        { className: "actions" },
+        nav.map(([key, title]) => action(title, () => mode(key), view === key)),
       ),
-      pos=Za.findIndex(item=>item.id===o?.id),
-      following=pos>=0&&Za[pos+1],
-      move=delta=>{if(Re()){F(l.find(item=>item.id===Za[pos+delta].id));D.current.scrollTop=0}},
-      ga = () => {
-        Re() && T.current.click();
-      },
-      Pa = (y, M, se, ne = !1) =>
-        C.default.createElement(
-          "label",
+      el(
+        "div",
+        { className: "meter" },
+        t("已整理 ", "Complete ") + count + " / " + j.length,
+        el("progress", { value: count, max: j.length || 1 }),
+      ),
+      el(
+        "div",
+        { className: "actions gaps" },
+        action(
+          t("待整理", "Incomplete") + " " + (j.length - count),
+          () => {
+            mode("album");
+            setPending(!pending);
+          },
+          pending,
+        ),
+        Object.keys(labels).map((key) =>
+          action(
+            t("缺", "No ") +
+              labels[key] +
+              " " +
+              j.filter((item) => gaps(item, key)).length,
+            () => {
+              mode("album");
+              setMissing(missing === key ? "" : key);
+            },
+            missing === key,
+          ),
+        ),
+      ),
+      view === "profiles" &&
+        el(
+          "div",
           null,
-          M,
-          C.default.createElement(ne ? "textarea" : "input", {
-            value: z[y],
-            placeholder: se,
-            onChange: (ie) => _(y, ie.target.value),
-          }),
-        ),
-      ze = t("\u6B63\u9762", "Front"),
-      Ma = t("\u80CC\u9762", "Back"),
-      Be =
-        o &&
-        C.default.createElement(
-          "div",
-          { className: "sides" },
-          [!1, !0].map((y) =>
-            C.default.createElement(
-              "button",
-              {
-                key: String(y),
-                className: x === y ? "active" : "",
-                onClick: () => {
-                  y && !o.back ? n.current.click() : c(y);
+          el(
+            "div",
+            { className: "actions" },
+            [...names].map(([key, value]) =>
+              el(
+                "button",
+                {
+                  key,
+                  className: key === who ? "active" : "",
+                  onClick: () => choose(key),
                 },
-              },
-              y
-                ? o.back
-                  ? Ma
-                  : t("\uFF0B \u6DFB\u52A0\u80CC\u9762", "+ Add back")
-                : ze,
+                value +
+                  " · " +
+                  l.filter((item) => item.people.includes(key)).length,
+              ),
             ),
           ),
-        );
-    return C.default.createElement(
-      C.default.Fragment,
-      null,
-      C.default.createElement("input", {
-        hidden: !0,
-        type: "file",
-        accept: yi,
-        multiple: !0,
-        ref: T,
-        onChange: (y) => V(y, "photos"),
-      }),
-      C.default.createElement("input", {
-        hidden: !0,
-        type: "file",
-        accept: yi,
-        capture: "environment",
-        ref: m,
-        onChange: (y) => V(y, "photos"),
-      }),
-      C.default.createElement("input", {
-        hidden: !0,
-        type: "file",
-        accept: yi,
-        ref: n,
-        onChange: (y) => V(y, "photos/" + o.id + "/back"),
-      }),
-      C.default.createElement("input", {
-        hidden: !0,
-        type: "file",
-        accept: ".json,.csv",
-        ref: S,
-        onChange: (y) => V(y, "restore"),
-      }),
+          who &&
+            el(
+              "form",
+              { className: "tray", key: who, onSubmit: (ev) => bulk(ev, true) },
+              el("strong", null, names.get(who)),
+              el("input", {
+                name: "birth",
+                pattern: "[0-9]{4}",
+                defaultValue: birth,
+                placeholder: t("出生年份", "Birth year"),
+              }),
+              el("input", {
+                name: "bio",
+                defaultValue: bio,
+                placeholder: t(
+                  "别名、关系或简介",
+                  "Aliases, relationship or bio",
+                ),
+              }),
+              el(
+                "button",
+                { className: "primary" },
+                t("保存档案", "Save profile"),
+              ),
+            ),
+        ),
+      view === "batch" &&
+        el(
+          "form",
+          { className: "tray", onSubmit: (ev) => bulk(ev) },
+          el(
+            "button",
+            { type: "button", onClick: () => pick(Za.map((item) => item.id)) },
+            t("全选当前结果", "Select results"),
+          ),
+          el(
+            "button",
+            { type: "button", onClick: () => pick([]) },
+            t("清空选择", "Clear selection"),
+          ),
+          Object.keys(labels).map((key) =>
+            el("input", {
+              key,
+              name: key,
+              placeholder:
+                key === "people"
+                  ? t("追加人物，逗号分隔", "Append names")
+                  : labels[key],
+            }),
+          ),
+          el(
+            "button",
+            { className: "primary" },
+            t("应用到所选照片 · ", "Apply · ") + selected.length,
+          ),
+        ),
+    );
+  }
+
+  let Za = j.filter(
+      (y, M) =>
+        (!missing || gaps(y, missing)) &&
+        (!who || l[M].people.includes(who)) &&
+        (!pending || incomplete(y)) &&
+        (!d.people || y.people.includes(d.people)) &&
+        (!d.year || yearOf(y.taken) === d.year) &&
+        (!d.place || y.place === d.place) &&
+        (Me(y) || Me(ql(l[M], !e))),
+    ),
+    sorted = view === "time" || who ? Za.sort(timeOrder) : Za,
+    pos = Za.findIndex((item) => item.id === o?.id),
+    following = pos >= 0 && Za[pos + 1],
+    move = (delta) => {
+      if (Re()) {
+        F(l.find((item) => item.id === Za[pos + delta].id));
+        D.current.scrollTop = 0;
+      }
+    },
+    ga = () => {
+      Re() && T.current.click();
+    },
+    Pa = (y, M, se, ne = !1) =>
       C.default.createElement(
-        "header",
-        { inert: !!(ve || E || p || h) },
+        "label",
+        null,
+        M,
+        C.default.createElement(ne ? "textarea" : "input", {
+          value: z[y],
+          placeholder: se,
+          onChange: (ie) => _(y, ie.target.value),
+        }),
+      ),
+    ze = t("\u6B63\u9762", "Front"),
+    Ma = t("\u80CC\u9762", "Back"),
+    Be =
+      o &&
+      C.default.createElement(
+        "div",
+        { className: "sides" },
+        [!1, !0].map((y) =>
+          C.default.createElement(
+            "button",
+            {
+              key: String(y),
+              className: x === y ? "active" : "",
+              onClick: () => {
+                y && !o.back ? n.current.click() : c(y);
+              },
+            },
+            y
+              ? o.back
+                ? Ma
+                : t("\uFF0B \u6DFB\u52A0\u80CC\u9762", "+ Add back")
+              : ze,
+          ),
+        ),
+      );
+  return C.default.createElement(
+    C.default.Fragment,
+    null,
+    C.default.createElement("input", {
+      hidden: !0,
+      type: "file",
+      accept: yi,
+      multiple: !0,
+      ref: T,
+      onChange: (y) => V(y, "photos"),
+    }),
+    C.default.createElement("input", {
+      hidden: !0,
+      type: "file",
+      accept: yi,
+      capture: "environment",
+      ref: m,
+      onChange: (y) => V(y, "photos"),
+    }),
+    C.default.createElement("input", {
+      hidden: !0,
+      type: "file",
+      accept: yi,
+      ref: n,
+      onChange: (y) => V(y, "photos/" + o.id + "/back"),
+    }),
+    C.default.createElement("input", {
+      hidden: !0,
+      type: "file",
+      accept: ".json,.csv",
+      ref: S,
+      onChange: (y) => V(y, "restore"),
+    }),
+    C.default.createElement(
+      "header",
+      { inert: !!(ve || E || p || h) },
+      C.default.createElement(
+        "div",
+        { className: "bar" },
         C.default.createElement(
-          "div",
-          { className: "bar" },
+          "h1",
+          null,
           C.default.createElement(
-            "h1",
-            null,
-            C.default.createElement(
-              "span",
-              { className: "logo" },
-              C.default.createElement(tf, { size: 29 }),
-            ),
-            t("\u5BB6\u5EAD\u76F8\u518C", "Family Album"),
+            "span",
+            { className: "logo" },
+            C.default.createElement(tf, { size: 29 }),
           ),
-          C.default.createElement(
-            "button",
-            { className: "plain", onClick: pe },
-            C.default.createElement(lf, null),
-            t("English", "\u4E2D\u6587"),
-          ),
-          C.default.createElement(
-            "button",
-            { onClick: () => Re() && A("backup") },
-            C.default.createElement($o, null),
-            $
-              ? t("\u5907\u4EFD\u6062\u590D", "Backup")
-              : t("\u5907\u4EFD\u4E0E\u6062\u590D", "Backup & restore"),
-          ),
-          $ &&
-            C.default.createElement(
-              "button",
-              { onClick: () => Re() && m.current.click() },
-              C.default.createElement(jo, null),
-              t("\u62CD\u7167", "Camera"),
-            ),
+          t("\u5BB6\u5EAD\u76F8\u518C", "Family Album"),
+        ),
+        C.default.createElement(
+          "button",
+          { className: "plain", onClick: pe },
+          C.default.createElement(lf, null),
+          t("English", "\u4E2D\u6587"),
+        ),
+        C.default.createElement(
+          "button",
+          { onClick: () => Re() && A("backup") },
+          C.default.createElement($o, null),
+          $
+            ? t("\u5907\u4EFD\u6062\u590D", "Backup")
+            : t("\u5907\u4EFD\u4E0E\u6062\u590D", "Backup & restore"),
+        ),
+        $ &&
           C.default.createElement(
             "button",
-            { className: "primary", onClick: ga },
-            C.default.createElement(Pu, null),
-            $
-              ? t("添加照片", "Import")
-              : t("添加照片", "Import photos"),
+            { onClick: () => Re() && m.current.click() },
+            C.default.createElement(jo, null),
+            t("\u62CD\u7167", "Camera"),
           ),
+        C.default.createElement(
+          "button",
+          { className: "primary", onClick: ga },
+          C.default.createElement(Pu, null),
+          $ ? t("添加照片", "Import") : t("添加照片", "Import photos"),
         ),
       ),
+    ),
+    C.default.createElement(
+      "main",
+      { inert: !!(E || p || h || viewer) },
       C.default.createElement(
-        "main",
-        { inert: !!(E || p || h) },
+        "section",
+        { inert: ve },
+        el(
+          "div",
+          { className: "local-note" },
+          t(
+            "仅存于本浏览器 · 换设备或清理数据前请备份",
+            "Browser only · Back up before switching devices or clearing data",
+          ),
+        ),
+        dashboard(),
         C.default.createElement(
-          "section",
-          { inert: ve },
-          el("div",{className:"local-note"},t("仅存于本浏览器 · 换设备或清理数据前请备份","Browser only · Back up before switching devices or clearing data")),
-          el("div",{className:"review"},el("button",{className:pending?"active":"","aria-pressed":pending,onClick:()=>setPending(!pending)},t("待整理","Incomplete")+" · "+j.filter(incomplete).length),el("small",null,t("缺时间、地点、人物或故事","Missing date, place, people or story"))),
+          "div",
+          { className: "row heading" },
           C.default.createElement(
-            "div",
-            { className: "row heading" },
-            C.default.createElement(
-              "h2",
-              null,
-              pending?t("待整理","Incomplete"):t("全部照片","All photos"),
-            ),
-            C.default.createElement("span", { className: "count" }, Za.length),
-            C.default.createElement(
-              "div",
-              { className: "switch" },
-              [!1, !0].map((y) =>
-                C.default.createElement(
-                  "button",
-                  {
-                    key: String(y),
-                    "aria-label": y
-                      ? t("\u5217\u8868", "List")
-                      : t("\u7F51\u683C", "Grid"),
-                    className: s === y ? "active" : "",
-                    onClick: () => L(y),
-                  },
-                  y
-                    ? C.default.createElement(of, null)
-                    : C.default.createElement(uf, null),
-                ),
-              ),
-            ),
+            "h2",
+            null,
+            pending ? t("待整理", "Incomplete") : t("全部照片", "All photos"),
           ),
+          C.default.createElement("span", { className: "count" }, Za.length),
           C.default.createElement(
             "div",
-            { className: "filters" },
-            C.default.createElement(
-              "div",
-              { className: "search" },
-              C.default.createElement(sf, null),
-              C.default.createElement("input", {
-                type: "search",
-                placeholder: t(
-                  "\u641C\u7D22\u7167\u7247\u3001\u4EBA\u7269\u6216\u6545\u4E8B",
-                  "Search photos, people or stories",
-                ),
-                value: d.q,
-                onChange: (y) => r({ ...d, q: y.target.value }),
-              }),
-            ),
-            [
-              [cf, "people", t("\u4EBA\u7269", "People")],
-              [Zo, "year", t("\u5E74\u4EFD", "Year")],
-              [ff, "place", t("\u5730\u70B9", "Place")],
-            ].map(([y, M, se]) =>
+            { className: "switch" },
+            [!1, !0].map((y) =>
               C.default.createElement(
-                "div",
-                { key: M, className: "select" },
-                C.default.createElement(y, null),
-                C.default.createElement(
-                  "select",
-                  {
-                    "aria-label": se,
-                    value: d[M],
-                    onChange: (ne) => r({ ...d, [M]: ne.target.value }),
-                  },
-                  C.default.createElement("option", { value: "" }, se),
-                  [
-                    ...new Set(
-                      j
-                        .flatMap((ne) =>
-                          M === "year" ? yearOf(ne.taken) : ne[M],
-                        )
-                        .filter(Boolean)
-                        .concat(d[M] || []),
-                    ),
-                  ]
-                    .sort()
-                    .map((ne) =>
-                      C.default.createElement("option", { key: ne }, ne),
-                    ),
-                ),
-                C.default.createElement(Jo, { size: 16 }),
+                "button",
+                {
+                  key: String(y),
+                  "aria-label": y
+                    ? t("\u5217\u8868", "List")
+                    : t("\u7F51\u683C", "Grid"),
+                  className: s === y ? "active" : "",
+                  onClick: () => L(y),
+                },
+                y
+                  ? C.default.createElement(of, null)
+                  : C.default.createElement(uf, null),
               ),
             ),
           ),
-          Object.values(d).some(Boolean) &&
-            C.default.createElement(
-              "button",
-              { className: "link", onClick: () => r(vi) },
-              C.default.createElement(zl, null),
-              t("\u6E05\u9664\u7B5B\u9009", "Clear filters"),
-            ),
-          !Za.length &&
-            C.default.createElement(
-              "p",
-              null,
-              t(
-                "\u6CA1\u6709\u627E\u5230\u5339\u914D\u7684\u7167\u7247",
-                "No matching photos",
-              ),
-            ),
+        ),
+        C.default.createElement(
+          "div",
+          { className: "filters" },
           C.default.createElement(
             "div",
-            { className: s ? "grid list" : "grid" },
-            Za.map((y) =>
+            { className: "search" },
+            C.default.createElement(sf, null),
+            C.default.createElement("input", {
+              type: "search",
+              placeholder: t(
+                "\u641C\u7D22\u7167\u7247\u3001\u4EBA\u7269\u6216\u6545\u4E8B",
+                "Search photos, people or stories",
+              ),
+              value: d.q,
+              onChange: (y) => r({ ...d, q: y.target.value }),
+            }),
+          ),
+          [
+            [cf, "people", t("\u4EBA\u7269", "People")],
+            [Zo, "year", t("\u5E74\u4EFD", "Year")],
+            [ff, "place", t("\u5730\u70B9", "Place")],
+          ].map(([y, M, se]) =>
+            C.default.createElement(
+              "div",
+              { key: M, className: "select" },
+              C.default.createElement(y, null),
+              C.default.createElement(
+                "select",
+                {
+                  "aria-label": se,
+                  value: d[M],
+                  onChange: (ne) => r({ ...d, [M]: ne.target.value }),
+                },
+                C.default.createElement("option", { value: "" }, se),
+                [
+                  ...new Set(
+                    j
+                      .flatMap((ne) =>
+                        M === "year" ? yearOf(ne.taken) : ne[M],
+                      )
+                      .filter(Boolean)
+                      .concat(d[M] || []),
+                  ),
+                ]
+                  .sort()
+                  .map((ne) =>
+                    C.default.createElement("option", { key: ne }, ne),
+                  ),
+              ),
+              C.default.createElement(Jo, { size: 16 }),
+            ),
+          ),
+        ),
+        Object.values(d).some(Boolean) &&
+          C.default.createElement(
+            "button",
+            { className: "link", onClick: () => r(vi) },
+            C.default.createElement(zl, null),
+            t("\u6E05\u9664\u7B5B\u9009", "Clear filters"),
+          ),
+        !Za.length &&
+          C.default.createElement(
+            "p",
+            null,
+            t(
+              "\u6CA1\u6709\u627E\u5230\u5339\u914D\u7684\u7167\u7247",
+              "No matching photos",
+            ),
+          ),
+        C.default.createElement(
+          "div",
+          { className: s ? "grid list" : "grid" },
+          Za.map((y, index) =>
+            el(
+              C.default.Fragment,
+              { key: y.id },
+              view === "time" &&
+                (!index || decade(Za[index - 1]) !== decade(y)) &&
+                el(
+                  "h3",
+                  { className: "decade" },
+                  yearOf(y.taken)
+                    ? decade(y) + t(" 年代", "s")
+                    : t("时间待确认", "Unknown"),
+                ),
+
               C.default.createElement(
                 "article",
-                { key: y.id, className: o?.id === y.id ? "selected" : "" },
+                {
+                  key: y.id,
+                  className: (
+                    view === "batch" ? selected.includes(y.id) : o?.id === y.id
+                  )
+                    ? "selected"
+                    : "",
+                },
                 C.default.createElement(
                   "button",
                   {
                     className: "card",
                     onClick: () => {
+                      if (view === "batch") {
+                        pick(
+                          selected.includes(y.id)
+                            ? selected.filter((id) => id !== y.id)
+                            : [...selected, y.id],
+                        );
+                        return;
+                      }
                       (y.id === o?.id || Re()) &&
                         (y.id !== o?.id && F(l.find((M) => M.id === y.id)),
                         O());
@@ -659,7 +1209,11 @@ function GI() {
                   },
                   C.default.createElement(
                     "span",
-                    { className: ["sample1","sg14"].includes(y.id) ? "pic portrait" : "pic" },
+                    {
+                      className: ["sample1", "sg14"].includes(y.id)
+                        ? "pic portrait"
+                        : "pic",
+                    },
                     C.default.createElement("img", {
                       src: lr(y.front, !0),
                       alt: "",
@@ -672,7 +1226,9 @@ function GI() {
                         C.default.createElement(Wo, { size: 15 }),
                         t("\u6B63\u53CD\u9762", "2 sides"),
                       ),
-                    y.id === o?.id &&
+                    (view === "batch"
+                      ? selected.includes(y.id)
+                      : y.id === o?.id) &&
                       C.default.createElement(
                         "span",
                         { className: "tick" },
@@ -690,7 +1246,17 @@ function GI() {
                     C.default.createElement(
                       "small",
                       null,
-                      [displayDate(y) || t("时间待确认","Date unknown"), y.place]
+                      [
+                        who &&
+                        profiles.get(who)?.[0] &&
+                        +yearOf(y.taken) >= +profiles.get(who)[0]
+                          ? t("约", "~") +
+                            (+yearOf(y.taken) - profiles.get(who)[0]) +
+                            t("岁", " yrs")
+                          : "",
+                        displayDate(y) || t("时间待确认", "Date unknown"),
+                        y.place,
+                      ]
                         .filter(Boolean)
                         .join("  \xB7  ") ||
                         t("\u5F85\u6807\u6CE8", "No details"),
@@ -718,364 +1284,449 @@ function GI() {
                 ),
               ),
             ),
-            C.default.createElement(
-              "button",
-              { className: "empty", onClick: ga },
-              C.default.createElement(af, { size: 34 }),
-              t("\u6DFB\u52A0\u7167\u7247", "Add photos"),
-            ),
           ),
           C.default.createElement(
-            "footer",
-            null,
-            C.default.createElement(nf, null),
-            Dt
-              ? t(
-                  "\u4EC5\u5B58\u4E8E\u6B64\u6D4F\u89C8\u5668\uFF0C\u6E05\u9664\u7F51\u7AD9\u6570\u636E\u524D\u8BF7\u5BFC\u51FA\u5907\u4EFD\u3002",
-                  "Only in this browser. Back up before clearing site data.",
-                )
-              : t(
-                  "\u4EC5\u4FDD\u5B58\u5728\u672C\u673A",
-                  "Stored on this device only",
-                ),
+            "button",
+            { className: "empty", onClick: ga },
+            C.default.createElement(af, { size: 34 }),
+            t("\u6DFB\u52A0\u7167\u7247", "Add photos"),
           ),
         ),
-        o &&
+        C.default.createElement(
+          "footer",
+          null,
+          C.default.createElement(nf, null),
+          Dt
+            ? t(
+                "\u4EC5\u5B58\u4E8E\u6B64\u6D4F\u89C8\u5668\uFF0C\u6E05\u9664\u7F51\u7AD9\u6570\u636E\u524D\u8BF7\u5BFC\u51FA\u5907\u4EFD\u3002",
+                "Only in this browser. Back up before clearing site data.",
+              )
+            : t(
+                "\u4EC5\u4FDD\u5B58\u5728\u672C\u673A",
+                "Stored on this device only",
+              ),
+        ),
+      ),
+      o &&
+        C.default.createElement(
+          "aside",
+          {
+            ref: D,
+            tabIndex: -1,
+            className: ve ? "editor" : "",
+            hidden: $ && !ve,
+            "aria-label": t("照片资料", "Photo details"),
+          },
           C.default.createElement(
-            "aside",
-            {
-              ref: D,
-              tabIndex: -1,
-              className: ve ? "editor" : "",
-              hidden: $ && !ve,
-              "aria-label": t("照片资料", "Photo details"),
-            },
-            C.default.createElement(
-              "div",
-              { className: "row editor-head" },
-              ve
-                ? C.default.createElement(
-                    "button",
-                    { className: "link", onClick: H },
-                    C.default.createElement(Qo, null),
-                    t("\u76F8\u518C", "Album"),
-                  )
-                : C.default.createElement(fl, null),
-              C.default.createElement(
-                "h2",
-                null,
-                t("照片资料", "Photo details"),
-              ),
-              fe &&
-                C.default.createElement(
-                  "small",
-                  null,
-                  failed?t("草稿失败","Draft failed"):t("临时草稿","Draft"),
-                ),
-            ),
-            C.default.createElement(
-              "div",
-              { className: "pair" },
-              !fe && draft && el("div",{className:"review"},el("button",{onClick:()=>{f({...o,...draft.fields});I(draft.name);setDraft(null)}},t("恢复本页草稿","Recover draft")),el("button",{onClick:clearDraft},t("丢弃","Discard"))),
-              !ve && el("button",{className:"link",onClick:O},t("大图标注","Large editor")),
-              x && o.id==="sample0" && el("strong",null,t("AI 生成背面示例","AI-generated sample back")),
-              C.default.createElement(
-                "button",
-                { className: "preview", onClick: () => A("zoom") },
-                C.default.createElement("img", {
-                  alt:
-                    z.title || t("\u67E5\u770B\u539F\u56FE", "View original"),
-                  src: lr(x ? o.back : o.front, !ve),
-                }),
-                C.default.createElement(Ul, { size: 17 }),
-              ),
-              C.default.createElement(
-                "div",
-                null,
-                Be,
-                C.default.createElement(
+            "div",
+            { className: "row editor-head" },
+            ve
+              ? C.default.createElement(
                   "button",
-                  { className: "link", onClick: () => A("zoom") },
-                  C.default.createElement(Ul, { size: 17 }),
-                  t("\u67E5\u770B\u539F\u56FE", "View original"),
-                ),
-                x &&
-                  C.default.createElement(
-                    "button",
-                    { className: "link", onClick: () => n.current.click() },
-                    t("\u66FF\u6362\u80CC\u9762", "Replace"),
-                  ),
+                  { className: "link", onClick: H },
+                  C.default.createElement(Qo, null),
+                  t("\u76F8\u518C", "Album"),
+                )
+              : C.default.createElement(fl, null),
+            C.default.createElement("h2", null, t("照片资料", "Photo details")),
+            fe &&
+              C.default.createElement(
+                "small",
+                null,
+                failed ? t("草稿失败", "Draft failed") : t("临时草稿", "Draft"),
               ),
-            ),
-            Pa(
-              "title",
-              t("\u6807\u9898", "Title"),
-              t("\u4E3A\u7167\u7247\u53D6\u540D", "Photo title"),
-            ),
-            el("small",{className:"date-help"},t("时间可留空，或填约1985、1980年代、1983-1986","Optional date: ~1985, 1983-1986 or YYYY-MM-DD")),
-            C.default.createElement(
+          ),
+          C.default.createElement(
+            "div",
+            { className: "pair" },
+            el(
               "div",
-              { className: "two" },
-              Pa(
-                "taken",
-                t("\u62CD\u6444\u65E5\u671F", "Date taken"),
+              { className: "actions" },
+              action(t("人物标记 · ", "Pins · ") + pins(o).length, () => {
+                c(false);
+                inspect(true);
+              }),
+              o.back &&
+                action(t("正反对照", "Compare"), () => {
+                  c(false);
+                  inspect("both");
+                }),
+              action(t("缩放与旋转", "Zoom & rotate"), () => inspect(true)),
+            ),
+            pos > 0 &&
+              action(
                 t(
-                  "\u5E74\u4EFD\u6216\u5E74-\u6708-\u65E5",
-                  "YYYY or YYYY-MM-DD",
+                  "复制上一张时间、地点和人物",
+                  "Copy previous date, place & people",
                 ),
+                () => {
+                  const prev = l.find((item) => item.id === Za[pos - 1].id);
+                  f({
+                    ...o,
+                    taken: prev.taken,
+                    place: prev.place,
+                    people: [...new Set([...re(), ...prev.people])],
+                  });
+                  I("");
+                },
               ),
-              Pa(
-                "place",
-                t("\u5730\u70B9", "Place"),
-                t("\u62CD\u6444\u5730\u70B9", "Location"),
-              ),
-            ),
-            C.default.createElement(
-              "label",
-              { htmlFor: "people" },
-              t("\u4EBA\u7269", "People"),
-            ),
-            C.default.createElement(
-              "div",
-              { className: "tags" },
-              o.people.map((y, M) =>
-                C.default.createElement(
+            !fe &&
+              draft &&
+              el(
+                "div",
+                { className: "review" },
+                el(
                   "button",
                   {
-                    key: y,
-                    onClick: () =>
-                      _(
-                        "people",
-                        o.people.filter((se) => se !== y),
-                      ),
+                    onClick: () => {
+                      f({ ...o, ...draft.fields });
+                      I(draft.name);
+                      setDraft(null);
+                    },
                   },
-                  z.people[M],
-                  C.default.createElement(zl, { size: 15 }),
+                  t("恢复本页草稿", "Recover draft"),
                 ),
+                el("button", { onClick: clearDraft }, t("丢弃", "Discard")),
               ),
-              C.default.createElement("input", {
-                id: "people",
-                value: g,
-                placeholder: t(
-                  "\u8F93\u5165\u59D3\u540D\uFF0C\u56DE\u8F66\u6DFB\u52A0",
-                  "Name + Enter",
-                ),
-                onChange: (y) => I(y.target.value),
-                onKeyDown: (y) => {
-                  !y.nativeEvent.isComposing && y.key === "Enter" && Ue();
-                },
+            !ve &&
+              el(
+                "button",
+                { className: "link", onClick: O },
+                t("大图标注", "Large editor"),
+              ),
+            x &&
+              o.id === "sample0" &&
+              el(
+                "strong",
+                null,
+                t("AI 生成背面示例", "AI-generated sample back"),
+              ),
+            C.default.createElement(
+              "button",
+              { className: "preview", onClick: () => inspect(true) },
+              C.default.createElement("img", {
+                alt: z.title || t("\u67E5\u770B\u539F\u56FE", "View original"),
+                src: lr(x ? o.back : o.front, !ve),
               }),
+              C.default.createElement(Ul, { size: 17 }),
+            ),
+            C.default.createElement(
+              "div",
+              null,
+              Be,
+              C.default.createElement(
+                "button",
+                { className: "link", onClick: () => A("zoom") },
+                C.default.createElement(Ul, { size: 17 }),
+                t("\u67E5\u770B\u539F\u56FE", "View original"),
+              ),
+              x &&
+                C.default.createElement(
+                  "button",
+                  { className: "link", onClick: () => n.current.click() },
+                  t("\u66FF\u6362\u80CC\u9762", "Replace"),
+                ),
+            ),
+          ),
+          Pa(
+            "title",
+            t("\u6807\u9898", "Title"),
+            t("\u4E3A\u7167\u7247\u53D6\u540D", "Photo title"),
+          ),
+          el(
+            "small",
+            { className: "date-help" },
+            t(
+              "时间可留空，或填约1985、1980年代、1983-1986",
+              "Optional date: ~1985, 1983-1986 or YYYY-MM-DD",
+            ),
+          ),
+          C.default.createElement(
+            "div",
+            { className: "two" },
+            Pa(
+              "taken",
+              t("\u62CD\u6444\u65E5\u671F", "Date taken"),
+              t("\u5E74\u4EFD\u6216\u5E74-\u6708-\u65E5", "YYYY or YYYY-MM-DD"),
+            ),
+            Pa(
+              "place",
+              t("\u5730\u70B9", "Place"),
+              t("\u62CD\u6444\u5730\u70B9", "Location"),
+            ),
+          ),
+          C.default.createElement(
+            "label",
+            { htmlFor: "people" },
+            t("\u4EBA\u7269", "People"),
+          ),
+          C.default.createElement(
+            "div",
+            { className: "tags" },
+            o.people.map((y, M) =>
               C.default.createElement(
                 "button",
                 {
-                  "aria-label": t("\u6DFB\u52A0\u4EBA\u7269", "Add person"),
-                  onClick: Ue,
+                  key: y,
+                  onClick: () =>
+                    _(
+                      "people",
+                      o.people.filter((se) => se !== y),
+                    ),
                 },
-                C.default.createElement(df, { size: 18 }),
+                z.people[M],
+                C.default.createElement(zl, { size: 15 }),
               ),
             ),
-            C.default.createElement(
-              "div",
-              { className: "story" },
-              Pa(
-                "story",
-                t("照片背后的故事", "Story"),
-                t(
-                  "\u8BB0\u5F55\u7167\u7247\u80CC\u540E\u7684\u6545\u4E8B\u2026",
-                  "Tell the story\u2026",
-                ),
-                !0,
+            C.default.createElement("input", {
+              id: "people",
+              value: g,
+              placeholder: t(
+                "\u8F93\u5165\u59D3\u540D\uFF0C\u56DE\u8F66\u6DFB\u52A0",
+                "Name + Enter",
               ),
-              C.default.createElement(
-                "button",
-                { className: "link voice", onClick: B },
-                C.default.createElement(_u, { size: 18 }),
-                t("\u8BED\u97F3\u8F93\u5165", "Dictate"),
-              ),
-            ),
-            Pa(
-              "memo",
-              t("\u5907\u6CE8", "Notes"),
-              t("\u8865\u5145\u4FE1\u606F", "Additional information"),
-              !0,
-            ),
-            be &&
-              C.default.createElement(
-                "details",
-                { className: "credit", key: o.id },
-                C.default.createElement(
-                  "summary",
-                  null,
-                  t(
-                    "\u7167\u7247\u6765\u6E90\u4E0E\u8BB8\u53EF",
-                    "Photo credit and licence",
-                  ),
-                ),
-                C.default.createElement("span", null, be.author, " \xB7 "),
-                C.default.createElement(
-                  "a",
-                  { href: be.url, target: "_blank", rel: "noreferrer" },
-                  t(
-                    "\u7EF4\u57FA\u5171\u4EAB\u8D44\u6E90",
-                    "Wikimedia Commons",
-                  ),
-                ),
-                " \xB7 ",
-                be.licensed
-                  ? C.default.createElement(
-                      "a",
-                      {
-                        href: "https://creativecommons.org/licenses/by-sa/4.0/",
-                        target: "_blank",
-                        rel: "noreferrer",
-                      },
-                      t(
-                        "\u7F72\u540D\uFF0D\u76F8\u540C\u65B9\u5F0F\u5171\u4EAB 4.0",
-                        "CC BY-SA 4.0",
-                      ),
-                    )
-                  : t("\u516C\u6709\u9886\u57DF", "Public domain"),
-              ),
-            C.default.createElement(
-              "div",
-              { className: "save-bar" },
-              el("button",{disabled:pos<=0,onClick:()=>move(-1)},t("上一张","Prev")),
-              el("button",{disabled:!following,onClick:()=>move(1)},t("下一张","Next")),
-              following && el("button",{onClick:()=>Se(true)},t("保存并继续","Save & next")),
-              C.default.createElement(
-                "button",
-                { className: "primary save", onClick: Se },
-                C.default.createElement(rf, null),
-                t("保存","Save"),
-              ),
-            ),
-          ),
-      ),
-      h &&
-        C.default.createElement(
-          "div",
-          { className: "veil", onClick: () => A("") },
-          C.default.createElement(
-            "div",
-            {
-              className: h,
-              role: "dialog",
-              onClick: (y) => y.stopPropagation(),
-            },
+              onChange: (y) => I(y.target.value),
+              onKeyDown: (y) => {
+                !y.nativeEvent.isComposing && y.key === "Enter" && Ue();
+              },
+            }),
             C.default.createElement(
               "button",
               {
-                className: "close",
-                "aria-label": t("\u5173\u95ED", "Close"),
-                onClick: () => A(""),
+                "aria-label": t("\u6DFB\u52A0\u4EBA\u7269", "Add person"),
+                onClick: Ue,
               },
-              C.default.createElement(zl, null),
+              C.default.createElement(df, { size: 18 }),
             ),
-            h === "backup"
-              ? C.default.createElement(
-                  C.default.Fragment,
-                  null,
-                  C.default.createElement(
-                    "h2",
-                    null,
-                    t("\u5907\u4EFD\u4E0E\u6062\u590D", "Backup & restore"),
-                  ),
-                  C.default.createElement(
-                    "p",
-                    null,
-                    t(
-                      "\u5305\u542B\u6240\u6709\u6B63\u53CD\u9762\u539F\u56FE\u548C\u5DF2\u4FDD\u5B58\u7684\u6807\u6CE8\u3002\u8BF7\u59A5\u5584\u4FDD\u7BA1\u5907\u4EFD\u3002",
-                      "Includes all originals and saved notes. Keep the file private.",
-                    ),
-                  ),
-                  ["json", "csv"].map((y) =>
-                    C.default.createElement(
-                      "a",
-                      {
-                        key: y,
-                        href: Dt ? "#" : "/api/export/" + y,
-                        onClick: Dt
-                          ? (M) => {
-                              (M.preventDefault(),
-                                de(
-                                  () => rg(y),
-                                  t(
-                                    "\u5BFC\u51FA\u5931\u8D25",
-                                    "Export failed",
-                                  ),
-                                ));
-                            }
-                          : void 0,
-                        download: !0,
-                      },
-                      C.default.createElement(ef, null),
-                      (y==="json"?t("完整备份","Full backup"):t("表格备份","Table backup"))+" · "+y.toUpperCase(),
-                    ),
-                  ),
-                  C.default.createElement(
-                    "button",
-                    { onClick: () => S.current.click() },
-                    C.default.createElement(Pu, null),
-                    t("\u4ECE\u5907\u4EFD\u6062\u590D", "Restore backup"),
-                  ),
-                )
-              : C.default.createElement(
-                  C.default.Fragment,
-                  null,
-                  C.default.createElement(
-                    "a",
-                    {
-                      href: lr(x ? o.back : o.front),
-                      target: "_blank",
-                      rel: "noreferrer",
-                    },
-                    C.default.createElement("img", {
-                      alt: z.title,
-                      src: lr(x ? o.back : o.front),
-                    }),
-                  ),
-                  Be,
-                ),
           ),
-        ),
-      E &&
-        C.default.createElement(
-          "div",
-          { className: "veil" },
           C.default.createElement(
             "div",
-            { className: "backup", role: "dialog" },
-            C.default.createElement(
-              "h2",
-              null,
-              t("\u6B63\u5728\u5F55\u97F3\u2026", "Listening\u2026"),
-            ),
-            C.default.createElement(
-              "p",
-              null,
+            { className: "story" },
+            Pa(
+              "story",
+              t("照片背后的故事", "Story"),
               t(
-                "\u8BF7\u8BF4\u666E\u901A\u8BDD\uFF0C\u6700\u591A 60 \u79D2\u3002",
-                "Speak English for up to 60 seconds.",
+                "\u8BB0\u5F55\u7167\u7247\u80CC\u540E\u7684\u6545\u4E8B\u2026",
+                "Tell the story\u2026",
               ),
+              !0,
             ),
             C.default.createElement(
               "button",
-              { autoFocus: !0, onClick: () => N.current.stop() },
-              C.default.createElement(_u, null),
-              t("\u505C\u6B62\u5E76\u8F6C\u6587\u5B57", "Stop and transcribe"),
+              { className: "link voice", onClick: B },
+              C.default.createElement(_u, { size: 18 }),
+              t("\u8BED\u97F3\u8F93\u5165", "Dictate"),
+            ),
+          ),
+          Pa(
+            "memo",
+            t("\u5907\u6CE8", "Notes"),
+            t("\u8865\u5145\u4FE1\u606F", "Additional information"),
+            !0,
+          ),
+          be &&
+            C.default.createElement(
+              "details",
+              { className: "credit", key: o.id },
+              C.default.createElement(
+                "summary",
+                null,
+                t(
+                  "\u7167\u7247\u6765\u6E90\u4E0E\u8BB8\u53EF",
+                  "Photo credit and licence",
+                ),
+              ),
+              C.default.createElement("span", null, be.author, " \xB7 "),
+              C.default.createElement(
+                "a",
+                { href: be.url, target: "_blank", rel: "noreferrer" },
+                t("\u7EF4\u57FA\u5171\u4EAB\u8D44\u6E90", "Wikimedia Commons"),
+              ),
+              " \xB7 ",
+              be.licensed
+                ? C.default.createElement(
+                    "a",
+                    {
+                      href: "https://creativecommons.org/licenses/by-sa/4.0/",
+                      target: "_blank",
+                      rel: "noreferrer",
+                    },
+                    t(
+                      "\u7F72\u540D\uFF0D\u76F8\u540C\u65B9\u5F0F\u5171\u4EAB 4.0",
+                      "CC BY-SA 4.0",
+                    ),
+                  )
+                : t("\u516C\u6709\u9886\u57DF", "Public domain"),
+            ),
+          C.default.createElement(
+            "div",
+            { className: "save-bar" },
+            el(
+              "button",
+              { disabled: pos <= 0, onClick: () => move(-1) },
+              t("上一张", "Prev"),
+            ),
+            el(
+              "button",
+              { disabled: !following, onClick: () => move(1) },
+              t("下一张", "Next"),
+            ),
+            following &&
+              el(
+                "button",
+                { onClick: () => Se(true) },
+                t("保存并继续", "Save & next"),
+              ),
+            C.default.createElement(
+              "button",
+              { className: "primary save", onClick: Se },
+              C.default.createElement(rf, null),
+              t("保存", "Save"),
             ),
           ),
         ),
-      b && C.default.createElement("div", { role: "status" }, b),
-      p &&
+    ),
+    viewer &&
+      o &&
+      el(Viewer, {
+        photo: o,
+        shown: z,
+        side: x,
+        initial: viewer === "both",
+        update: f,
+        t,
+        url: lr,
+        close: () => inspect(false),
+      }),
+    h &&
+      C.default.createElement(
+        "div",
+        { className: "veil", onClick: () => A("") },
         C.default.createElement(
           "div",
-          { className: "veil" },
-          t("\u5904\u7406\u4E2D\u2026", "Working\u2026"),
+          {
+            className: h,
+            role: "dialog",
+            onClick: (y) => y.stopPropagation(),
+          },
+          C.default.createElement(
+            "button",
+            {
+              className: "close",
+              "aria-label": t("\u5173\u95ED", "Close"),
+              onClick: () => A(""),
+            },
+            C.default.createElement(zl, null),
+          ),
+          h === "backup"
+            ? C.default.createElement(
+                C.default.Fragment,
+                null,
+                C.default.createElement(
+                  "h2",
+                  null,
+                  t("\u5907\u4EFD\u4E0E\u6062\u590D", "Backup & restore"),
+                ),
+                C.default.createElement(
+                  "p",
+                  null,
+                  t(
+                    "\u5305\u542B\u6240\u6709\u6B63\u53CD\u9762\u539F\u56FE\u548C\u5DF2\u4FDD\u5B58\u7684\u6807\u6CE8\u3002\u8BF7\u59A5\u5584\u4FDD\u7BA1\u5907\u4EFD\u3002",
+                    "Includes all originals and saved notes. Keep the file private.",
+                  ),
+                ),
+                ["json", "csv"].map((y) =>
+                  C.default.createElement(
+                    "a",
+                    {
+                      key: y,
+                      href: Dt ? "#" : "/api/export/" + y,
+                      onClick: Dt
+                        ? (M) => {
+                            (M.preventDefault(),
+                              de(
+                                () => rg(y),
+                                t("\u5BFC\u51FA\u5931\u8D25", "Export failed"),
+                              ));
+                          }
+                        : void 0,
+                      download: !0,
+                    },
+                    C.default.createElement(ef, null),
+                    (y === "json"
+                      ? t("完整备份", "Full backup")
+                      : t(
+                          "表格（不含标记与档案）",
+                          "Table without pins or profiles",
+                        )) +
+                      " · " +
+                      y.toUpperCase(),
+                  ),
+                ),
+                C.default.createElement(
+                  "button",
+                  { onClick: () => S.current.click() },
+                  C.default.createElement(Pu, null),
+                  t("\u4ECE\u5907\u4EFD\u6062\u590D", "Restore backup"),
+                ),
+              )
+            : C.default.createElement(
+                C.default.Fragment,
+                null,
+                C.default.createElement(
+                  "a",
+                  {
+                    href: lr(x ? o.back : o.front),
+                    target: "_blank",
+                    rel: "noreferrer",
+                  },
+                  C.default.createElement("img", {
+                    alt: z.title,
+                    src: lr(x ? o.back : o.front),
+                  }),
+                ),
+                Be,
+              ),
         ),
-    );
-  }
-  (0,Yg.createRoot)(document.getElementById("root")).render(C.default.createElement(GI,null));})();
+      ),
+    E &&
+      C.default.createElement(
+        "div",
+        { className: "veil" },
+        C.default.createElement(
+          "div",
+          { className: "backup", role: "dialog" },
+          C.default.createElement(
+            "h2",
+            null,
+            t("\u6B63\u5728\u5F55\u97F3\u2026", "Listening\u2026"),
+          ),
+          C.default.createElement(
+            "p",
+            null,
+            t(
+              "\u8BF7\u8BF4\u666E\u901A\u8BDD\uFF0C\u6700\u591A 60 \u79D2\u3002",
+              "Speak English for up to 60 seconds.",
+            ),
+          ),
+          C.default.createElement(
+            "button",
+            { autoFocus: !0, onClick: () => N.current.stop() },
+            C.default.createElement(_u, null),
+            t("\u505C\u6B62\u5E76\u8F6C\u6587\u5B57", "Stop and transcribe"),
+          ),
+        ),
+      ),
+    b && C.default.createElement("div", { role: "status" }, b),
+    p &&
+      C.default.createElement(
+        "div",
+        { className: "veil" },
+        t("\u5904\u7406\u4E2D\u2026", "Working\u2026"),
+      ),
+  );
+}
+(0,Yg.createRoot)(document.getElementById("root")).render(C.default.createElement(GI,null));})();
 /*! Bundled license information:
 
 react/cjs/react.production.js:
