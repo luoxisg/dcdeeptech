@@ -939,3 +939,24 @@ aside.editor {
     position: static;
   }
 }
+
+.local-note,.date-help,.review small {color:#406259;font-size:15px;line-height:1.5}
+.local-note {background:#e7f1eb;padding:10px 14px;border-radius:10px}
+.review {display:flex;align-items:center;gap:10px;margin:12px 0;flex-wrap:wrap}
+.review .active {background:var(--green);color:white}
+.date-help {display:block;margin:14px 0 0}
+.save-bar {position:sticky;bottom:0;background:white;display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;z-index:2}
+.save-bar button,.editor .save-bar button {flex:1 0 auto;padding:6px;min-height:46px;font-size:16px;margin:0;width:auto}
+.save-bar button:disabled {opacity:.45;cursor:default}
+aside:not(.editor) .pair {display:grid;grid-template-columns:1fr;gap:10px}
+aside:not(.editor) .preview {width:100%;max-width:none}
+aside:not(.editor) .preview img {height:clamp(145px,23vh,280px);aspect-ratio:auto}
+@media(min-width:981px){
+  aside.editor {padding:0 3vw 0 56vw}
+  .editor .pair {position:fixed;left:2vw;top:3vh;width:51vw;max-height:94vh;overflow:auto}
+  .editor .preview img {height:68vh}
+}
+@media(max-width:480px){
+  .save-bar button,.editor .save-bar button {flex-basis:42%}
+  .editor .editor-head small {font-size:13px}
+}

@@ -16,7 +16,1053 @@ Error generating stack: `+l.message+`
 `&&(S=`
 `);var O=0,Ne=!1;this.parse=function(H,N,B){if(typeof H!="string")throw new Error("Input must be a string");var De=H.length,fe=n.length,ae=S.length,Re=D.length,F=T(w),G=[],de=[],_=[],re=O=0;if(!H)return ze();if(we||we!==!1&&H.indexOf($)===-1){for(var Ue=H.split(S),Se=0;Se<Ue.length;Se++){if(_=Ue[Se],O+=_.length,Se!==Ue.length-1)O+=S.length;else if(B)return ze();if(!D||_.substring(0,Re)!==D){if(F){if(G=[],Me(_.split(n)),Ma(),Ne)return ze()}else Me(_.split(n));if(E&&E<=Se)return G=G.slice(0,E),ze(!0)}}return ze()}for(var V=H.indexOf(n,O),z=H.indexOf(S,O),be=new RegExp(A($e)+A($),"g"),j=H.indexOf($,O);;)if(H[O]===$)for(j=O,O++;;){if((j=H.indexOf($,j+1))===-1)return B||de.push({type:"Quotes",code:"MissingQuotes",message:"Quoted field unterminated",row:G.length,index:O}),ga();if(j===De-1)return ga(H.substring(O,j).replace(be,$));if($===$e&&H[j+1]===$e)j++;else if($===$e||j===0||H[j-1]!==$e){V!==-1&&V<j+1&&(V=H.indexOf(n,j+1));var pe=Za((z=z!==-1&&z<j+1?H.indexOf(S,j+1):z)===-1?V:Math.min(V,z));if(H.substr(j+1+pe,fe)===n){_.push(H.substring(O,j).replace(be,$)),H[O=j+1+pe+fe]!==$&&(j=H.indexOf($,O)),V!==-1&&V<O&&(V=H.indexOf(n,O)),z!==-1&&z<O&&(z=H.indexOf(S,O));break}if(pe=Za(z),H.substring(j+1+pe,j+1+pe+ae)===S){if(_.push(H.substring(O,j).replace(be,$)),Pa(j+1+pe+ae),V!==-1&&V<O&&(V=H.indexOf(n,O)),j=H.indexOf($,O),F&&(Ma(),Ne))return ze();if(E&&G.length>=E)return ze(!0);break}de.push({type:"Quotes",code:"InvalidQuotes",message:"Trailing quote on quoted field is malformed",row:G.length,index:O}),j++}}else if(D&&_.length===0&&H.substring(O,O+Re)===D){if(z===-1)return ze();O=z+ae,z=H.indexOf(S,O),V!==-1&&V<O&&(V=H.indexOf(n,O))}else if(V!==-1&&(V<z||z===-1))_.push(H.substring(O,V)),O=V+fe,V=H.indexOf(n,O);else{if(z===-1)break;if(_.push(H.substring(O,z)),Pa(z+ae),F&&(Ma(),Ne))return ze();if(E&&G.length>=E)return ze(!0)}return ga();function Me(Be){G.push(Be),re=O}function Za(Be){var y=0;return y=Be!==-1&&(Be=H.substring(j+1,Be))&&Be.trimStart()===""?Be.length:y}function ga(Be){return B||(Be===void 0&&(Be=H.substring(O)),_.push(Be),O=De,Me(_),F&&Ma()),ze()}function Pa(Be){O=Be,Me(_),_=[],z=H.indexOf(S,O)}function ze(Be){if(m.header&&!N&&G.length&&!sa){var y=G[0],M=Object.create(null),se=new Set(y);let ne=!1;for(let ie=0;ie<y.length;ie++){let ea=d(y[ie]);if(M[ea=T(m.transformHeader)?m.transformHeader(ea,ie):ea]){let Na,Hl=M[ea];for(;Na=ea+"_"+Hl,Hl++,se.has(Na););se.add(Na),y[ie]=Na,M[ea]=Hl,ne=!0,(ve=ve===null?{}:ve)[Na]=ea}else M[ea]=1,y[ie]=ea;se.add(ea)}ne&&console.warn("Duplicate headers found and renamed."),sa=!0}return{data:G,errors:de,meta:{delimiter:n,linebreak:S,aborted:Ne,truncated:!!Be,cursor:re+(N||0),renamedHeaders:ve}}}function Ma(){w(ze()),G=[],de=[]}},this.abort=function(){Ne=!0},this.getCharIndex=function(){return O}}function k(m){var n=m.data,S=u[n.workerId],D=!1;if(n.error)S.userError(n.error,n.file);else if(n.results&&n.results.data){var w={abort:function(){D=!0,p(n.workerId,{data:[],errors:[],meta:{aborted:!0}})},pause:i,resume:i};if(T(S.userStep)){for(var E=0;E<n.results.data.length&&(S.userStep({data:n.results.data[E],errors:n.results.errors,meta:n.results.meta},w),!D);E++);delete n.results}else T(S.userChunk)&&(S.userChunk(n.results,w,n.file),delete n.results)}n.finished&&!D&&p(n.workerId,n.results)}function p(m,n){var S=u[m];T(S.userComplete)&&S.userComplete(n),S.terminate(),delete u[m]}function i(){throw new Error("Not implemented.")}function g(m){if(typeof m!="object"||m===null)return m;var n,S=Array.isArray(m)?[]:{};for(n in m)S[n]=g(m[n]);return S}function I(m,n){return function(){m.apply(n,arguments)}}function T(m){return typeof m=="function"}return f.parse=function(m,n){var S=(n=n||{}).dynamicTyping||!1;if(T(S)&&(n.dynamicTypingFunction=S,S={}),n.dynamicTyping=S,n.transform=!!T(n.transform)&&n.transform,n.downloadTimeout!==void 0){var S=parseInt(n.downloadTimeout);if(isNaN(S))throw new Error("Config downloadTimeout value ("+n.downloadTimeout+") not parsable by parseInt(val).");n.downloadTimeout=S}if(!n.worker||!f.WORKERS_SUPPORTED)return S=null,f.NODE_STREAM_INPUT,typeof m=="string"?(m=d(m),S=new(n.download?s:x)(n)):m.readable===!0&&T(m.read)&&T(m.on)?S=new c(n):(a.File&&m instanceof File||m instanceof Object)&&(S=new L(n)),S.stream(m);(S=(()=>{var D;return!!f.WORKERS_SUPPORTED&&(D=(()=>{var w=a.URL||a.webkitURL||null,E=e.toString();return f.BLOB_URL||(f.BLOB_URL=w.createObjectURL(new Blob(["var global = (function() { if (typeof self !== 'undefined') { return self; } if (typeof window !== 'undefined') { return window; } if (typeof global !== 'undefined') { return global; } return {}; })(); global.IS_PAPA_WORKER=true; ","(",E,")();"],{type:"text/javascript"})))})(),(D=new a.Worker(D)).onmessage=k,D.id=o++,u[D.id]=D)})()).userStep=n.step,S.userChunk=n.chunk,S.userComplete=n.complete,S.userError=n.error,n.step=T(n.step),n.chunk=T(n.chunk),n.complete=T(n.complete),n.error=T(n.error),delete n.worker,S.postMessage({input:m,config:n,workerId:S.id})},f.unparse=function(m,n){var S=!1,D=!0,w=",",E=`\r
 `,we='"',ve=we+we,sa=!1,$=null,$e=!1,O=((()=>{if(typeof n=="object"){if(typeof n.delimiter!="string"||f.BAD_DELIMITERS.filter(function(N){return n.delimiter.indexOf(N)!==-1}).length||(w=n.delimiter),typeof n.quotes!="boolean"&&typeof n.quotes!="function"&&!Array.isArray(n.quotes)||(S=n.quotes),typeof n.skipEmptyLines!="boolean"&&typeof n.skipEmptyLines!="string"||(sa=n.skipEmptyLines),typeof n.newline=="string"&&(E=n.newline),typeof n.quoteChar=="string"&&(we=n.quoteChar,ve=we+we),typeof n.header=="boolean"&&(D=n.header),Array.isArray(n.columns)){if(n.columns.length===0)throw new Error("Option columns is empty");$=n.columns}n.escapeChar!==void 0&&(ve=n.escapeChar+we),n.escapeFormulae instanceof RegExp?$e=n.escapeFormulae:typeof n.escapeFormulae=="boolean"&&n.escapeFormulae&&($e=/^[=+\-@\t\r].*$/)}})(),new RegExp(A(we),"g"));if(typeof m=="string"&&(m=JSON.parse(m)),Array.isArray(m)){if(!m.length)return Ne($,m,sa);if(Array.isArray(m[0]))return Ne(null,m,sa);if(typeof m[0]=="object")return Ne($||Object.keys(m[0]),m,sa)}else if(typeof m=="object")return typeof m.data=="string"&&(m.data=JSON.parse(m.data)),Array.isArray(m.data)&&(m.fields||(m.fields=m.meta&&m.meta.fields||$),m.fields||(m.fields=Array.isArray(m.data[0])?m.fields:typeof m.data[0]=="object"?Object.keys(m.data[0]):[]),Array.isArray(m.data[0])||typeof m.data[0]=="object"||(m.data=[m.data])),Ne(m.fields||[],m.data||[],sa);throw new Error("Unable to serialize unrecognized input");function Ne(N,B,De){var fe="",ae=(typeof N=="string"&&(N=JSON.parse(N)),typeof B=="string"&&(B=JSON.parse(B)),Array.isArray(N)&&0<N.length),Re=!Array.isArray(B[0]);if(ae&&D){for(var F=0;F<N.length;F++)0<F&&(fe+=w),fe+=H(N[F],F);0<B.length&&(fe+=E)}for(var G=0;G<B.length;G++){var de=(ae?N:B[G]).length,_=!1,re=ae?Object.keys(B[G]).length===0:B[G].length===0;if(De&&!ae&&(_=De==="greedy"?B[G].join("").trim()==="":B[G].length===1&&(B[G][0]==null||B[G][0].length===0)),De==="greedy"&&ae){for(var Ue=[],Se=0;Se<de;Se++){var V=Re?N[Se]:Se;Ue.push(B[G][V])}_=Ue.join("").trim()===""}if(!_){for(var z=0;z<de;z++){0<z&&!re&&(fe+=w);var be=ae&&Re?N[z]:z;fe+=H(B[G][be],z)}G<B.length-1&&(!De||0<de&&!re)&&(fe+=E)}}return fe}function H(N,B){var De,fe,ae;return N==null?"":N.constructor===Date?isNaN(N.getTime())?"":N.toISOString():(ae=!1,De=N.toString(),$e&&typeof N!="number"&&typeof N!="bigint"&&typeof N!="boolean"&&$e.test(De)&&(N=De="'"+De,ae=!0),fe=De.replace(O,ve),(ae=ae||S===!0||typeof S=="function"&&S(N,B)||Array.isArray(S)&&S[B]||((Re,F)=>{for(var G=0;G<F.length;G++)if(-1<Re.indexOf(F[G]))return!0;return!1})(fe,f.BAD_DELIMITERS)||-1<fe.indexOf(w)||-1<De.indexOf(we)||fe.charAt(0)===" "||fe.charAt(fe.length-1)===" ")?we+fe+we:fe)}},f.RECORD_SEP="",f.UNIT_SEP="",f.BYTE_ORDER_MARK="\uFEFF",f.BAD_DELIMITERS=["\r",`
-`,'"',f.BYTE_ORDER_MARK],f.WORKERS_SUPPORTED=!t&&!!a.Worker,f.NODE_STREAM_INPUT=1,f.LocalChunkSize=10485760,f.RemoteChunkSize=5242880,f.DefaultDelimiter=",",f.Parser=b,f.ParserHandle=h,f.NetworkStreamer=s,f.FileStreamer=L,f.StringStreamer=x,f.ReadableStreamStreamer=c,l&&(a.onmessage=function(m){m=m.data,f.WORKER_ID===void 0&&m&&(f.WORKER_ID=m.workerId),typeof m.input=="string"?a.postMessage({workerId:f.WORKER_ID,results:f.parse(m.input,m.config),finished:!0}):(a.File&&m.input instanceof File||m.input instanceof Object)&&(m=f.parse(m.input,m.config))&&a.postMessage({workerId:f.WORKER_ID,results:m,finished:!0})}),(s.prototype=Object.create(r.prototype)).constructor=s,(L.prototype=Object.create(r.prototype)).constructor=L,(x.prototype=Object.create(x.prototype)).constructor=x,(c.prototype=Object.create(r.prototype)).constructor=c,f})});var C=_l(dl()),Yg=_l(Xh());var ni=(e,a)=>a.some(t=>e instanceof t),Yh,Qh;function TI(){return Yh||(Yh=[IDBIndex,IDBObjectStore,IDBCursor,IDBDatabase,IDBTransaction])}function wI(){return Qh||(Qh=["advance","continue","continuePrimaryKey"].map(e=>IDBCursor.prototype[e]))}var ii=new WeakMap,ri=new WeakMap,er=new WeakMap;function DI(e){let a=new Promise((t,l)=>{let u=()=>{e.removeEventListener("success",o),e.removeEventListener("error",f)},o=()=>{t(Ol(e.result)),u()},f=()=>{l(e.error),u()};e.addEventListener("success",o),e.addEventListener("error",f)});return er.set(a,e),a}function bI(e){if(ii.has(e))return;let a=new Promise((t,l)=>{let u=()=>{e.removeEventListener("complete",o),e.removeEventListener("error",f),e.removeEventListener("abort",f)},o=()=>{t(),u()},f=()=>{l(e.error||new DOMException("AbortError","AbortError")),u()};e.addEventListener("complete",o),e.addEventListener("error",f),e.addEventListener("abort",f)});ii.set(e,a)}var ci={get(e,a,t){if(e instanceof IDBTransaction){if(a==="done")return ii.get(e);if(a==="store")return t.objectStoreNames[1]?void 0:t.objectStore(t.objectStoreNames[0])}return Ol(e[a])},set(e,a,t){return e[a]=t,!0},has(e,a){return e instanceof IDBTransaction&&(a==="done"||a==="store")?!0:a in e}};function Jh(e){ci=e(ci)}function MI(e){return wI().includes(e)?function(...a){return e.apply(mi(this),a),Ol(this.request)}:function(...a){return Ol(e.apply(mi(this),a))}}function BI(e){return typeof e=="function"?MI(e):(e instanceof IDBTransaction&&bI(e),ni(e,TI())?new Proxy(e,ci):e)}function Ol(e){if(e instanceof IDBRequest)return DI(e);if(ri.has(e))return ri.get(e);let a=BI(e);return Object.is(a,e)||(ri.set(e,a),er.set(a,e)),a}var mi=e=>er.get(e);function Wh(e,a,{blocked:t,upgrade:l,blocking:u,terminated:o}={}){let f=indexedDB.open(e,a),d=Ol(f);return l&&f.addEventListener("upgradeneeded",r=>{l(Ol(f.result),r.oldVersion,r.newVersion,Ol(f.transaction),r)}),t&&f.addEventListener("blocked",r=>t(r.oldVersion,r.newVersion,r)),d.then(r=>{o&&r.addEventListener("close",()=>o()),u&&r.addEventListener("versionchange",s=>u(s.oldVersion,s.newVersion,s))}).catch(()=>{}),d}var kI=["get","getKey","getAll","getAllKeys","count"],EI=["put","add","delete","clear"],si={};function Zh(e,a){if(!(e instanceof IDBDatabase&&!(a in e)&&typeof a=="string"))return;if(si[a])return si[a];let t=a.replace(/FromIndex$/,""),l=a!==t,u=EI.includes(t);if(!(t in(l?IDBIndex:IDBObjectStore).prototype)||!(u||kI.includes(t)))return;let o=async function(f,...d){let r=this.transaction(f,u?"readwrite":"readonly"),s=r.store;return l&&(s=s.index(d.shift())),(await Promise.all([s[t](...d),u&&r.done]))[0]};return si[a]=o}Jh(e=>({...e,get:(a,t,l)=>Zh(a,t)||e.get(a,t,l),has:(a,t)=>!!Zh(a,t)||e.has(a,t)}));var OI=["advance","continue","continuePrimaryKey"],jh={},pi=new WeakMap,$h=new WeakMap,qI={get(e,a){if(!OI.includes(a))return e[a];let t=jh[a];return t||(t=jh[a]=function(...l){pi.set(this,$h.get(this)[a](...l))}),t}};async function*RI(...e){let a=this;if(a instanceof IDBCursor||(a=await a.openCursor(...e)),!a)return;a=a;let t=new Proxy(a,qI);for($h.set(t,a),er.set(t,mi(a));a;)yield t,a=await(pi.get(t)||a.continue()),pi.delete(t)}function Kh(e,a){return a===Symbol.asyncIterator&&ni(e,[IDBIndex,IDBObjectStore,IDBCursor])||a==="iterate"&&ni(e,[IDBIndex,IDBObjectStore])}Jh(e=>({...e,get(a,t,l){return Kh(a,t)?RI:e.get(a,t,l)},has(a,t){return Kh(a,t)||e.has(a,t)}}));var xi=_l(eg()),tg,Vo=new Map,ol=["id","title","taken","place","people","story","memo","front","back"];function lg(e){let{id:a,people:t,taken:l}=e;if(!/^[a-zA-Z0-9_-]{1,64}$/.test(a)||!Array.isArray(t)||t.some(u=>typeof u!="string")||ol.slice(0,7).some(u=>u!=="people"&&typeof e[u]!="string"))throw Error("invalid metadata");if(l){let u=l.length===4?l+"-01-01":l;if(!/^\d{4}-\d\d-\d\d$/.test(u)||u.startsWith("0000")||new Date(u).toISOString().slice(0,10)!==u)throw Error("invalid date")}}function UI(e){if(typeof e!="string"||e.length>35e6)throw Error("size");return Uint8Array.from(atob(e),a=>a.charCodeAt(0))}async function gi(e){if(!e||e.size>25*1024**2)throw Error("size");let a=new Uint8Array(await e.arrayBuffer()),t=a[0]===255&&a[1]===216?"image/jpeg":a[0]===137&&a[1]===80?"image/png":null;if(!t)throw Error("format");let l=new Blob([a],{type:t}),u=await createImageBitmap(l);try{let{width:o,height:f}=u;if(o*f>5e7)throw Error("dimensions");let d=Math.min(1,640/Math.max(o,f)),r=document.createElement("canvas");r.width=Math.max(1,Math.round(o*d)),r.height=Math.max(1,Math.round(f*d)),r.getContext("2d").drawImage(u,0,0,r.width,r.height);let s=await new Promise(L=>r.toBlob(L,"image/jpeg",.87));if(!s)throw Error("thumbnail");return{original:l,thumb:s}}finally{u.close()}}async function ag(e){let a=await crypto.subtle.digest("SHA-256",e);return Array.from(new Uint8Array(a),t=>t.toString(16).padStart(2,"0")).join("")}function ug(e){return JSON.stringify([...ol.slice(0,7).map(a=>e[a]),e.front.original.size,e.back?.original.size,e.order])}async function zI(e){let a=new Map;for(let l of ALBUM_SAMPLES){let u=await e.get("album",l.id);if(!u||u.title===l.title)continue;let o=async d=>d?await ag(await d.original.arrayBuffer())+".jpg":null,f=[u.id,await o(u.front),await o(u.back),...ol.slice(1,7).map(d=>u[d])];LEGACY[l.id].includes(await ag(new TextEncoder().encode(JSON.stringify(f))))&&a.set(u.id,ug(u))}let t=ALBUM_SAMPLES.filter(l=>a.has(l.id));t.length&&await Si(e,t,!1,a)}async function Si(e,a,t=!1,l=null){if(!Array.isArray(a)||!a.length||new Set(a.map(d=>d.id)).size!==a.length)throw Error("invalid records");let u=[];for(let d of a){lg(d);let r=Object.fromEntries(ol.slice(0,7).map(s=>[s,d[s]]));for(let s of["front","back"])r[s]=s==="back"&&!d.back?null:await gi(new Blob([UI(d[s])]));u.push(r)}let o=e.transaction("album","readwrite");if(t&&await o.store.count())return;let f=Date.now();for(let[d,r]of u.entries()){let s=await o.store.get(r.id);l&&(!s||l.get(r.id)!==ug(s))||await o.store.put({...r,order:s?.order??f+d/u.length})}return await o.done,u.length}async function HI(){let e=await Wh("inputdemo-family-album",1,{upgrade(a){a.createObjectStore("album",{keyPath:"id"})}});return await e.count("album")?globalThis.crypto?.subtle&&await zI(e).catch(()=>console.warn("Sample update skipped.")):await Si(e,ALBUM_SAMPLES,!0),e}function _I(e){let a=xi.default.parse(e,{header:!0,skipEmptyLines:!0});if(a.errors.length)throw Error("csv");return a.data.map(t=>{for(let l of ol)t[l]=t[l].replace(/^'/,"");return t.people=JSON.parse(t.people),t})}async function og(e){return(await e.getAll("album")).sort((a,t)=>a.order-t.order)}async function fg(e,a,t){let l=await(tg??=HI());if(e==="restore"){let r=t.get("file"),s=await r.text();return Si(l,/\.csv$/i.test(r.name)?_I(s):JSON.parse(s))}if(a==="GET"){let r=await og(l);for(let s of Vo.values())URL.revokeObjectURL(s);return Vo.clear(),r.reverse().map(({order:s,...L})=>{for(let x of["front","back"])if(L[x]){let c=L.id+":"+x;Vo.set(c,URL.createObjectURL(L[x].original)),Vo.set(c+"-thumb",URL.createObjectURL(L[x].thumb)),L[x]=c}return L})}if(e==="photos"){let r=[];for(let x of t.getAll("files"))r.push({id:crypto.randomUUID(),title:x.name.replace(/\.[^.]+$/,""),taken:"",place:"",people:[],story:"",memo:"",front:await gi(x),back:null});let s=l.transaction("album","readwrite"),L=Date.now();return r.forEach((x,c)=>s.store.add({...x,order:L-c/r.length})),await s.done,r.map(x=>x.id)}let u=e.split("/")[1],o=a==="POST"?await gi(t.get("file")):null,f=l.transaction("album","readwrite"),d=await f.store.get(u);if(o)d.back=o;else{let r=JSON.parse(t);lg(r);for(let s of ol.slice(1,7))d[s]=r[s]}await f.store.put(d),await f.done}var dg=(e,a)=>Vo.get(e+(a?"-thumb":""));async function PI(e){let a=new Uint8Array(await e.arrayBuffer()),t="";for(let l=0;l<a.length;l+=24576)t+=btoa(String.fromCharCode(...a.subarray(l,l+24576)));return t}async function rg(e){let a=await og(await tg);for(let u of a){delete u.order;for(let o of["front","back"])u[o]&&(u[o]=await PI(u[o].original));if(e==="csv"){u.people=JSON.stringify(u.people);for(let o of ol)/^[=+\-@'\t\r\n]/.test(u[o])&&(u[o]="'"+u[o])}}let t=e==="csv"?"\uFEFF"+xi.default.unparse(a,{columns:ol,quotes:!0}):JSON.stringify(a),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([t],{type:"application/octet-stream"})),l.download="album-"+new Date().toISOString().slice(0,10)+"."+e,l.click(),setTimeout(()=>URL.revokeObjectURL(l.href),6e4)}async function sg(e,a,t,l,u){let o=window.SpeechRecognition||window.webkitSpeechRecognition;if(!o||!("processLocally"in o.prototype)||!o.available)throw Error("unsupported");let f={langs:[e?"en-US":"zh-CN"],processLocally:!0},d=await o.available(f);if(d!=="available"&&(d!=="downloadable"||!o.install||!confirm(e?"Download the browser offline English language pack?":"\u4E0B\u8F7D\u6D4F\u89C8\u5668\u7684\u79BB\u7EBF\u4E2D\u6587\u8BED\u97F3\u5305\uFF1F")||!await o.install(f)))throw Error("no language pack");let r=new o;if(r.lang=f.langs[0],r.processLocally=!0,r.processLocally!==!0)throw Error("offline only");r.continuous=!0,r.onresult=L=>{for(let x=L.resultIndex;x<L.results.length;x++)L.results[x].isFinal&&l(L.results[x][0].transcript)},r.onerror=u,r.onend=()=>{clearTimeout(s),t(!1)},a.current=r,r.start();let s=setTimeout(()=>r.stop(),6e4);t(!0)}var ar={sample0:{title:"\u65B0\u52A0\u5761\u6CB3\u7684\u65E7\u65F6\u5149",place:"\u514B\u62C9\u7801\u5934",people:[],story:"\u7EA6 1900 \u5E74\u7684\u660E\u4FE1\u7247\u3002\u6CB3\u9762\u4E0A\u505C\u6EE1\u4E86\u9A73\u8239\uFF0C\u8FDC\u5904\u53EF\u89C1\u798F\u5EB7\u5B81\u5C71\u548C\u65E7\u91CC\u5FB7\u6865\u3002",memo:"North Boat Quay \xB7 Singapore River, c. 1900. Wikimedia Commons \xB7 Singapore Boat Quay ca. 1900.jpg\u3002\u80CC\u9762\u9898\u8BB0\u4E3A AI \u793A\u610F\u3002"},sample1:{title:"\u4E00\u5BB6\u4E09\u53E3\u7684\u5408\u5F71",place:"\u65B0\u52A0\u5761",people:["\u5BB6\u4EBA","\u5B69\u5B50"],story:"\u7EA6 1900 \u5E74\uFF0C\u4E00\u5BB6\u4E09\u53E3\u5728\u65B0\u52A0\u5761\u5408\u5F71\u3002\u5B69\u5B50\u5750\u5728\u4E2D\u95F4\uFF0C\u4E24\u4F4D\u5927\u4EBA\u4ECE\u4E24\u4FA7\u671B\u5411\u5B69\u5B50\u3002",memo:"Family portrait, Singapore, c. 1900 \xB7 G. R. Lambert & Co. \xB7 Leiden University Libraries, KITLV 50187."},sample2:{title:"\u8001\u8857\u4E0A\u7684\u884C\u4EBA",place:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3",people:["\u884C\u4EBA"],story:"1967 \u5E74 8 \u6708 26 \u65E5\uFF0C\u884C\u4EBA\u4ECE\u5E97\u5C4B\u524D\u8D70\u8FC7\u3002\u8857\u8FB9\u6302\u7740\u4E2D\u6587\u62DB\u724C\uFF0C\u6C7D\u8F66\u9A76\u8FC7\u8DEF\u53E3\u3002",memo:"Downtown Singapore \xB7 AaronPogs \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"\u6C99\u7239\u644A\u524D\u7684\u70DF\u706B",place:"\u65B0\u52A0\u5761",people:["\u644A\u4E3B","\u98DF\u5BA2"],story:"\u644A\u4E3B\u7528\u6247\u5B50\u6247\u7740\u70AD\u706B\uFF0C\u70E4\u67B6\u4E0A\u6392\u6EE1\u6C99\u7239\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\uFF0C\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\u3002",memo:"Satay, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"\u719F\u98DF\u4E2D\u5FC3\u7684\u5348\u540E",place:"\u65B0\u52A0\u5761",people:["\u98DF\u5BA2"],story:"\u51E0\u4F4D\u98DF\u5BA2\u5750\u5728\u719F\u98DF\u4E2D\u5FC3\u7684\u5706\u684C\u65C1\uFF0C\u8EAB\u540E\u662F\u996E\u6599\u644A\u548C\u624B\u5199\u83DC\u5355\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\u3002",memo:"Hawker Centre, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};var Ci={sample0:{title:"The Singapore River",place:"Clarke Quay",people:[],story:"This postcard from around 1900 shows boats moored along the Singapore River, with Fort Canning Hill and the old Read Bridge in the distance.",memo:"The inscription on the back is an AI-generated illustration.",zhMemo:"\u80CC\u9762\u9898\u8BB0\u7531\u4EBA\u5DE5\u667A\u80FD\u751F\u6210\uFF0C\u4EC5\u4F5C\u793A\u610F\u3002",credit:["\u4F5C\u8005\u4E0D\u8BE6","Unknown photographer"],file:"Singapore_Boat_Quay_ca._1900.jpg"},sample1:{title:"A Family of Three",place:"Singapore",people:["Family","Child"],story:"In this Singapore portrait from around 1900, a child sits between two adults who turn to look at the child.",memo:"From the Leiden University Libraries collection, KITLV 50187.",zhMemo:"\u83B1\u987F\u5927\u5B66\u56FE\u4E66\u9986\u9986\u85CF\uFF0C\u7F16\u53F7 50187\u3002",credit:["\u5170\u4F2F\u7279\u6444\u5F71\u516C\u53F8","G. R. Lambert & Co."],file:"KITLV_-_50187_-_Lambert_%26_Co.,_G.R._-_Singapore_-_Klingalese_family_at_Singapore_-_circa_1900.tif"},sample2:{title:"Downtown on Foot",place:"Downtown Singapore",people:["Pedestrians"],story:"On 26 August 1967, people walk past shophouses with Chinese signs as cars pass through the junction.",memo:"A street scene in downtown Singapore.",zhMemo:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3\u8857\u666F\u3002",credit:["AaronPogs","AaronPogs"],file:"Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"At the Satay Stall",place:"Singapore",people:["Hawker","Diners"],story:"A hawker fans the charcoal beneath rows of satay skewers. The photograph was taken in 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"At the Hawker Centre",place:"Singapore",people:["Diners"],story:"Diners sit around a table at a hawker centre, with a drinks stall and a handwritten menu behind them. The photograph dates from 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};function ql(e,a){if(!e||!Object.hasOwn(ar,e.id))return e;let t=ar[e.id],l=Ci[e.id],u={...e};for(let o of["title","place","story","memo"])e[o]===t[o]&&(u[o]=a?l[o]:o==="memo"?l.zhMemo:t[o]);return a&&(u.people=e.people.map(o=>l.people[t.people.indexOf(o)]??o)),u}function ng(e,a){if(!Object.hasOwn(Ci,e))return null;let t=Ci[e];return{author:t.credit[Number(a)],url:"https://commons.wikimedia.org/wiki/File:"+t.file,licensed:ar[e].memo.includes("CC BY-SA")}}var tr=_l(dl(),1);var ig=e=>(e.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g)??[]).join("-").toLowerCase();function cg(e,a,t=[]){if(a==null)throw new Error("[lucide]: iconNode is required when icon name is used");return{name:ig(e),size:24,node:a,...t.length>0?{aliases:t}:{}}}var mg=e=>{let a="",t=!1;for(let l of e){if(l==="-"||l==="_"||l<=" "){t=a.length>0;continue}a.length===0?a+=l.toLowerCase():a+=t?l.toUpperCase():l,t=!1}return a};var pg=e=>{let a=mg(e);return a.charAt(0).toUpperCase()+a.slice(1)};var Yo=_l(dl(),1);var Xo=(...e)=>{let a=new Set;for(let t of e)if(typeof t=="string")for(let l of t.split(/\s+/))l&&a.add(l);return[...a].join(" ")};var Rl={xmlns:"http://www.w3.org/2000/svg",width:24,height:24,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"};function Ii(e){return e!=null}function Lg(e,a={}){let t=a.attributeNames??{},l=c=>t[c]??c,u=e.size??e.width??Rl.width,o=e.size??e.height??Rl.height,f=e.aliases?.filter(c=>typeof c=="string"&&c.trim()!=="").map(c=>`lucide-${c}`)??[],d=[...e.name?[`lucide-${e.name}`]:[],...f],r=a.className?.split(" ").filter(Boolean)??[],s=a.includeDefaultClasses===!1?Xo(...r):Xo("lucide",...d,...r),L=a.strokeWidth??Rl["stroke-width"];if(a.absoluteStrokeWidth){let c=Number(L)*Number(e.size??e.width??Rl.width)/Number(a.size??a.width??Rl.width);Number.isFinite(c)&&(L=c)}return["svg",{...Object.entries(Rl).reduce((c,[h,A])=>(c[l(h)]=A,c),{}),..."color"in a&&a.color&&{[l("stroke")]:a.color},..."size"in a&&Ii(a.size)&&{[l("width")]:a.size,[l("height")]:a.size},..."width"in a&&Ii(a.width)&&{[l("width")]:a.width},..."height"in a&&Ii(a.height)&&{[l("height")]:a.height},[l("stroke-width")]:L,...s&&{[l("class")]:s},[l("viewBox")]:`0 0 ${u} ${o}`,...a.hasA11yProp===!1?{[l("aria-hidden")]:"true"}:{},..."attributes"in a&&a.attributes},e.node.map(c=>{let[h,A,b]=c,k=a.nonScalingStroke?{[l("vector-effect")]:"non-scaling-stroke",...A}:A;return b?[h,k,b]:[h,k]})]}function hg(e,a={}){return Lg(e,{...a,attributeNames:{...a.attributeNames,class:"className","stroke-width":"strokeWidth","stroke-linecap":"strokeLinecap","stroke-linejoin":"strokeLinejoin","vector-effect":"vectorEffect"}})}var gg=e=>{if(e==null||typeof e!="object")return!1;for(let a in e)if(Object.prototype.hasOwnProperty.call(e,a)&&(a.startsWith("aria-")||a==="role"||a==="title")&&e[a]!=null)return!0;return!1};var Hu=_l(dl(),1),FI=(0,Hu.createContext)({});var xg=()=>(0,Hu.useContext)(FI);var Sg=(0,Yo.forwardRef)(({color:e,size:a,width:t,height:l,strokeWidth:u,absoluteStrokeWidth:o,nonScalingStroke:f,className:d="",children:r,iconNode:s=[],icon:L={node:s,aliases:[],size:24},...x},c)=>{let{size:h=24,strokeWidth:A=2,absoluteStrokeWidth:b=!1,nonScalingStroke:k=!1,color:p="currentColor",className:i=""}=xg()??{},g=gg(x),[I,T,m=[]]=hg(L,{color:e??p,width:t??a??h,height:l??a??h,strokeWidth:u??A,absoluteStrokeWidth:o??b,nonScalingStroke:f??k,className:Xo(i,d),hasA11yProp:g,attributes:x});return(0,Yo.createElement)(I,{ref:c,...T},[...m.map(([n,S])=>(0,Yo.createElement)(n,S)),...Array.isArray(r)?r:[r]])});function R(e,a=[],t=[]){let l=typeof e=="string"?cg(e,a,t):e,u=(0,tr.forwardRef)(({className:o,...f},d)=>(0,tr.createElement)(Sg,{ref:d,icon:l,className:o,...f}));return l.name&&(u.displayName=pg(l.name)),u}var Cg={name:"arrow-left",size:24,node:[["path",{d:"m12 19-7-7 7-7",key:"1l729n"}],["path",{d:"M19 12H5",key:"x3x0zl"}]]};Cg.node;var Qo=R(Cg);var Ig={name:"calendar-days",size:24,node:[["path",{d:"M8 2v3",key:"1ioesn"}],["path",{d:"M16 2v3",key:"otl347"}],["rect",{x:"3",y:"3",width:"18",height:"18",rx:"2",key:"h1oib"}],["path",{d:"M3 9h18",key:"1pudct"}],["path",{d:"M8 13h.01",key:"1sbv64"}],["path",{d:"M12 13h.01",key:"y0uutt"}],["path",{d:"M16 13h.01",key:"wip0gl"}],["path",{d:"M8 17h.01",key:"p3bg7i"}],["path",{d:"M12 17h.01",key:"p32p05"}],["path",{d:"M16 17h.01",key:"ql8jdd"}]]};Ig.node;var Zo=R(Ig);var yg={name:"camera",size:24,node:[["path",{d:"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",key:"18u6gg"}],["circle",{cx:"12",cy:"13",r:"3",key:"1vg3eu"}]]};yg.node;var jo=R(yg);var vg={name:"check",size:24,node:[["path",{d:"M20 6 9 17l-5-5",key:"1gmf2c"}]]};vg.node;var Ko=R(vg);var Ag={name:"chevron-down",size:24,node:[["path",{d:"m6 9 6 6 6-6",key:"qrunsl"}]]};Ag.node;var Jo=R(Ag);var Tg={name:"copy",size:24,node:[["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2",key:"17jyea"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",key:"zix9uf"}]]};Tg.node;var Wo=R(Tg);var wg={name:"database",size:24,node:[["ellipse",{cx:"12",cy:"5",rx:"9",ry:"3",key:"msslwz"}],["path",{d:"M3 5v14a9 3 0 0 0 18 0V5",key:"aqi0yr"}],["path",{d:"M3 12a9 3 0 0 0 18 0",key:"115u2b"}]]};wg.node;var $o=R(wg);var Dg={name:"download",size:24,node:[["path",{d:"M12 15V3",key:"m9g1x1"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}],["path",{d:"m7 10 5 5 5-5",key:"brsn70"}]]};Dg.node;var ef=R(Dg);var bg={name:"expand",size:24,node:[["path",{d:"m15 15 6 6",key:"1s409w"}],["path",{d:"m15 9 6-6",key:"ko1vev"}],["path",{d:"M21 16v5h-5",key:"1ck2sf"}],["path",{d:"M21 8V3h-5",key:"1qoq8a"}],["path",{d:"M3 16v5h5",key:"1t08am"}],["path",{d:"m3 21 6-6",key:"wwnumi"}],["path",{d:"M3 8V3h5",key:"1ln10m"}],["path",{d:"M9 9 3 3",key:"v551iv"}]]};bg.node;var Ul=R(bg);var Mg={name:"image-plus",size:24,node:[["path",{d:"M16 5h6",key:"1vod17"}],["path",{d:"M19 2v6",key:"4bpg5p"}],["path",{d:"M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5",key:"1ue2ih"}],["path",{d:"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",key:"1xmnt7"}],["circle",{cx:"9",cy:"9",r:"2",key:"af1f0g"}]]};Mg.node;var af=R(Mg);var Bg={name:"images",size:24,node:[["path",{d:"m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16",key:"9kzy35"}],["path",{d:"M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2",key:"1t0f0t"}],["circle",{cx:"13",cy:"7",r:"1",fill:"currentColor",key:"1obus6"}],["rect",{x:"8",y:"2",width:"14",height:"14",rx:"2",key:"1gvhby"}]]};Bg.node;var tf=R(Bg);var kg={name:"languages",size:24,node:[["path",{d:"m5 8 6 6",key:"1wu5hv"}],["path",{d:"m4 14 6-6 2-3",key:"1k1g8d"}],["path",{d:"M2 5h12",key:"or177f"}],["path",{d:"M7 2h1",key:"1t2jsx"}],["path",{d:"m22 22-5-10-5 10",key:"don7ne"}],["path",{d:"M14 18h6",key:"1m8k6r"}]]};kg.node;var lf=R(kg);var Eg={name:"layout-grid",size:24,node:[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1",key:"1g98yp"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1",key:"6d4xhi"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1",key:"nxv5o0"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1",key:"1bb6yr"}]]};Eg.node;var uf=R(Eg);var Og={name:"list",size:24,node:[["path",{d:"M3 5h.01",key:"18ugdj"}],["path",{d:"M3 12h.01",key:"nlz23k"}],["path",{d:"M3 19h.01",key:"noohij"}],["path",{d:"M8 5h13",key:"1pao27"}],["path",{d:"M8 12h13",key:"1za7za"}],["path",{d:"M8 19h13",key:"m83p4d"}]]};Og.node;var of=R(Og);var qg={name:"map-pin",size:24,node:[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",key:"1r0f0z"}],["circle",{cx:"12",cy:"10",r:"3",key:"ilqhr7"}]]};qg.node;var ff=R(qg);var Rg={name:"mic",size:24,node:[["path",{d:"M12 19v3",key:"npa21l"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2",key:"1vc78b"}],["rect",{x:"9",y:"2",width:"6",height:"13",rx:"3",key:"s6n7sd"}]]};Rg.node;var _u=R(Rg);var Ug={name:"pen-line",size:24,node:[["path",{d:"M13 21h8",key:"1jsn5i"}],["path",{d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",key:"1a8usu"}]],aliases:["edit-3"]};Ug.node;var fl=R(Ug);var zg={name:"plus",size:24,node:[["path",{d:"M5 12h14",key:"1ays0h"}],["path",{d:"M12 5v14",key:"s699le"}]]};zg.node;var df=R(zg);var Hg={name:"save",size:24,node:[["path",{d:"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",key:"1c8476"}],["path",{d:"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",key:"1ydtos"}],["path",{d:"M7 3v4a1 1 0 0 0 1 1h7",key:"t51u73"}]]};Hg.node;var rf=R(Hg);var _g={name:"search",size:24,node:[["path",{d:"m21 21-4.34-4.34",key:"14j7rj"}],["circle",{cx:"11",cy:"11",r:"8",key:"4ej97u"}]]};_g.node;var sf=R(_g);var Pg={name:"shield-check",size:24,node:[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",key:"oel41y"}],["path",{d:"m9 12 2 2 4-4",key:"dzmm74"}]]};Pg.node;var nf=R(Pg);var Ng={name:"upload",size:24,node:[["path",{d:"M12 3v12",key:"1x0j5s"}],["path",{d:"m17 8-5-5-5 5",key:"7q97r8"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}]]};Ng.node;var Pu=R(Ng);var Fg={name:"users",size:24,node:[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",key:"1yyitq"}],["path",{d:"M16 3.128a4 4 0 0 1 0 7.744",key:"16gr8j"}],["path",{d:"M22 21v-2a4 4 0 0 0-3-3.87",key:"kshegd"}],["circle",{cx:"9",cy:"7",r:"4",key:"nufk8"}]]};Fg.node;var cf=R(Fg);var Gg={name:"x",size:24,node:[["path",{d:"M18 6 6 18",key:"1bl5f8"}],["path",{d:"m6 6 12 12",key:"d8bk6v"}]]};Gg.node;var zl=R(Gg);var Dt=typeof ALBUM_SAMPLES<"u";async function mf(e,a="GET",t){if(Dt)return fg(e,a,t);let l=await fetch("/api/"+e,{method:a,body:t,headers:{"X-Album":"local",...typeof t=="string"?{"Content-Type":"application/json"}:{}}});if(!l.ok)throw Error(l.status);return l.json()}var lr=(e,a=!1)=>Dt?dg(e,a):"/photos/"+(a?"thumb-"+e+".jpg":e),yi="image/jpeg,image/png",vi={q:"",people:"",year:"",place:""},Vg=["sample1","sample3","sample4","sample2","sample0"];function Xg(e){return e.sort((a,t)=>Vg.indexOf(a.id)-Vg.indexOf(t.id))}function GI(){let[e,a]=(0,C.useState)(localStorage.getItem(Dt?"inputdemo.lang":"lang")==="en"),t=(y,M)=>e?M:y,[l,u]=(0,C.useState)([]),[o,f]=(0,C.useState)(null),[d,r]=(0,C.useState)(vi),[s,L]=(0,C.useState)(!1),[x,c]=(0,C.useState)(!1),[h,A]=(0,C.useState)(""),[b,k]=(0,C.useState)(""),[p,i]=(0,C.useState)(!1),[g,I]=(0,C.useState)(""),T=(0,C.useRef)(),m=(0,C.useRef)(),n=(0,C.useRef)(),S=(0,C.useRef)(),D=(0,C.useRef)(),w=(0,C.useRef)(),[E,we]=(0,C.useState)(!1),[ve,sa]=(0,C.useState)(!1),[$,$e]=(0,C.useState)(window.innerWidth<=980);function O(){!$||ve||(history.pushState({albumEditor:!0},""),sa(!0))}function Ne(){sa(!1),history.state?.albumEditor&&history.back()}function H(){Re()&&(F(De),Ne())}(0,C.useEffect)(()=>{let y=()=>$e(window.innerWidth<=980);return window.addEventListener("resize",y),()=>window.removeEventListener("resize",y)},[]),(0,C.useEffect)(()=>{if(ve)return document.body.classList.add("editing"),D.current.scrollTop=0,D.current.focus({preventScroll:!0}),()=>document.body.classList.remove("editing")},[ve]),(0,C.useEffect)(()=>{if(!ve)return;let y=()=>{if(!history.state?.albumEditor){if(h||p||E||!Re()){history.pushState({albumEditor:!0},""),A("");return}F(De),sa(!1)}};return window.addEventListener("popstate",y),()=>window.removeEventListener("popstate",y)});let N=(0,C.useRef)();async function B(){if(Dt){let M=()=>ae(t("\u79BB\u7EBF\u8BED\u97F3\u4E0D\u53EF\u7528\uFF0C\u8BF7\u68C0\u67E5\u6D4F\u89C8\u5668\u3001\u8BED\u8A00\u5305\u548C\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u6216\u624B\u52A8\u8F93\u5165\u3002","Offline speech unavailable. Check language packs and microphone access, or type instead."));i(!0);try{await sg(e,N,we,se=>f(ne=>({...ne,story:[ql(ne,e).story,se].filter(Boolean).join(" ")})),M)}catch{M()}finally{i(!1)}return}let y;i(!0);try{y=await navigator.mediaDevices.getUserMedia({audio:!0});let M=new MediaRecorder(y),se=[];N.current=M,M.ondataavailable=ie=>se.push(ie.data);let ne=setTimeout(()=>{M.state==="recording"&&M.stop()},6e4);M.onstop=async()=>{clearTimeout(ne),y.getTracks().forEach(ie=>ie.stop()),we(!1),i(!0);try{let ie=new FormData;ie.append("file",new Blob(se,{type:M.mimeType}),"voice");let ea=await mf("voice/"+(e?"en":"zh"),"POST",ie);ea?_("story",[ql(o,e).story,ea].filter(Boolean).join(" ")):ae(t("\u6CA1\u6709\u542C\u6E05\uFF0C\u8BF7\u518D\u8BD5\u4E00\u6B21\u3002","No speech detected. Please try again."))}catch(ie){ae(ie.message==="503"?t("\u79BB\u7EBF\u8BED\u97F3\u672A\u5B89\u88C5\uFF0C\u8BF7\u6309 README \u914D\u7F6E Whisper\u3002","Set up offline Whisper following the README."):t("\u8BC6\u522B\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002","Transcription failed."))}finally{i(!1)}},M.start(),we(!0)}catch{y?.getTracks().forEach(M=>M.stop()),ae(t("\u8BF7\u5141\u8BB8\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u5E76\u4F7F\u7528\u652F\u6301\u5F55\u97F3\u7684\u6D4F\u89C8\u5668\u3002","Allow microphone access in a supported browser."))}finally{i(!1)}}let De=l.find(y=>y.id===o?.id),fe=g.trim()||JSON.stringify(De)!==JSON.stringify(o??void 0);function ae(y){clearTimeout(w.current),k(y),w.current=setTimeout(()=>k(""),4200)}function Re(){return!fe||confirm(t("\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF1F","Discard unsaved changes?"))}function F(y){f(y),I(""),c(!1)}async function G(y){let M=Xg(await mf("photos"));u(M),F(M.find(se=>se.id===y)||M[0])}async function de(y,M){i(!0);try{await y()}catch(se){ae(se.name==="QuotaExceededError"?t("\u6D4F\u89C8\u5668\u5B58\u50A8\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u8BF7\u5148\u5907\u4EFD\u3002","Browser storage full. Please back up."):M||(Dt?t("\u8BF7\u5141\u8BB8\u6B64\u7F51\u7AD9\u4F7F\u7528\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\u3002","Allow local storage for this site."):t("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u672C\u5730\u670D\u52A1\u3002","Check the local server.")))}finally{i(!1)}}(0,C.useEffect)(()=>{de(()=>G())},[]),(0,C.useEffect)(()=>{document.documentElement.lang=e?"en":"zh-CN",document.title=e?"Family Album":"\u5BB6\u5EAD\u76F8\u518C",localStorage.setItem(Dt?"inputdemo.lang":"lang",e?"en":"zh")},[e]),(0,C.useEffect)(()=>{let y=M=>{M.key==="Escape"&&!E&&!p&&(h?A(""):ve&&H())};return window.addEventListener("keydown",y),()=>window.removeEventListener("keydown",y)});function _(y,M){f(se=>({...se,[y]:M}))}let re=()=>[...new Set([...o.people,...g.split(/[,，、;\n；]/).map(y=>y.trim()).filter(Boolean)])];function Ue(){_("people",re()),I("")}function Se(){de(async()=>{await mf("photos/"+o.id,"PUT",JSON.stringify({...o,people:re()})),await G(o.id),ve&&Ne(),ae(t("\u6807\u6CE8\u5DF2\u4FDD\u5B58","Changes saved"))},t("\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u65E5\u671F\uFF0C\u5982 1986 \u6216 1986-04-12\u3002","Check the date, e.g. 1986 or 1986-04-12."))}function V(y,M){let se=[...y.target.files];if(y.target.value="",!se.length)return;let ne=M==="photos",ie=M==="restore";if(ie&&!confirm(t("\u5907\u4EFD\u5C06\u8986\u76D6\u76F8\u540C ID \u7684\u8BB0\u5F55\uFF0C\u5176\u4ED6\u8BB0\u5F55\u4FDD\u7559\u3002\u7EE7\u7EED\uFF1F","Replace matching IDs and keep other records?")))return;let ea=new FormData;se.forEach(Na=>ea.append(ne?"files":"file",Na)),A(""),de(async()=>{let Na=await mf(M,"POST",ea);if((ne||ie)&&r(vi),ne||ie)await G(ne?Na[0]:null);else{let Hl=await mf("photos"),Qg=Hl.find(Zg=>Zg.id===o.id);u(Xg(Hl)),f({...o,back:Qg.back})}ne&&O(),c(!ne&&!ie),ae(ie?t("\u5DF2\u6062\u590D "+Na+" \u6761\u8BB0\u5F55",Na+" records restored"):t("\u5BFC\u5165\u6210\u529F","Imported"))},ie?t("\u6062\u590D\u5931\u8D25\uFF0C\u8BF7\u9009\u62E9\u672C\u76F8\u518C\u5BFC\u51FA\u7684\u539F\u59CB\u6587\u4EF6\u3002","Choose an unmodified backup."):t("\u8BF7\u4F7F\u7528\u6709\u6548\u7684 JPG/PNG\uFF0C\u6BCF\u5F20\u6700\u591A 25 MB\u30015000 \u4E07\u50CF\u7D20\u3002","Use valid JPG/PNG files up to 25 MB and 50 MP each."))}let z=ql(o,e),be=o&&ng(o.id,e),j=l.map(y=>ql(y,e));function pe(){let y={...d};for(let[M,se]of j.entries()){let ne=ql(l[M],!e);d.place&&d.place===se.place&&(y.place=ne.place);let ie=se.people.indexOf(d.people);ie>=0&&(y.people=ne.people[ie])}r(y),k(""),a(!e)}function Me(y){return[y.title,y.taken,y.place,...y.people,y.story,y.memo].join(" ").toLowerCase().includes(d.q.trim().toLowerCase())}let Za=j.filter((y,M)=>(!d.people||y.people.includes(d.people))&&(!d.year||y.taken.startsWith(d.year))&&(!d.place||y.place===d.place)&&(Me(y)||Me(ql(l[M],!e)))),ga=()=>{Re()&&T.current.click()},Pa=(y,M,se,ne=!1)=>C.default.createElement("label",null,M,C.default.createElement(ne?"textarea":"input",{value:z[y],placeholder:se,onChange:ie=>_(y,ie.target.value)})),ze=t("\u6B63\u9762","Front"),Ma=t("\u80CC\u9762","Back"),Be=o&&C.default.createElement("div",{className:"sides"},[!1,!0].map(y=>C.default.createElement("button",{key:String(y),className:x===y?"active":"",onClick:()=>{y&&!o.back?n.current.click():c(y)}},y?o.back?Ma:t("\uFF0B \u6DFB\u52A0\u80CC\u9762","+ Add back"):ze)));return C.default.createElement(C.default.Fragment,null,C.default.createElement("input",{hidden:!0,type:"file",accept:yi,multiple:!0,ref:T,onChange:y=>V(y,"photos")}),C.default.createElement("input",{hidden:!0,type:"file",accept:yi,capture:"environment",ref:m,onChange:y=>V(y,"photos")}),C.default.createElement("input",{hidden:!0,type:"file",accept:yi,ref:n,onChange:y=>V(y,"photos/"+o.id+"/back")}),C.default.createElement("input",{hidden:!0,type:"file",accept:".json,.csv",ref:S,onChange:y=>V(y,"restore")}),C.default.createElement("header",{inert:!!(ve||E||p||h)},C.default.createElement("div",{className:"bar"},C.default.createElement("h1",null,C.default.createElement("span",{className:"logo"},C.default.createElement(tf,{size:29})),t("\u5BB6\u5EAD\u76F8\u518C","Family Album")),C.default.createElement("button",{className:"plain",onClick:pe},C.default.createElement(lf,null),t("English","\u4E2D\u6587")),C.default.createElement("button",{onClick:()=>Re()&&A("backup")},C.default.createElement($o,null),$?t("\u5907\u4EFD\u6062\u590D","Backup"):t("\u5907\u4EFD\u4E0E\u6062\u590D","Backup & restore")),$&&C.default.createElement("button",{onClick:()=>Re()&&m.current.click()},C.default.createElement(jo,null),t("\u62CD\u7167","Camera")),C.default.createElement("button",{className:"primary",onClick:ga},C.default.createElement(Pu,null),$?t("\u5BFC\u5165\u7167\u7247","Import"):t("\u5BFC\u5165\u7167\u7247","Import photos")))),C.default.createElement("main",{inert:!!(E||p||h)},C.default.createElement("section",{inert:ve},C.default.createElement("div",{className:"row heading"},C.default.createElement("h2",null,t("\u5168\u90E8\u7167\u7247","All photos")),C.default.createElement("span",{className:"count"},Za.length),C.default.createElement("div",{className:"switch"},[!1,!0].map(y=>C.default.createElement("button",{key:String(y),"aria-label":y?t("\u5217\u8868","List"):t("\u7F51\u683C","Grid"),className:s===y?"active":"",onClick:()=>L(y)},y?C.default.createElement(of,null):C.default.createElement(uf,null))))),C.default.createElement("div",{className:"filters"},C.default.createElement("div",{className:"search"},C.default.createElement(sf,null),C.default.createElement("input",{type:"search",placeholder:t("\u641C\u7D22\u7167\u7247\u3001\u4EBA\u7269\u6216\u6545\u4E8B","Search photos, people or stories"),value:d.q,onChange:y=>r({...d,q:y.target.value})})),[[cf,"people",t("\u4EBA\u7269","People")],[Zo,"year",t("\u5E74\u4EFD","Year")],[ff,"place",t("\u5730\u70B9","Place")]].map(([y,M,se])=>C.default.createElement("div",{key:M,className:"select"},C.default.createElement(y,null),C.default.createElement("select",{"aria-label":se,value:d[M],onChange:ne=>r({...d,[M]:ne.target.value})},C.default.createElement("option",{value:""},se),[...new Set(j.flatMap(ne=>M==="year"?ne.taken.slice(0,4):ne[M]).filter(Boolean).concat(d[M]||[]))].sort().map(ne=>C.default.createElement("option",{key:ne},ne))),C.default.createElement(Jo,{size:16})))),Object.values(d).some(Boolean)&&C.default.createElement("button",{className:"link",onClick:()=>r(vi)},C.default.createElement(zl,null),t("\u6E05\u9664\u7B5B\u9009","Clear filters")),!Za.length&&C.default.createElement("p",null,t("\u6CA1\u6709\u627E\u5230\u5339\u914D\u7684\u7167\u7247","No matching photos")),C.default.createElement("div",{className:s?"grid list":"grid"},Za.map(y=>C.default.createElement("article",{key:y.id,className:o?.id===y.id?"selected":""},C.default.createElement("button",{className:"card",onClick:()=>{(y.id===o?.id||Re())&&(y.id!==o?.id&&F(l.find(M=>M.id===y.id)),O())}},C.default.createElement("span",{className:y.id==="sample1"?"pic portrait":"pic"},C.default.createElement("img",{src:lr(y.front,!0),alt:"",loading:"lazy"}),y.back&&C.default.createElement("span",{className:"badge"},C.default.createElement(Wo,{size:15}),t("\u6B63\u53CD\u9762","2 sides")),y.id===o?.id&&C.default.createElement("span",{className:"tick"},C.default.createElement(Ko,{size:18}))),C.default.createElement("span",{className:"caption"},C.default.createElement("strong",null,y.title||t("\u672A\u547D\u540D","Untitled")),C.default.createElement("small",null,[y.taken.slice(0,4),y.place].filter(Boolean).join("  \xB7  ")||t("\u5F85\u6807\u6CE8","No details")),s&&C.default.createElement("small",null,y.people.join(" \xB7 ")))),C.default.createElement("button",{className:"zoom","aria-label":t("\u67E5\u770B\u539F\u56FE","Original"),onClick:()=>{(y.id===o?.id||Re())&&(y.id!==o?.id&&F(l.find(M=>M.id===y.id)),A("zoom"))}},C.default.createElement(Ul,{size:18})))),C.default.createElement("button",{className:"empty",onClick:ga},C.default.createElement(af,{size:34}),t("\u6DFB\u52A0\u7167\u7247","Add photos"))),C.default.createElement("footer",null,C.default.createElement(nf,null),Dt?t("\u4EC5\u5B58\u4E8E\u6B64\u6D4F\u89C8\u5668\uFF0C\u6E05\u9664\u7F51\u7AD9\u6570\u636E\u524D\u8BF7\u5BFC\u51FA\u5907\u4EFD\u3002","Only in this browser. Back up before clearing site data."):t("\u4EC5\u4FDD\u5B58\u5728\u672C\u673A","Stored on this device only"))),o&&C.default.createElement("aside",{ref:D,tabIndex:-1,className:ve?"editor":"",hidden:$&&!ve,"aria-label":t("\u7167\u7247\u6807\u6CE8","Photo details")},C.default.createElement("div",{className:"row editor-head"},ve?C.default.createElement("button",{className:"link",onClick:H},C.default.createElement(Qo,null),t("\u76F8\u518C","Album")):C.default.createElement(fl,null),C.default.createElement("h2",null,t("\u7167\u7247\u6807\u6CE8","Photo details")),fe&&C.default.createElement("small",null,t("\u672A\u4FDD\u5B58","Unsaved"))),C.default.createElement("div",{className:"pair"},C.default.createElement("button",{className:"preview",onClick:()=>A("zoom")},C.default.createElement("img",{alt:z.title||t("\u67E5\u770B\u539F\u56FE","View original"),src:lr(x?o.back:o.front,!0)}),C.default.createElement(Ul,{size:17})),C.default.createElement("div",null,Be,C.default.createElement("button",{className:"link",onClick:()=>A("zoom")},C.default.createElement(Ul,{size:17}),t("\u67E5\u770B\u539F\u56FE","View original")),x&&C.default.createElement("button",{className:"link",onClick:()=>n.current.click()},t("\u66FF\u6362\u80CC\u9762","Replace")))),Pa("title",t("\u6807\u9898","Title"),t("\u4E3A\u7167\u7247\u53D6\u540D","Photo title")),C.default.createElement("div",{className:"two"},Pa("taken",t("\u62CD\u6444\u65E5\u671F","Date taken"),t("\u5E74\u4EFD\u6216\u5E74-\u6708-\u65E5","YYYY or YYYY-MM-DD")),Pa("place",t("\u5730\u70B9","Place"),t("\u62CD\u6444\u5730\u70B9","Location"))),C.default.createElement("label",{htmlFor:"people"},t("\u4EBA\u7269","People")),C.default.createElement("div",{className:"tags"},o.people.map((y,M)=>C.default.createElement("button",{key:y,onClick:()=>_("people",o.people.filter(se=>se!==y))},z.people[M],C.default.createElement(zl,{size:15}))),C.default.createElement("input",{id:"people",value:g,placeholder:t("\u8F93\u5165\u59D3\u540D\uFF0C\u56DE\u8F66\u6DFB\u52A0","Name + Enter"),onChange:y=>I(y.target.value),onKeyDown:y=>{!y.nativeEvent.isComposing&&y.key==="Enter"&&Ue()}}),C.default.createElement("button",{"aria-label":t("\u6DFB\u52A0\u4EBA\u7269","Add person"),onClick:Ue},C.default.createElement(df,{size:18}))),C.default.createElement("div",{className:"story"},Pa("story",t("\u4E8B\u4EF6\u63CF\u8FF0","Story"),t("\u8BB0\u5F55\u7167\u7247\u80CC\u540E\u7684\u6545\u4E8B\u2026","Tell the story\u2026"),!0),C.default.createElement("button",{className:"link voice",onClick:B},C.default.createElement(_u,{size:18}),t("\u8BED\u97F3\u8F93\u5165","Dictate"))),Pa("memo",t("\u5907\u6CE8","Notes"),t("\u8865\u5145\u4FE1\u606F","Additional information"),!0),be&&C.default.createElement("details",{className:"credit",key:o.id},C.default.createElement("summary",null,t("\u7167\u7247\u6765\u6E90\u4E0E\u8BB8\u53EF","Photo credit and licence")),C.default.createElement("span",null,be.author," \xB7 "),C.default.createElement("a",{href:be.url,target:"_blank",rel:"noreferrer"},t("\u7EF4\u57FA\u5171\u4EAB\u8D44\u6E90","Wikimedia Commons"))," \xB7 ",be.licensed?C.default.createElement("a",{href:"https://creativecommons.org/licenses/by-sa/4.0/",target:"_blank",rel:"noreferrer"},t("\u7F72\u540D\uFF0D\u76F8\u540C\u65B9\u5F0F\u5171\u4EAB 4.0","CC BY-SA 4.0")):t("\u516C\u6709\u9886\u57DF","Public domain")),C.default.createElement("div",{className:"save-bar"},C.default.createElement("button",{className:"primary save",onClick:Se},C.default.createElement(rf,null),t("\u4FDD\u5B58\u6807\u6CE8","Save changes"))))),h&&C.default.createElement("div",{className:"veil",onClick:()=>A("")},C.default.createElement("div",{className:h,role:"dialog",onClick:y=>y.stopPropagation()},C.default.createElement("button",{className:"close","aria-label":t("\u5173\u95ED","Close"),onClick:()=>A("")},C.default.createElement(zl,null)),h==="backup"?C.default.createElement(C.default.Fragment,null,C.default.createElement("h2",null,t("\u5907\u4EFD\u4E0E\u6062\u590D","Backup & restore")),C.default.createElement("p",null,t("\u5305\u542B\u6240\u6709\u6B63\u53CD\u9762\u539F\u56FE\u548C\u5DF2\u4FDD\u5B58\u7684\u6807\u6CE8\u3002\u8BF7\u59A5\u5584\u4FDD\u7BA1\u5907\u4EFD\u3002","Includes all originals and saved notes. Keep the file private.")),["json","csv"].map(y=>C.default.createElement("a",{key:y,href:Dt?"#":"/api/export/"+y,onClick:Dt?M=>{M.preventDefault(),de(()=>rg(y),t("\u5BFC\u51FA\u5931\u8D25","Export failed"))}:void 0,download:!0},C.default.createElement(ef,null),t("\u5BFC\u51FA ","Export ")+y.toUpperCase())),C.default.createElement("button",{onClick:()=>S.current.click()},C.default.createElement(Pu,null),t("\u4ECE\u5907\u4EFD\u6062\u590D","Restore backup"))):C.default.createElement(C.default.Fragment,null,C.default.createElement("a",{href:lr(x?o.back:o.front),target:"_blank",rel:"noreferrer"},C.default.createElement("img",{alt:z.title,src:lr(x?o.back:o.front)})),Be))),E&&C.default.createElement("div",{className:"veil"},C.default.createElement("div",{className:"backup",role:"dialog"},C.default.createElement("h2",null,t("\u6B63\u5728\u5F55\u97F3\u2026","Listening\u2026")),C.default.createElement("p",null,t("\u8BF7\u8BF4\u666E\u901A\u8BDD\uFF0C\u6700\u591A 60 \u79D2\u3002","Speak English for up to 60 seconds.")),C.default.createElement("button",{autoFocus:!0,onClick:()=>N.current.stop()},C.default.createElement(_u,null),t("\u505C\u6B62\u5E76\u8F6C\u6587\u5B57","Stop and transcribe")))),b&&C.default.createElement("div",{role:"status"},b),p&&C.default.createElement("div",{className:"veil"},t("\u5904\u7406\u4E2D\u2026","Working\u2026")))}(0,Yg.createRoot)(document.getElementById("root")).render(C.default.createElement(GI,null));})();
+`,'"',f.BYTE_ORDER_MARK],f.WORKERS_SUPPORTED=!t&&!!a.Worker,f.NODE_STREAM_INPUT=1,f.LocalChunkSize=10485760,f.RemoteChunkSize=5242880,f.DefaultDelimiter=",",f.Parser=b,f.ParserHandle=h,f.NetworkStreamer=s,f.FileStreamer=L,f.StringStreamer=x,f.ReadableStreamStreamer=c,l&&(a.onmessage=function(m){m=m.data,f.WORKER_ID===void 0&&m&&(f.WORKER_ID=m.workerId),typeof m.input=="string"?a.postMessage({workerId:f.WORKER_ID,results:f.parse(m.input,m.config),finished:!0}):(a.File&&m.input instanceof File||m.input instanceof Object)&&(m=f.parse(m.input,m.config))&&a.postMessage({workerId:f.WORKER_ID,results:m,finished:!0})}),(s.prototype=Object.create(r.prototype)).constructor=s,(L.prototype=Object.create(r.prototype)).constructor=L,(x.prototype=Object.create(x.prototype)).constructor=x,(c.prototype=Object.create(r.prototype)).constructor=c,f})});var C=_l(dl()),Yg=_l(Xh());var ni=(e,a)=>a.some(t=>e instanceof t),Yh,Qh;function TI(){return Yh||(Yh=[IDBIndex,IDBObjectStore,IDBCursor,IDBDatabase,IDBTransaction])}function wI(){return Qh||(Qh=["advance","continue","continuePrimaryKey"].map(e=>IDBCursor.prototype[e]))}var ii=new WeakMap,ri=new WeakMap,er=new WeakMap;function DI(e){let a=new Promise((t,l)=>{let u=()=>{e.removeEventListener("success",o),e.removeEventListener("error",f)},o=()=>{t(Ol(e.result)),u()},f=()=>{l(e.error),u()};e.addEventListener("success",o),e.addEventListener("error",f)});return er.set(a,e),a}function bI(e){if(ii.has(e))return;let a=new Promise((t,l)=>{let u=()=>{e.removeEventListener("complete",o),e.removeEventListener("error",f),e.removeEventListener("abort",f)},o=()=>{t(),u()},f=()=>{l(e.error||new DOMException("AbortError","AbortError")),u()};e.addEventListener("complete",o),e.addEventListener("error",f),e.addEventListener("abort",f)});ii.set(e,a)}var ci={get(e,a,t){if(e instanceof IDBTransaction){if(a==="done")return ii.get(e);if(a==="store")return t.objectStoreNames[1]?void 0:t.objectStore(t.objectStoreNames[0])}return Ol(e[a])},set(e,a,t){return e[a]=t,!0},has(e,a){return e instanceof IDBTransaction&&(a==="done"||a==="store")?!0:a in e}};function Jh(e){ci=e(ci)}function MI(e){return wI().includes(e)?function(...a){return e.apply(mi(this),a),Ol(this.request)}:function(...a){return Ol(e.apply(mi(this),a))}}function BI(e){return typeof e=="function"?MI(e):(e instanceof IDBTransaction&&bI(e),ni(e,TI())?new Proxy(e,ci):e)}function Ol(e){if(e instanceof IDBRequest)return DI(e);if(ri.has(e))return ri.get(e);let a=BI(e);return Object.is(a,e)||(ri.set(e,a),er.set(a,e)),a}var mi=e=>er.get(e);function Wh(e,a,{blocked:t,upgrade:l,blocking:u,terminated:o}={}){let f=indexedDB.open(e,a),d=Ol(f);return l&&f.addEventListener("upgradeneeded",r=>{l(Ol(f.result),r.oldVersion,r.newVersion,Ol(f.transaction),r)}),t&&f.addEventListener("blocked",r=>t(r.oldVersion,r.newVersion,r)),d.then(r=>{o&&r.addEventListener("close",()=>o()),u&&r.addEventListener("versionchange",s=>u(s.oldVersion,s.newVersion,s))}).catch(()=>{}),d}var kI=["get","getKey","getAll","getAllKeys","count"],EI=["put","add","delete","clear"],si={};function Zh(e,a){if(!(e instanceof IDBDatabase&&!(a in e)&&typeof a=="string"))return;if(si[a])return si[a];let t=a.replace(/FromIndex$/,""),l=a!==t,u=EI.includes(t);if(!(t in(l?IDBIndex:IDBObjectStore).prototype)||!(u||kI.includes(t)))return;let o=async function(f,...d){let r=this.transaction(f,u?"readwrite":"readonly"),s=r.store;return l&&(s=s.index(d.shift())),(await Promise.all([s[t](...d),u&&r.done]))[0]};return si[a]=o}Jh(e=>({...e,get:(a,t,l)=>Zh(a,t)||e.get(a,t,l),has:(a,t)=>!!Zh(a,t)||e.has(a,t)}));var OI=["advance","continue","continuePrimaryKey"],jh={},pi=new WeakMap,$h=new WeakMap,qI={get(e,a){if(!OI.includes(a))return e[a];let t=jh[a];return t||(t=jh[a]=function(...l){pi.set(this,$h.get(this)[a](...l))}),t}};async function*RI(...e){let a=this;if(a instanceof IDBCursor||(a=await a.openCursor(...e)),!a)return;a=a;let t=new Proxy(a,qI);for($h.set(t,a),er.set(t,mi(a));a;)yield t,a=await(pi.get(t)||a.continue()),pi.delete(t)}function Kh(e,a){return a===Symbol.asyncIterator&&ni(e,[IDBIndex,IDBObjectStore,IDBCursor])||a==="iterate"&&ni(e,[IDBIndex,IDBObjectStore])}Jh(e=>({...e,get(a,t,l){return Kh(a,t)?RI:e.get(a,t,l)},has(a,t){return Kh(a,t)||e.has(a,t)}}));var xi=_l(eg()),tg,Vo=new Map,ol=["id","title","taken","place","people","story","memo","front","back"];function lg(e) {
+    let { id: a, people: t, taken: l } = e;
+    if (
+      !/^[a-zA-Z0-9_-]{1,64}$/.test(a) ||
+      !Array.isArray(t) ||
+      t.some((u) => typeof u != "string") ||
+      ol.slice(0, 7).some((u) => u !== "people" && typeof e[u] != "string")
+    )
+      throw Error("invalid metadata");
+    if (l) {
+      if (/^(约|~)\s?[1-9]\d{3}$|^[1-9]\d{3}年代$/.test(l)) return;
+      if (/^[1-9]\d{3}[-–][1-9]\d{3}$/.test(l) && +l.slice(0,4)<=+l.slice(-4)) return;
+      if (/^[1-9]\d{3}-(0[1-9]|1[012])$/.test(l)) return;
+      let u = l.length === 4 ? l + "-01-01" : l;
+      if (
+        !/^\d{4}-\d\d-\d\d$/.test(u) ||
+        u.startsWith("0000") ||
+        new Date(u).toISOString().slice(0, 10) !== u
+      )
+        throw Error("invalid date");
+    }
+  }
+  function UI(e){if(typeof e!="string"||e.length>35e6)throw Error("size");return Uint8Array.from(atob(e),a=>a.charCodeAt(0))}async function gi(e){if(!e||e.size>25*1024**2)throw Error("size");let a=new Uint8Array(await e.arrayBuffer()),t=a[0]===255&&a[1]===216?"image/jpeg":a[0]===137&&a[1]===80?"image/png":null;if(!t)throw Error("format");let l=new Blob([a],{type:t}),u=await createImageBitmap(l);try{let{width:o,height:f}=u;if(o*f>5e7)throw Error("dimensions");let d=Math.min(1,640/Math.max(o,f)),r=document.createElement("canvas");r.width=Math.max(1,Math.round(o*d)),r.height=Math.max(1,Math.round(f*d)),r.getContext("2d").drawImage(u,0,0,r.width,r.height);let s=await new Promise(L=>r.toBlob(L,"image/jpeg",.87));if(!s)throw Error("thumbnail");return{original:l,thumb:s}}finally{u.close()}}async function ag(e){let a=await crypto.subtle.digest("SHA-256",e);return Array.from(new Uint8Array(a),t=>t.toString(16).padStart(2,"0")).join("")}function ug(e){return JSON.stringify([...ol.slice(0,7).map(a=>e[a]),e.front.original.size,e.back?.original.size,e.order])}async function zI(e){let a=new Map;for(let l of ALBUM_SAMPLES){let u=await e.get("album",l.id);if(!u||u.title===l.title)continue;let o=async d=>d?await ag(await d.original.arrayBuffer())+".jpg":null,f=[u.id,await o(u.front),await o(u.back),...ol.slice(1,7).map(d=>u[d])];LEGACY[l.id].includes(await ag(new TextEncoder().encode(JSON.stringify(f))))&&a.set(u.id,ug(u))}let t=ALBUM_SAMPLES.filter(l=>a.has(l.id));t.length&&await Si(e,t,!1,a)}async function Si(e,a,t=!1,l=null){if(!Array.isArray(a)||!a.length||new Set(a.map(d=>d.id)).size!==a.length)throw Error("invalid records");let u=[];for(let d of a){lg(d);let r=Object.fromEntries(ol.slice(0,7).map(s=>[s,d[s]]));for(let s of["front","back"])r[s]=s==="back"&&!d.back?null:await gi(new Blob([UI(d[s])]));u.push(r)}let o=e.transaction("album","readwrite");if(t&&await o.store.count())return;let f=Date.now();for(let[d,r]of u.entries()){let s=await o.store.get(r.id);l&&(!s||l.get(r.id)!==ug(s))||await o.store.put({...r,order:s?.order??f+d/u.length})}return await o.done,u.length}async function HI(){let e=await Wh("inputdemo-family-album",1,{upgrade(a){a.createObjectStore("album",{keyPath:"id"})}});return await e.count("album")?globalThis.crypto?.subtle&&await zI(e).catch(()=>console.warn("Sample update skipped.")):await Si(e,ALBUM_SAMPLES,!0),e}function _I(e){let a=xi.default.parse(e,{header:!0,skipEmptyLines:!0});if(a.errors.length)throw Error("csv");return a.data.map(t=>{for(let l of ol)t[l]=t[l].replace(/^'/,"");return t.people=JSON.parse(t.people),t})}async function og(e){return(await e.getAll("album")).sort((a,t)=>a.order-t.order)}async function fg(e,a,t){let l=await(tg??=HI());if(e==="restore"){let r=t.get("file"),s=await r.text();return Si(l,/\.csv$/i.test(r.name)?_I(s):JSON.parse(s))}if(a==="GET"){let r=await og(l);for(let s of Vo.values())URL.revokeObjectURL(s);return Vo.clear(),r.reverse().map(({order:s,...L})=>{for(let x of["front","back"])if(L[x]){let c=L.id+":"+x;Vo.set(c,URL.createObjectURL(L[x].original)),Vo.set(c+"-thumb",URL.createObjectURL(L[x].thumb)),L[x]=c}return L})}if(e==="photos"){let r=[];for(let x of t.getAll("files"))r.push({id:crypto.randomUUID(),title:x.name.replace(/\.[^.]+$/,""),taken:"",place:"",people:[],story:"",memo:"",front:await gi(x),back:null});let s=l.transaction("album","readwrite"),L=Date.now();return r.forEach((x,c)=>s.store.add({...x,order:L-c/r.length})),await s.done,r.map(x=>x.id)}let u=e.split("/")[1],o=a==="POST"?await gi(t.get("file")):null,f=l.transaction("album","readwrite"),d=await f.store.get(u);if(o)d.back=o;else{let r=JSON.parse(t);lg(r);for(let s of ol.slice(1,7))d[s]=r[s]}await f.store.put(d),await f.done}var dg=(e,a)=>Vo.get(e+(a?"-thumb":""));async function PI(e){let a=new Uint8Array(await e.arrayBuffer()),t="";for(let l=0;l<a.length;l+=24576)t+=btoa(String.fromCharCode(...a.subarray(l,l+24576)));return t}async function rg(e){let a=await og(await tg);for(let u of a){delete u.order;for(let o of["front","back"])u[o]&&(u[o]=await PI(u[o].original));if(e==="csv"){u.people=JSON.stringify(u.people);for(let o of ol)/^[=+\-@'\t\r\n]/.test(u[o])&&(u[o]="'"+u[o])}}let t=e==="csv"?"\uFEFF"+xi.default.unparse(a,{columns:ol,quotes:!0}):JSON.stringify(a),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([t],{type:"application/octet-stream"})),l.download="album-"+new Date().toISOString().slice(0,10)+"."+e,l.click(),setTimeout(()=>URL.revokeObjectURL(l.href),6e4)}async function sg(e,a,t,l,u){let o=window.SpeechRecognition||window.webkitSpeechRecognition;if(!o||!("processLocally"in o.prototype)||!o.available)throw Error("unsupported");let f={langs:[e?"en-US":"zh-CN"],processLocally:!0},d=await o.available(f);if(d!=="available"&&(d!=="downloadable"||!o.install||!confirm(e?"Download the browser offline English language pack?":"\u4E0B\u8F7D\u6D4F\u89C8\u5668\u7684\u79BB\u7EBF\u4E2D\u6587\u8BED\u97F3\u5305\uFF1F")||!await o.install(f)))throw Error("no language pack");let r=new o;if(r.lang=f.langs[0],r.processLocally=!0,r.processLocally!==!0)throw Error("offline only");r.continuous=!0,r.onresult=L=>{for(let x=L.resultIndex;x<L.results.length;x++)L.results[x].isFinal&&l(L.results[x][0].transcript)},r.onerror=u,r.onend=()=>{clearTimeout(s),t(!1)},a.current=r,r.start();let s=setTimeout(()=>r.stop(),6e4);t(!0)}var ar={sample0:{title:"\u65B0\u52A0\u5761\u6CB3\u7684\u65E7\u65F6\u5149",place:"\u514B\u62C9\u7801\u5934",people:[],story:"\u7EA6 1900 \u5E74\u7684\u660E\u4FE1\u7247\u3002\u6CB3\u9762\u4E0A\u505C\u6EE1\u4E86\u9A73\u8239\uFF0C\u8FDC\u5904\u53EF\u89C1\u798F\u5EB7\u5B81\u5C71\u548C\u65E7\u91CC\u5FB7\u6865\u3002",memo:"North Boat Quay \xB7 Singapore River, c. 1900. Wikimedia Commons \xB7 Singapore Boat Quay ca. 1900.jpg\u3002\u80CC\u9762\u9898\u8BB0\u4E3A AI \u793A\u610F\u3002"},sample1:{title:"\u4E00\u5BB6\u4E09\u53E3\u7684\u5408\u5F71",place:"\u65B0\u52A0\u5761",people:["\u5BB6\u4EBA","\u5B69\u5B50"],story:"\u7EA6 1900 \u5E74\uFF0C\u4E00\u5BB6\u4E09\u53E3\u5728\u65B0\u52A0\u5761\u5408\u5F71\u3002\u5B69\u5B50\u5750\u5728\u4E2D\u95F4\uFF0C\u4E24\u4F4D\u5927\u4EBA\u4ECE\u4E24\u4FA7\u671B\u5411\u5B69\u5B50\u3002",memo:"Family portrait, Singapore, c. 1900 \xB7 G. R. Lambert & Co. \xB7 Leiden University Libraries, KITLV 50187."},sample2:{title:"\u8001\u8857\u4E0A\u7684\u884C\u4EBA",place:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3",people:["\u884C\u4EBA"],story:"1967 \u5E74 8 \u6708 26 \u65E5\uFF0C\u884C\u4EBA\u4ECE\u5E97\u5C4B\u524D\u8D70\u8FC7\u3002\u8857\u8FB9\u6302\u7740\u4E2D\u6587\u62DB\u724C\uFF0C\u6C7D\u8F66\u9A76\u8FC7\u8DEF\u53E3\u3002",memo:"Downtown Singapore \xB7 AaronPogs \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"\u6C99\u7239\u644A\u524D\u7684\u70DF\u706B",place:"\u65B0\u52A0\u5761",people:["\u644A\u4E3B","\u98DF\u5BA2"],story:"\u644A\u4E3B\u7528\u6247\u5B50\u6247\u7740\u70AD\u706B\uFF0C\u70E4\u67B6\u4E0A\u6392\u6EE1\u6C99\u7239\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\uFF0C\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\u3002",memo:"Satay, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"\u719F\u98DF\u4E2D\u5FC3\u7684\u5348\u540E",place:"\u65B0\u52A0\u5761",people:["\u98DF\u5BA2"],story:"\u51E0\u4F4D\u98DF\u5BA2\u5750\u5728\u719F\u98DF\u4E2D\u5FC3\u7684\u5706\u684C\u65C1\uFF0C\u8EAB\u540E\u662F\u996E\u6599\u644A\u548C\u624B\u5199\u83DC\u5355\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\u3002",memo:"Hawker Centre, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};var Ci={sample0:{title:"The Singapore River",place:"Clarke Quay",people:[],story:"This postcard from around 1900 shows boats moored along the Singapore River, with Fort Canning Hill and the old Read Bridge in the distance.",memo:"The inscription on the back is an AI-generated illustration.",zhMemo:"\u80CC\u9762\u9898\u8BB0\u7531\u4EBA\u5DE5\u667A\u80FD\u751F\u6210\uFF0C\u4EC5\u4F5C\u793A\u610F\u3002",credit:["\u4F5C\u8005\u4E0D\u8BE6","Unknown photographer"],file:"Singapore_Boat_Quay_ca._1900.jpg"},sample1:{title:"A Family of Three",place:"Singapore",people:["Family","Child"],story:"In this Singapore portrait from around 1900, a child sits between two adults who turn to look at the child.",memo:"From the Leiden University Libraries collection, KITLV 50187.",zhMemo:"\u83B1\u987F\u5927\u5B66\u56FE\u4E66\u9986\u9986\u85CF\uFF0C\u7F16\u53F7 50187\u3002",credit:["\u5170\u4F2F\u7279\u6444\u5F71\u516C\u53F8","G. R. Lambert & Co."],file:"KITLV_-_50187_-_Lambert_%26_Co.,_G.R._-_Singapore_-_Klingalese_family_at_Singapore_-_circa_1900.tif"},sample2:{title:"Downtown on Foot",place:"Downtown Singapore",people:["Pedestrians"],story:"On 26 August 1967, people walk past shophouses with Chinese signs as cars pass through the junction.",memo:"A street scene in downtown Singapore.",zhMemo:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3\u8857\u666F\u3002",credit:["AaronPogs","AaronPogs"],file:"Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"At the Satay Stall",place:"Singapore",people:["Hawker","Diners"],story:"A hawker fans the charcoal beneath rows of satay skewers. The photograph was taken in 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"At the Hawker Centre",place:"Singapore",people:["Diners"],story:"Diners sit around a table at a hawker centre, with a drinks stall and a handwritten menu behind them. The photograph dates from 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};function ql(e,a){if(!e||!Object.hasOwn(ar,e.id))return e;let t=ar[e.id],l=Ci[e.id],u={...e};for(let o of["title","place","story","memo"])e[o]===t[o]&&(u[o]=a?l[o]:o==="memo"?l.zhMemo:t[o]);return a&&(u.people=e.people.map(o=>l.people[t.people.indexOf(o)]??o)),u}function ng(e,a){if(!Object.hasOwn(Ci,e))return null;let t=Ci[e];return{author:t.credit[Number(a)],url:"https://commons.wikimedia.org/wiki/File:"+t.file,licensed:ar[e].memo.includes("CC BY-SA")}}var tr=_l(dl(),1);var ig=e=>(e.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g)??[]).join("-").toLowerCase();function cg(e,a,t=[]){if(a==null)throw new Error("[lucide]: iconNode is required when icon name is used");return{name:ig(e),size:24,node:a,...t.length>0?{aliases:t}:{}}}var mg=e=>{let a="",t=!1;for(let l of e){if(l==="-"||l==="_"||l<=" "){t=a.length>0;continue}a.length===0?a+=l.toLowerCase():a+=t?l.toUpperCase():l,t=!1}return a};var pg=e=>{let a=mg(e);return a.charAt(0).toUpperCase()+a.slice(1)};var Yo=_l(dl(),1);var Xo=(...e)=>{let a=new Set;for(let t of e)if(typeof t=="string")for(let l of t.split(/\s+/))l&&a.add(l);return[...a].join(" ")};var Rl={xmlns:"http://www.w3.org/2000/svg",width:24,height:24,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"};function Ii(e){return e!=null}function Lg(e,a={}){let t=a.attributeNames??{},l=c=>t[c]??c,u=e.size??e.width??Rl.width,o=e.size??e.height??Rl.height,f=e.aliases?.filter(c=>typeof c=="string"&&c.trim()!=="").map(c=>`lucide-${c}`)??[],d=[...e.name?[`lucide-${e.name}`]:[],...f],r=a.className?.split(" ").filter(Boolean)??[],s=a.includeDefaultClasses===!1?Xo(...r):Xo("lucide",...d,...r),L=a.strokeWidth??Rl["stroke-width"];if(a.absoluteStrokeWidth){let c=Number(L)*Number(e.size??e.width??Rl.width)/Number(a.size??a.width??Rl.width);Number.isFinite(c)&&(L=c)}return["svg",{...Object.entries(Rl).reduce((c,[h,A])=>(c[l(h)]=A,c),{}),..."color"in a&&a.color&&{[l("stroke")]:a.color},..."size"in a&&Ii(a.size)&&{[l("width")]:a.size,[l("height")]:a.size},..."width"in a&&Ii(a.width)&&{[l("width")]:a.width},..."height"in a&&Ii(a.height)&&{[l("height")]:a.height},[l("stroke-width")]:L,...s&&{[l("class")]:s},[l("viewBox")]:`0 0 ${u} ${o}`,...a.hasA11yProp===!1?{[l("aria-hidden")]:"true"}:{},..."attributes"in a&&a.attributes},e.node.map(c=>{let[h,A,b]=c,k=a.nonScalingStroke?{[l("vector-effect")]:"non-scaling-stroke",...A}:A;return b?[h,k,b]:[h,k]})]}function hg(e,a={}){return Lg(e,{...a,attributeNames:{...a.attributeNames,class:"className","stroke-width":"strokeWidth","stroke-linecap":"strokeLinecap","stroke-linejoin":"strokeLinejoin","vector-effect":"vectorEffect"}})}var gg=e=>{if(e==null||typeof e!="object")return!1;for(let a in e)if(Object.prototype.hasOwnProperty.call(e,a)&&(a.startsWith("aria-")||a==="role"||a==="title")&&e[a]!=null)return!0;return!1};var Hu=_l(dl(),1),FI=(0,Hu.createContext)({});var xg=()=>(0,Hu.useContext)(FI);var Sg=(0,Yo.forwardRef)(({color:e,size:a,width:t,height:l,strokeWidth:u,absoluteStrokeWidth:o,nonScalingStroke:f,className:d="",children:r,iconNode:s=[],icon:L={node:s,aliases:[],size:24},...x},c)=>{let{size:h=24,strokeWidth:A=2,absoluteStrokeWidth:b=!1,nonScalingStroke:k=!1,color:p="currentColor",className:i=""}=xg()??{},g=gg(x),[I,T,m=[]]=hg(L,{color:e??p,width:t??a??h,height:l??a??h,strokeWidth:u??A,absoluteStrokeWidth:o??b,nonScalingStroke:f??k,className:Xo(i,d),hasA11yProp:g,attributes:x});return(0,Yo.createElement)(I,{ref:c,...T},[...m.map(([n,S])=>(0,Yo.createElement)(n,S)),...Array.isArray(r)?r:[r]])});function R(e,a=[],t=[]){let l=typeof e=="string"?cg(e,a,t):e,u=(0,tr.forwardRef)(({className:o,...f},d)=>(0,tr.createElement)(Sg,{ref:d,icon:l,className:o,...f}));return l.name&&(u.displayName=pg(l.name)),u}var Cg={name:"arrow-left",size:24,node:[["path",{d:"m12 19-7-7 7-7",key:"1l729n"}],["path",{d:"M19 12H5",key:"x3x0zl"}]]};Cg.node;var Qo=R(Cg);var Ig={name:"calendar-days",size:24,node:[["path",{d:"M8 2v3",key:"1ioesn"}],["path",{d:"M16 2v3",key:"otl347"}],["rect",{x:"3",y:"3",width:"18",height:"18",rx:"2",key:"h1oib"}],["path",{d:"M3 9h18",key:"1pudct"}],["path",{d:"M8 13h.01",key:"1sbv64"}],["path",{d:"M12 13h.01",key:"y0uutt"}],["path",{d:"M16 13h.01",key:"wip0gl"}],["path",{d:"M8 17h.01",key:"p3bg7i"}],["path",{d:"M12 17h.01",key:"p32p05"}],["path",{d:"M16 17h.01",key:"ql8jdd"}]]};Ig.node;var Zo=R(Ig);var yg={name:"camera",size:24,node:[["path",{d:"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",key:"18u6gg"}],["circle",{cx:"12",cy:"13",r:"3",key:"1vg3eu"}]]};yg.node;var jo=R(yg);var vg={name:"check",size:24,node:[["path",{d:"M20 6 9 17l-5-5",key:"1gmf2c"}]]};vg.node;var Ko=R(vg);var Ag={name:"chevron-down",size:24,node:[["path",{d:"m6 9 6 6 6-6",key:"qrunsl"}]]};Ag.node;var Jo=R(Ag);var Tg={name:"copy",size:24,node:[["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2",key:"17jyea"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",key:"zix9uf"}]]};Tg.node;var Wo=R(Tg);var wg={name:"database",size:24,node:[["ellipse",{cx:"12",cy:"5",rx:"9",ry:"3",key:"msslwz"}],["path",{d:"M3 5v14a9 3 0 0 0 18 0V5",key:"aqi0yr"}],["path",{d:"M3 12a9 3 0 0 0 18 0",key:"115u2b"}]]};wg.node;var $o=R(wg);var Dg={name:"download",size:24,node:[["path",{d:"M12 15V3",key:"m9g1x1"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}],["path",{d:"m7 10 5 5 5-5",key:"brsn70"}]]};Dg.node;var ef=R(Dg);var bg={name:"expand",size:24,node:[["path",{d:"m15 15 6 6",key:"1s409w"}],["path",{d:"m15 9 6-6",key:"ko1vev"}],["path",{d:"M21 16v5h-5",key:"1ck2sf"}],["path",{d:"M21 8V3h-5",key:"1qoq8a"}],["path",{d:"M3 16v5h5",key:"1t08am"}],["path",{d:"m3 21 6-6",key:"wwnumi"}],["path",{d:"M3 8V3h5",key:"1ln10m"}],["path",{d:"M9 9 3 3",key:"v551iv"}]]};bg.node;var Ul=R(bg);var Mg={name:"image-plus",size:24,node:[["path",{d:"M16 5h6",key:"1vod17"}],["path",{d:"M19 2v6",key:"4bpg5p"}],["path",{d:"M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5",key:"1ue2ih"}],["path",{d:"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",key:"1xmnt7"}],["circle",{cx:"9",cy:"9",r:"2",key:"af1f0g"}]]};Mg.node;var af=R(Mg);var Bg={name:"images",size:24,node:[["path",{d:"m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16",key:"9kzy35"}],["path",{d:"M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2",key:"1t0f0t"}],["circle",{cx:"13",cy:"7",r:"1",fill:"currentColor",key:"1obus6"}],["rect",{x:"8",y:"2",width:"14",height:"14",rx:"2",key:"1gvhby"}]]};Bg.node;var tf=R(Bg);var kg={name:"languages",size:24,node:[["path",{d:"m5 8 6 6",key:"1wu5hv"}],["path",{d:"m4 14 6-6 2-3",key:"1k1g8d"}],["path",{d:"M2 5h12",key:"or177f"}],["path",{d:"M7 2h1",key:"1t2jsx"}],["path",{d:"m22 22-5-10-5 10",key:"don7ne"}],["path",{d:"M14 18h6",key:"1m8k6r"}]]};kg.node;var lf=R(kg);var Eg={name:"layout-grid",size:24,node:[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1",key:"1g98yp"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1",key:"6d4xhi"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1",key:"nxv5o0"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1",key:"1bb6yr"}]]};Eg.node;var uf=R(Eg);var Og={name:"list",size:24,node:[["path",{d:"M3 5h.01",key:"18ugdj"}],["path",{d:"M3 12h.01",key:"nlz23k"}],["path",{d:"M3 19h.01",key:"noohij"}],["path",{d:"M8 5h13",key:"1pao27"}],["path",{d:"M8 12h13",key:"1za7za"}],["path",{d:"M8 19h13",key:"m83p4d"}]]};Og.node;var of=R(Og);var qg={name:"map-pin",size:24,node:[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",key:"1r0f0z"}],["circle",{cx:"12",cy:"10",r:"3",key:"ilqhr7"}]]};qg.node;var ff=R(qg);var Rg={name:"mic",size:24,node:[["path",{d:"M12 19v3",key:"npa21l"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2",key:"1vc78b"}],["rect",{x:"9",y:"2",width:"6",height:"13",rx:"3",key:"s6n7sd"}]]};Rg.node;var _u=R(Rg);var Ug={name:"pen-line",size:24,node:[["path",{d:"M13 21h8",key:"1jsn5i"}],["path",{d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",key:"1a8usu"}]],aliases:["edit-3"]};Ug.node;var fl=R(Ug);var zg={name:"plus",size:24,node:[["path",{d:"M5 12h14",key:"1ays0h"}],["path",{d:"M12 5v14",key:"s699le"}]]};zg.node;var df=R(zg);var Hg={name:"save",size:24,node:[["path",{d:"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",key:"1c8476"}],["path",{d:"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",key:"1ydtos"}],["path",{d:"M7 3v4a1 1 0 0 0 1 1h7",key:"t51u73"}]]};Hg.node;var rf=R(Hg);var _g={name:"search",size:24,node:[["path",{d:"m21 21-4.34-4.34",key:"14j7rj"}],["circle",{cx:"11",cy:"11",r:"8",key:"4ej97u"}]]};_g.node;var sf=R(_g);var Pg={name:"shield-check",size:24,node:[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",key:"oel41y"}],["path",{d:"m9 12 2 2 4-4",key:"dzmm74"}]]};Pg.node;var nf=R(Pg);var Ng={name:"upload",size:24,node:[["path",{d:"M12 3v12",key:"1x0j5s"}],["path",{d:"m17 8-5-5-5 5",key:"7q97r8"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}]]};Ng.node;var Pu=R(Ng);var Fg={name:"users",size:24,node:[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",key:"1yyitq"}],["path",{d:"M16 3.128a4 4 0 0 1 0 7.744",key:"16gr8j"}],["path",{d:"M22 21v-2a4 4 0 0 0-3-3.87",key:"kshegd"}],["circle",{cx:"9",cy:"7",r:"4",key:"nufk8"}]]};Fg.node;var cf=R(Fg);var Gg={name:"x",size:24,node:[["path",{d:"M18 6 6 18",key:"1bl5f8"}],["path",{d:"m6 6 12 12",key:"d8bk6v"}]]};Gg.node;var zl=R(Gg);var Dt=typeof ALBUM_SAMPLES<"u";async function mf(e,a="GET",t){if(Dt)return fg(e,a,t);let l=await fetch("/api/"+e,{method:a,body:t,headers:{"X-Album":"local",...typeof t=="string"?{"Content-Type":"application/json"}:{}}});if(!l.ok)throw Error(l.status);return l.json()}var lr=(e,a=!1)=>Dt?dg(e,a):"/photos/"+(a?"thumb-"+e+".jpg":e),yi="image/jpeg,image/png",vi={q:"",people:"",year:"",place:""},Vg=["sample1","sample3","sample4","sample2","sample0"];function Xg(e){return e.sort((a,t)=>Vg.indexOf(a.id)-Vg.indexOf(t.id))}
+function GI() {
+    let [e, a] = (0, C.useState)(
+        localStorage.getItem(Dt ? "inputdemo.lang" : "lang") === "en",
+      ),
+      t = (y, M) => (e ? M : y),
+      [l, u] = (0, C.useState)([]),
+      [o, f] = (0, C.useState)(null),
+      [d, r] = (0, C.useState)(vi),
+      [s, L] = (0, C.useState)(!1),
+      [x, c] = (0, C.useState)(!1),
+      [h, A] = (0, C.useState)(""),
+      [b, k] = (0, C.useState)(""),
+      [p, i] = (0, C.useState)(!1),
+      [g, I] = (0, C.useState)(""),
+      T = (0, C.useRef)(),
+      m = (0, C.useRef)(),
+      n = (0, C.useRef)(),
+      S = (0, C.useRef)(),
+      D = (0, C.useRef)(),
+      w = (0, C.useRef)(),
+      [E, we] = (0, C.useState)(!1),
+      [ve, sa] = (0, C.useState)(!1),
+      [$, $e] = (0, C.useState)(window.innerWidth <= 980);
+    const el=C.default.createElement;
+    const [pending,setPending]=C.useState(false);
+    const [draft,setDraft]=C.useState(null);
+    const [failed,setFailed]=C.useState(false);
+    const draftKey="inputdemo.draft."+o?.id;
+    const yearOf=value=>value.match(/[0-9]{4}/)?.[0]||"";
+    const incomplete=y=>!y.taken||!y.people.length||!y.place||!y.story;
+    function O() {
+      ve || (history.pushState({ albumEditor: !0 }, ""), sa(!0));
+    }
+    function Ne() {
+      (sa(!1), history.state?.albumEditor && history.back());
+    }
+    function H() {
+      Re() && (F(De), Ne());
+    }
+    ((0, C.useEffect)(() => {
+      let y = () => $e(window.innerWidth <= 980);
+      return (
+        window.addEventListener("resize", y),
+        () => window.removeEventListener("resize", y)
+      );
+    }, []),
+      (0, C.useEffect)(() => {
+        if (ve)
+          return (
+            document.body.classList.add("editing"),
+            (D.current.scrollTop = 0),
+            D.current.focus({ preventScroll: !0 }),
+            () => document.body.classList.remove("editing")
+          );
+      }, [ve]),
+      (0, C.useEffect)(() => {
+        if (!ve) return;
+        let y = () => {
+          if (!history.state?.albumEditor) {
+            if (h || p || E || !Re()) {
+              (history.pushState({ albumEditor: !0 }, ""), A(""));
+              return;
+            }
+            (F(De), sa(!1));
+          }
+        };
+        return (
+          window.addEventListener("popstate", y),
+          () => window.removeEventListener("popstate", y)
+        );
+      }));
+    let N = (0, C.useRef)();
+    async function B() {
+      if (Dt) {
+        let M = () =>
+          ae(
+            t(
+              "\u79BB\u7EBF\u8BED\u97F3\u4E0D\u53EF\u7528\uFF0C\u8BF7\u68C0\u67E5\u6D4F\u89C8\u5668\u3001\u8BED\u8A00\u5305\u548C\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u6216\u624B\u52A8\u8F93\u5165\u3002",
+              "Offline speech unavailable. Check language packs and microphone access, or type instead.",
+            ),
+          );
+        i(!0);
+        try {
+          await sg(
+            e,
+            N,
+            we,
+            (se) =>
+              f((ne) => ({
+                ...ne,
+                story: [ql(ne, e).story, se].filter(Boolean).join(" "),
+              })),
+            M,
+          );
+        } catch {
+          M();
+        } finally {
+          i(!1);
+        }
+        return;
+      }
+      let y;
+      i(!0);
+      try {
+        y = await navigator.mediaDevices.getUserMedia({ audio: !0 });
+        let M = new MediaRecorder(y),
+          se = [];
+        ((N.current = M), (M.ondataavailable = (ie) => se.push(ie.data)));
+        let ne = setTimeout(() => {
+          M.state === "recording" && M.stop();
+        }, 6e4);
+        ((M.onstop = async () => {
+          (clearTimeout(ne),
+            y.getTracks().forEach((ie) => ie.stop()),
+            we(!1),
+            i(!0));
+          try {
+            let ie = new FormData();
+            ie.append("file", new Blob(se, { type: M.mimeType }), "voice");
+            let ea = await mf("voice/" + (e ? "en" : "zh"), "POST", ie);
+            ea
+              ? _("story", [ql(o, e).story, ea].filter(Boolean).join(" "))
+              : ae(
+                  t(
+                    "\u6CA1\u6709\u542C\u6E05\uFF0C\u8BF7\u518D\u8BD5\u4E00\u6B21\u3002",
+                    "No speech detected. Please try again.",
+                  ),
+                );
+          } catch (ie) {
+            ae(
+              ie.message === "503"
+                ? t(
+                    "\u79BB\u7EBF\u8BED\u97F3\u672A\u5B89\u88C5\uFF0C\u8BF7\u6309 README \u914D\u7F6E Whisper\u3002",
+                    "Set up offline Whisper following the README.",
+                  )
+                : t(
+                    "\u8BC6\u522B\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002",
+                    "Transcription failed.",
+                  ),
+            );
+          } finally {
+            i(!1);
+          }
+        }),
+          M.start(),
+          we(!0));
+      } catch {
+        (y?.getTracks().forEach((M) => M.stop()),
+          ae(
+            t(
+              "\u8BF7\u5141\u8BB8\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u5E76\u4F7F\u7528\u652F\u6301\u5F55\u97F3\u7684\u6D4F\u89C8\u5668\u3002",
+              "Allow microphone access in a supported browser.",
+            ),
+          ));
+      } finally {
+        i(!1);
+      }
+    }
+    let De = l.find((y) => y.id === o?.id),
+      fe = g.trim() || JSON.stringify(De) !== JSON.stringify(o ?? void 0);
+    C.useEffect(()=>{
+      setFailed(false);
+      try {
+        const stored=JSON.parse(sessionStorage.getItem(draftKey));
+        setDraft(stored && stored.base===JSON.stringify(De) ? stored : null);
+      } catch {setDraft(null)}
+    },[De]);
+    C.useEffect(()=>{
+      if(!fe||!o)return;
+      try {
+        sessionStorage.setItem(draftKey,JSON.stringify({base:JSON.stringify(De),fields:Object.fromEntries(ol.slice(1,7).map(key=>[key,o[key]])),name:g}));
+        setFailed(false);
+      } catch {setFailed(true)}
+      const warn=ev=>{ev.preventDefault();ev.returnValue=true};
+      window.addEventListener("beforeunload",warn);
+      return ()=>window.removeEventListener("beforeunload",warn);
+    },[o,g,De]);
+    function clearDraft(){try{sessionStorage.removeItem(draftKey)}catch{}setDraft(null)}
+    function ae(y) {
+      (clearTimeout(w.current),
+        k(y),
+        (w.current = setTimeout(() => k(""), 4200)));
+    }
+    function Re() {
+      return (
+        !fe ||
+        (confirm(
+          t(
+            "\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF1F",
+            "Discard unsaved changes?",
+          ),
+        ) && (clearDraft(),true))
+      );
+    }
+    function F(y) {
+      (f(y), I(""), c(!1));
+    }
+    async function G(y) {
+      let M = Xg(await mf("photos"));
+      (u(M), F(M.find((se) => se.id === y) || M[0]));
+    }
+    async function de(y, M) {
+      i(!0);
+      try {
+        await y();
+      } catch (se) {
+        ae(
+          se.name === "QuotaExceededError"
+            ? t(
+                "\u6D4F\u89C8\u5668\u5B58\u50A8\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u8BF7\u5148\u5907\u4EFD\u3002",
+                "Browser storage full. Please back up.",
+              )
+            : M ||
+                (Dt
+                  ? t(
+                      "\u8BF7\u5141\u8BB8\u6B64\u7F51\u7AD9\u4F7F\u7528\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\u3002",
+                      "Allow local storage for this site.",
+                    )
+                  : t(
+                      "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u672C\u5730\u670D\u52A1\u3002",
+                      "Check the local server.",
+                    )),
+        );
+      } finally {
+        i(!1);
+      }
+    }
+    ((0, C.useEffect)(() => {
+      de(() => G());
+    }, []),
+      (0, C.useEffect)(() => {
+        ((document.documentElement.lang = e ? "en" : "zh-CN"),
+          (document.title = e ? "Family Album" : "\u5BB6\u5EAD\u76F8\u518C"),
+          localStorage.setItem(
+            Dt ? "inputdemo.lang" : "lang",
+            e ? "en" : "zh",
+          ));
+      }, [e]),
+      (0, C.useEffect)(() => {
+        let y = (M) => {
+          M.key === "Escape" && !E && !p && (h ? A("") : ve && H());
+        };
+        return (
+          window.addEventListener("keydown", y),
+          () => window.removeEventListener("keydown", y)
+        );
+      }));
+    function _(y, M) {
+      f((se) => ({ ...se, [y]: M }));
+    }
+    let re = () => [
+      ...new Set([
+        ...o.people,
+        ...g
+          .split(/[,，、;\n；]/)
+          .map((y) => y.trim())
+          .filter(Boolean),
+      ]),
+    ];
+    function Ue() {
+      (_("people", re()), I(""));
+    }
+    function Se(next) {
+      const data={...o,people:re(),taken:o.taken.trim()};
+      try {lg(data)}catch{return ae(t("日期可填 1985、约1985、1980年代、1983-1986 或 1985-04-12","Use 1985, ~1985, 1983-1986 or 1985-04-12"))}
+
+      de(
+        async () => {
+          (await mf(
+            "photos/" + o.id,
+            "PUT",
+            JSON.stringify(data),
+          ),
+            clearDraft(), await G(next===true?following.id:o.id),
+            next===true ? (D.current.scrollTop=0) : ve && Ne(),
+            ae(t("\u6807\u6CE8\u5DF2\u4FDD\u5B58", "Changes saved")));
+        },
+        t(
+          "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u65E5\u671F\uFF0C\u5982 1986 \u6216 1986-04-12\u3002",
+          "Check the date, e.g. 1986 or 1986-04-12.",
+        ),
+      );
+    }
+    function V(y, M) {
+      let se = [...y.target.files];
+      if (((y.target.value = ""), !se.length)) return;
+      let ne = M === "photos",
+        ie = M === "restore";
+      if (
+        ie &&
+        !confirm(
+          t(
+            "\u5907\u4EFD\u5C06\u8986\u76D6\u76F8\u540C ID \u7684\u8BB0\u5F55\uFF0C\u5176\u4ED6\u8BB0\u5F55\u4FDD\u7559\u3002\u7EE7\u7EED\uFF1F",
+            "Replace matching IDs and keep other records?",
+          ),
+        )
+      )
+        return;
+      let ea = new FormData();
+      (se.forEach((Na) => ea.append(ne ? "files" : "file", Na)),
+        A(""),
+        de(
+          async () => {
+            let Na = await mf(M, "POST", ea);
+            if (((ne || ie) && (setPending(false),r(vi)), ne || ie)) await G(ne ? Na[0] : null);
+            else {
+              let Hl = await mf("photos"),
+                Qg = Hl.find((Zg) => Zg.id === o.id);
+              (u(Xg(Hl)), f({ ...o, back: Qg.back }));
+            }
+            (ne && O(),
+              c(!ne && !ie),
+              ae(
+                ie
+                  ? t(
+                      "\u5DF2\u6062\u590D " + Na + " \u6761\u8BB0\u5F55",
+                      Na + " records restored",
+                    )
+                  : t("\u5BFC\u5165\u6210\u529F", "Imported"),
+              ));
+          },
+          ie
+            ? t(
+                "\u6062\u590D\u5931\u8D25\uFF0C\u8BF7\u9009\u62E9\u672C\u76F8\u518C\u5BFC\u51FA\u7684\u539F\u59CB\u6587\u4EF6\u3002",
+                "Choose an unmodified backup.",
+              )
+            : t(
+                "\u8BF7\u4F7F\u7528\u6709\u6548\u7684 JPG/PNG\uFF0C\u6BCF\u5F20\u6700\u591A 25 MB\u30015000 \u4E07\u50CF\u7D20\u3002",
+                "Use valid JPG/PNG files up to 25 MB and 50 MP each.",
+              ),
+        ));
+    }
+    const displayDate=item=>item.taken==="1900" && ["sample0","sample1"].includes(item.id) && item.story===ql(ar[item.id],e).story?t("约1900","~1900"):item.taken;
+    let z = ql(o, e),
+      be = o && ng(o.id, e),
+      j = l.map((y) => ql(y, e));
+    function pe() {
+      let y = { ...d };
+      for (let [M, se] of j.entries()) {
+        let ne = ql(l[M], !e);
+        d.place && d.place === se.place && (y.place = ne.place);
+        let ie = se.people.indexOf(d.people);
+        ie >= 0 && (y.people = ne.people[ie]);
+      }
+      (r(y), k(""), a(!e));
+    }
+    function Me(y) {
+      return [y.title, y.taken, y.place, ...y.people, y.story, y.memo]
+        .join(" ")
+        .toLowerCase()
+        .includes(d.q.trim().toLowerCase());
+    }
+    let Za = j.filter(
+        (y, M) =>
+          (!pending||incomplete(y)) && (!d.people || y.people.includes(d.people)) &&
+          (!d.year || yearOf(y.taken)===d.year) &&
+          (!d.place || y.place === d.place) &&
+          (Me(y) || Me(ql(l[M], !e))),
+      ),
+      pos=Za.findIndex(item=>item.id===o?.id),
+      following=pos>=0&&Za[pos+1],
+      move=delta=>{if(Re()){F(l.find(item=>item.id===Za[pos+delta].id));D.current.scrollTop=0}},
+      ga = () => {
+        Re() && T.current.click();
+      },
+      Pa = (y, M, se, ne = !1) =>
+        C.default.createElement(
+          "label",
+          null,
+          M,
+          C.default.createElement(ne ? "textarea" : "input", {
+            value: z[y],
+            placeholder: se,
+            onChange: (ie) => _(y, ie.target.value),
+          }),
+        ),
+      ze = t("\u6B63\u9762", "Front"),
+      Ma = t("\u80CC\u9762", "Back"),
+      Be =
+        o &&
+        C.default.createElement(
+          "div",
+          { className: "sides" },
+          [!1, !0].map((y) =>
+            C.default.createElement(
+              "button",
+              {
+                key: String(y),
+                className: x === y ? "active" : "",
+                onClick: () => {
+                  y && !o.back ? n.current.click() : c(y);
+                },
+              },
+              y
+                ? o.back
+                  ? Ma
+                  : t("\uFF0B \u6DFB\u52A0\u80CC\u9762", "+ Add back")
+                : ze,
+            ),
+          ),
+        );
+    return C.default.createElement(
+      C.default.Fragment,
+      null,
+      C.default.createElement("input", {
+        hidden: !0,
+        type: "file",
+        accept: yi,
+        multiple: !0,
+        ref: T,
+        onChange: (y) => V(y, "photos"),
+      }),
+      C.default.createElement("input", {
+        hidden: !0,
+        type: "file",
+        accept: yi,
+        capture: "environment",
+        ref: m,
+        onChange: (y) => V(y, "photos"),
+      }),
+      C.default.createElement("input", {
+        hidden: !0,
+        type: "file",
+        accept: yi,
+        ref: n,
+        onChange: (y) => V(y, "photos/" + o.id + "/back"),
+      }),
+      C.default.createElement("input", {
+        hidden: !0,
+        type: "file",
+        accept: ".json,.csv",
+        ref: S,
+        onChange: (y) => V(y, "restore"),
+      }),
+      C.default.createElement(
+        "header",
+        { inert: !!(ve || E || p || h) },
+        C.default.createElement(
+          "div",
+          { className: "bar" },
+          C.default.createElement(
+            "h1",
+            null,
+            C.default.createElement(
+              "span",
+              { className: "logo" },
+              C.default.createElement(tf, { size: 29 }),
+            ),
+            t("\u5BB6\u5EAD\u76F8\u518C", "Family Album"),
+          ),
+          C.default.createElement(
+            "button",
+            { className: "plain", onClick: pe },
+            C.default.createElement(lf, null),
+            t("English", "\u4E2D\u6587"),
+          ),
+          C.default.createElement(
+            "button",
+            { onClick: () => Re() && A("backup") },
+            C.default.createElement($o, null),
+            $
+              ? t("\u5907\u4EFD\u6062\u590D", "Backup")
+              : t("\u5907\u4EFD\u4E0E\u6062\u590D", "Backup & restore"),
+          ),
+          $ &&
+            C.default.createElement(
+              "button",
+              { onClick: () => Re() && m.current.click() },
+              C.default.createElement(jo, null),
+              t("\u62CD\u7167", "Camera"),
+            ),
+          C.default.createElement(
+            "button",
+            { className: "primary", onClick: ga },
+            C.default.createElement(Pu, null),
+            $
+              ? t("添加照片", "Import")
+              : t("添加照片", "Import photos"),
+          ),
+        ),
+      ),
+      C.default.createElement(
+        "main",
+        { inert: !!(E || p || h) },
+        C.default.createElement(
+          "section",
+          { inert: ve },
+          el("div",{className:"local-note"},t("仅存于本浏览器 · 换设备或清理数据前请备份","Browser only · Back up before switching devices or clearing data")),
+          el("div",{className:"review"},el("button",{className:pending?"active":"","aria-pressed":pending,onClick:()=>setPending(!pending)},t("待整理","Incomplete")+" · "+j.filter(incomplete).length),el("small",null,t("缺时间、地点、人物或故事","Missing date, place, people or story"))),
+          C.default.createElement(
+            "div",
+            { className: "row heading" },
+            C.default.createElement(
+              "h2",
+              null,
+              pending?t("待整理","Incomplete"):t("全部照片","All photos"),
+            ),
+            C.default.createElement("span", { className: "count" }, Za.length),
+            C.default.createElement(
+              "div",
+              { className: "switch" },
+              [!1, !0].map((y) =>
+                C.default.createElement(
+                  "button",
+                  {
+                    key: String(y),
+                    "aria-label": y
+                      ? t("\u5217\u8868", "List")
+                      : t("\u7F51\u683C", "Grid"),
+                    className: s === y ? "active" : "",
+                    onClick: () => L(y),
+                  },
+                  y
+                    ? C.default.createElement(of, null)
+                    : C.default.createElement(uf, null),
+                ),
+              ),
+            ),
+          ),
+          C.default.createElement(
+            "div",
+            { className: "filters" },
+            C.default.createElement(
+              "div",
+              { className: "search" },
+              C.default.createElement(sf, null),
+              C.default.createElement("input", {
+                type: "search",
+                placeholder: t(
+                  "\u641C\u7D22\u7167\u7247\u3001\u4EBA\u7269\u6216\u6545\u4E8B",
+                  "Search photos, people or stories",
+                ),
+                value: d.q,
+                onChange: (y) => r({ ...d, q: y.target.value }),
+              }),
+            ),
+            [
+              [cf, "people", t("\u4EBA\u7269", "People")],
+              [Zo, "year", t("\u5E74\u4EFD", "Year")],
+              [ff, "place", t("\u5730\u70B9", "Place")],
+            ].map(([y, M, se]) =>
+              C.default.createElement(
+                "div",
+                { key: M, className: "select" },
+                C.default.createElement(y, null),
+                C.default.createElement(
+                  "select",
+                  {
+                    "aria-label": se,
+                    value: d[M],
+                    onChange: (ne) => r({ ...d, [M]: ne.target.value }),
+                  },
+                  C.default.createElement("option", { value: "" }, se),
+                  [
+                    ...new Set(
+                      j
+                        .flatMap((ne) =>
+                          M === "year" ? yearOf(ne.taken) : ne[M],
+                        )
+                        .filter(Boolean)
+                        .concat(d[M] || []),
+                    ),
+                  ]
+                    .sort()
+                    .map((ne) =>
+                      C.default.createElement("option", { key: ne }, ne),
+                    ),
+                ),
+                C.default.createElement(Jo, { size: 16 }),
+              ),
+            ),
+          ),
+          Object.values(d).some(Boolean) &&
+            C.default.createElement(
+              "button",
+              { className: "link", onClick: () => r(vi) },
+              C.default.createElement(zl, null),
+              t("\u6E05\u9664\u7B5B\u9009", "Clear filters"),
+            ),
+          !Za.length &&
+            C.default.createElement(
+              "p",
+              null,
+              t(
+                "\u6CA1\u6709\u627E\u5230\u5339\u914D\u7684\u7167\u7247",
+                "No matching photos",
+              ),
+            ),
+          C.default.createElement(
+            "div",
+            { className: s ? "grid list" : "grid" },
+            Za.map((y) =>
+              C.default.createElement(
+                "article",
+                { key: y.id, className: o?.id === y.id ? "selected" : "" },
+                C.default.createElement(
+                  "button",
+                  {
+                    className: "card",
+                    onClick: () => {
+                      (y.id === o?.id || Re()) &&
+                        (y.id !== o?.id && F(l.find((M) => M.id === y.id)),
+                        O());
+                    },
+                  },
+                  C.default.createElement(
+                    "span",
+                    { className: y.id === "sample1" ? "pic portrait" : "pic" },
+                    C.default.createElement("img", {
+                      src: lr(y.front, !0),
+                      alt: "",
+                      loading: "lazy",
+                    }),
+                    y.back &&
+                      C.default.createElement(
+                        "span",
+                        { className: "badge" },
+                        C.default.createElement(Wo, { size: 15 }),
+                        t("\u6B63\u53CD\u9762", "2 sides"),
+                      ),
+                    y.id === o?.id &&
+                      C.default.createElement(
+                        "span",
+                        { className: "tick" },
+                        C.default.createElement(Ko, { size: 18 }),
+                      ),
+                  ),
+                  C.default.createElement(
+                    "span",
+                    { className: "caption" },
+                    C.default.createElement(
+                      "strong",
+                      null,
+                      y.title || t("\u672A\u547D\u540D", "Untitled"),
+                    ),
+                    C.default.createElement(
+                      "small",
+                      null,
+                      [displayDate(y) || t("时间待确认","Date unknown"), y.place]
+                        .filter(Boolean)
+                        .join("  \xB7  ") ||
+                        t("\u5F85\u6807\u6CE8", "No details"),
+                    ),
+                    s &&
+                      C.default.createElement(
+                        "small",
+                        null,
+                        y.people.join(" \xB7 "),
+                      ),
+                  ),
+                ),
+                C.default.createElement(
+                  "button",
+                  {
+                    className: "zoom",
+                    "aria-label": t("\u67E5\u770B\u539F\u56FE", "Original"),
+                    onClick: () => {
+                      (y.id === o?.id || Re()) &&
+                        (y.id !== o?.id && F(l.find((M) => M.id === y.id)),
+                        A("zoom"));
+                    },
+                  },
+                  C.default.createElement(Ul, { size: 18 }),
+                ),
+              ),
+            ),
+            C.default.createElement(
+              "button",
+              { className: "empty", onClick: ga },
+              C.default.createElement(af, { size: 34 }),
+              t("\u6DFB\u52A0\u7167\u7247", "Add photos"),
+            ),
+          ),
+          C.default.createElement(
+            "footer",
+            null,
+            C.default.createElement(nf, null),
+            Dt
+              ? t(
+                  "\u4EC5\u5B58\u4E8E\u6B64\u6D4F\u89C8\u5668\uFF0C\u6E05\u9664\u7F51\u7AD9\u6570\u636E\u524D\u8BF7\u5BFC\u51FA\u5907\u4EFD\u3002",
+                  "Only in this browser. Back up before clearing site data.",
+                )
+              : t(
+                  "\u4EC5\u4FDD\u5B58\u5728\u672C\u673A",
+                  "Stored on this device only",
+                ),
+          ),
+        ),
+        o &&
+          C.default.createElement(
+            "aside",
+            {
+              ref: D,
+              tabIndex: -1,
+              className: ve ? "editor" : "",
+              hidden: $ && !ve,
+              "aria-label": t("照片资料", "Photo details"),
+            },
+            C.default.createElement(
+              "div",
+              { className: "row editor-head" },
+              ve
+                ? C.default.createElement(
+                    "button",
+                    { className: "link", onClick: H },
+                    C.default.createElement(Qo, null),
+                    t("\u76F8\u518C", "Album"),
+                  )
+                : C.default.createElement(fl, null),
+              C.default.createElement(
+                "h2",
+                null,
+                t("照片资料", "Photo details"),
+              ),
+              fe &&
+                C.default.createElement(
+                  "small",
+                  null,
+                  failed?t("草稿失败","Draft failed"):t("临时草稿","Draft"),
+                ),
+            ),
+            C.default.createElement(
+              "div",
+              { className: "pair" },
+              !fe && draft && el("div",{className:"review"},el("button",{onClick:()=>{f({...o,...draft.fields});I(draft.name);setDraft(null)}},t("恢复本页草稿","Recover draft")),el("button",{onClick:clearDraft},t("丢弃","Discard"))),
+              !ve && el("button",{className:"link",onClick:O},t("大图标注","Large editor")),
+              x && o.id==="sample0" && el("strong",null,t("AI 生成背面示例","AI-generated sample back")),
+              C.default.createElement(
+                "button",
+                { className: "preview", onClick: () => A("zoom") },
+                C.default.createElement("img", {
+                  alt:
+                    z.title || t("\u67E5\u770B\u539F\u56FE", "View original"),
+                  src: lr(x ? o.back : o.front, !ve),
+                }),
+                C.default.createElement(Ul, { size: 17 }),
+              ),
+              C.default.createElement(
+                "div",
+                null,
+                Be,
+                C.default.createElement(
+                  "button",
+                  { className: "link", onClick: () => A("zoom") },
+                  C.default.createElement(Ul, { size: 17 }),
+                  t("\u67E5\u770B\u539F\u56FE", "View original"),
+                ),
+                x &&
+                  C.default.createElement(
+                    "button",
+                    { className: "link", onClick: () => n.current.click() },
+                    t("\u66FF\u6362\u80CC\u9762", "Replace"),
+                  ),
+              ),
+            ),
+            Pa(
+              "title",
+              t("\u6807\u9898", "Title"),
+              t("\u4E3A\u7167\u7247\u53D6\u540D", "Photo title"),
+            ),
+            el("small",{className:"date-help"},t("时间可留空，或填约1985、1980年代、1983-1986","Optional date: ~1985, 1983-1986 or YYYY-MM-DD")),
+            C.default.createElement(
+              "div",
+              { className: "two" },
+              Pa(
+                "taken",
+                t("\u62CD\u6444\u65E5\u671F", "Date taken"),
+                t(
+                  "\u5E74\u4EFD\u6216\u5E74-\u6708-\u65E5",
+                  "YYYY or YYYY-MM-DD",
+                ),
+              ),
+              Pa(
+                "place",
+                t("\u5730\u70B9", "Place"),
+                t("\u62CD\u6444\u5730\u70B9", "Location"),
+              ),
+            ),
+            C.default.createElement(
+              "label",
+              { htmlFor: "people" },
+              t("\u4EBA\u7269", "People"),
+            ),
+            C.default.createElement(
+              "div",
+              { className: "tags" },
+              o.people.map((y, M) =>
+                C.default.createElement(
+                  "button",
+                  {
+                    key: y,
+                    onClick: () =>
+                      _(
+                        "people",
+                        o.people.filter((se) => se !== y),
+                      ),
+                  },
+                  z.people[M],
+                  C.default.createElement(zl, { size: 15 }),
+                ),
+              ),
+              C.default.createElement("input", {
+                id: "people",
+                value: g,
+                placeholder: t(
+                  "\u8F93\u5165\u59D3\u540D\uFF0C\u56DE\u8F66\u6DFB\u52A0",
+                  "Name + Enter",
+                ),
+                onChange: (y) => I(y.target.value),
+                onKeyDown: (y) => {
+                  !y.nativeEvent.isComposing && y.key === "Enter" && Ue();
+                },
+              }),
+              C.default.createElement(
+                "button",
+                {
+                  "aria-label": t("\u6DFB\u52A0\u4EBA\u7269", "Add person"),
+                  onClick: Ue,
+                },
+                C.default.createElement(df, { size: 18 }),
+              ),
+            ),
+            C.default.createElement(
+              "div",
+              { className: "story" },
+              Pa(
+                "story",
+                t("照片背后的故事", "Story"),
+                t(
+                  "\u8BB0\u5F55\u7167\u7247\u80CC\u540E\u7684\u6545\u4E8B\u2026",
+                  "Tell the story\u2026",
+                ),
+                !0,
+              ),
+              C.default.createElement(
+                "button",
+                { className: "link voice", onClick: B },
+                C.default.createElement(_u, { size: 18 }),
+                t("\u8BED\u97F3\u8F93\u5165", "Dictate"),
+              ),
+            ),
+            Pa(
+              "memo",
+              t("\u5907\u6CE8", "Notes"),
+              t("\u8865\u5145\u4FE1\u606F", "Additional information"),
+              !0,
+            ),
+            be &&
+              C.default.createElement(
+                "details",
+                { className: "credit", key: o.id },
+                C.default.createElement(
+                  "summary",
+                  null,
+                  t(
+                    "\u7167\u7247\u6765\u6E90\u4E0E\u8BB8\u53EF",
+                    "Photo credit and licence",
+                  ),
+                ),
+                C.default.createElement("span", null, be.author, " \xB7 "),
+                C.default.createElement(
+                  "a",
+                  { href: be.url, target: "_blank", rel: "noreferrer" },
+                  t(
+                    "\u7EF4\u57FA\u5171\u4EAB\u8D44\u6E90",
+                    "Wikimedia Commons",
+                  ),
+                ),
+                " \xB7 ",
+                be.licensed
+                  ? C.default.createElement(
+                      "a",
+                      {
+                        href: "https://creativecommons.org/licenses/by-sa/4.0/",
+                        target: "_blank",
+                        rel: "noreferrer",
+                      },
+                      t(
+                        "\u7F72\u540D\uFF0D\u76F8\u540C\u65B9\u5F0F\u5171\u4EAB 4.0",
+                        "CC BY-SA 4.0",
+                      ),
+                    )
+                  : t("\u516C\u6709\u9886\u57DF", "Public domain"),
+              ),
+            C.default.createElement(
+              "div",
+              { className: "save-bar" },
+              el("button",{disabled:pos<=0,onClick:()=>move(-1)},t("上一张","Prev")),
+              el("button",{disabled:!following,onClick:()=>move(1)},t("下一张","Next")),
+              following && el("button",{onClick:()=>Se(true)},t("保存并继续","Save & next")),
+              C.default.createElement(
+                "button",
+                { className: "primary save", onClick: Se },
+                C.default.createElement(rf, null),
+                t("保存","Save"),
+              ),
+            ),
+          ),
+      ),
+      h &&
+        C.default.createElement(
+          "div",
+          { className: "veil", onClick: () => A("") },
+          C.default.createElement(
+            "div",
+            {
+              className: h,
+              role: "dialog",
+              onClick: (y) => y.stopPropagation(),
+            },
+            C.default.createElement(
+              "button",
+              {
+                className: "close",
+                "aria-label": t("\u5173\u95ED", "Close"),
+                onClick: () => A(""),
+              },
+              C.default.createElement(zl, null),
+            ),
+            h === "backup"
+              ? C.default.createElement(
+                  C.default.Fragment,
+                  null,
+                  C.default.createElement(
+                    "h2",
+                    null,
+                    t("\u5907\u4EFD\u4E0E\u6062\u590D", "Backup & restore"),
+                  ),
+                  C.default.createElement(
+                    "p",
+                    null,
+                    t(
+                      "\u5305\u542B\u6240\u6709\u6B63\u53CD\u9762\u539F\u56FE\u548C\u5DF2\u4FDD\u5B58\u7684\u6807\u6CE8\u3002\u8BF7\u59A5\u5584\u4FDD\u7BA1\u5907\u4EFD\u3002",
+                      "Includes all originals and saved notes. Keep the file private.",
+                    ),
+                  ),
+                  ["json", "csv"].map((y) =>
+                    C.default.createElement(
+                      "a",
+                      {
+                        key: y,
+                        href: Dt ? "#" : "/api/export/" + y,
+                        onClick: Dt
+                          ? (M) => {
+                              (M.preventDefault(),
+                                de(
+                                  () => rg(y),
+                                  t(
+                                    "\u5BFC\u51FA\u5931\u8D25",
+                                    "Export failed",
+                                  ),
+                                ));
+                            }
+                          : void 0,
+                        download: !0,
+                      },
+                      C.default.createElement(ef, null),
+                      (y==="json"?t("完整备份","Full backup"):t("表格备份","Table backup"))+" · "+y.toUpperCase(),
+                    ),
+                  ),
+                  C.default.createElement(
+                    "button",
+                    { onClick: () => S.current.click() },
+                    C.default.createElement(Pu, null),
+                    t("\u4ECE\u5907\u4EFD\u6062\u590D", "Restore backup"),
+                  ),
+                )
+              : C.default.createElement(
+                  C.default.Fragment,
+                  null,
+                  C.default.createElement(
+                    "a",
+                    {
+                      href: lr(x ? o.back : o.front),
+                      target: "_blank",
+                      rel: "noreferrer",
+                    },
+                    C.default.createElement("img", {
+                      alt: z.title,
+                      src: lr(x ? o.back : o.front),
+                    }),
+                  ),
+                  Be,
+                ),
+          ),
+        ),
+      E &&
+        C.default.createElement(
+          "div",
+          { className: "veil" },
+          C.default.createElement(
+            "div",
+            { className: "backup", role: "dialog" },
+            C.default.createElement(
+              "h2",
+              null,
+              t("\u6B63\u5728\u5F55\u97F3\u2026", "Listening\u2026"),
+            ),
+            C.default.createElement(
+              "p",
+              null,
+              t(
+                "\u8BF7\u8BF4\u666E\u901A\u8BDD\uFF0C\u6700\u591A 60 \u79D2\u3002",
+                "Speak English for up to 60 seconds.",
+              ),
+            ),
+            C.default.createElement(
+              "button",
+              { autoFocus: !0, onClick: () => N.current.stop() },
+              C.default.createElement(_u, null),
+              t("\u505C\u6B62\u5E76\u8F6C\u6587\u5B57", "Stop and transcribe"),
+            ),
+          ),
+        ),
+      b && C.default.createElement("div", { role: "status" }, b),
+      p &&
+        C.default.createElement(
+          "div",
+          { className: "veil" },
+          t("\u5904\u7406\u4E2D\u2026", "Working\u2026"),
+        ),
+    );
+  }
+  (0,Yg.createRoot)(document.getElementById("root")).render(C.default.createElement(GI,null));})();
 /*! Bundled license information:
 
 react/cjs/react.production.js:
