@@ -3,6 +3,9 @@
   "files": [
     ".nojekyll",
     "robots.txt",
+    "inputdemo/index.html",
+    "inputdemo/app.js",
+    "inputdemo/style.css",
     "abc/index.html",
     "b2b/index.html",
     "caas/index.html",
