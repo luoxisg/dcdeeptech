@@ -1003,3 +1003,31 @@ body:has(.proof){overflow:hidden}
 .mass .queue button{min-height:38px;flex:none;padding:4px 9px;font-size:15px}
 .actions .batch-entry{background:#206651;color:white}
 .pressSource{display:block;margin:14px 0 6px;color:var(--green);font-size:16px;overflow-wrap:anywhere}
+
+.people-shortcuts,.showcase {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.people-shortcuts button {padding:6px 4px;font-size:16px;min-width:0;color:var(--green);background:#f8fcf9;border-color:#c5dcd0}
+.people-shortcuts .active {background:var(--green);color:white}
+.showcase {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);margin:16px 0 20px;container-type:inline-size}
+.feature {overflow:hidden}
+.feature-frame {display:flex;justify-content:center;align-items:center;height:38cqw;background:#e7e3d9}
+.feature-photo {position:relative;display:block;height:100%;max-width:100%}
+.feature-photo img {height:100%;width:auto;max-width:100%;object-fit:contain}
+.feature-pin {position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:clamp(17px,3.4cqw,28px);aspect-ratio:1;border:1.5px solid white;border-radius:50%;font-size:clamp(11px,2cqw,16px);font-weight:650;color:white;background:#18644f;box-shadow:0 1px 5px #0005}
+.feature .caption {padding:12px 14px 8px}
+.feature-action {width:100%;color:var(--green);background:#eef6f0;border:0;border-radius:0;min-height:44px;font-size:16px;font-weight:600;padding:4px}
+@media(max-width:600px){
+ .people-shortcuts,.showcase {gap:7px;margin:10px 0}
+ .people-shortcuts button,.feature-action {font-size:14px}
+ .feature .caption {padding:9px 7px}
+ .feature .caption strong,.feature .caption small {font-size:14px}
+ .desk .actions:first-child {gap:5px}
+ .desk .actions:first-child button {padding:5px 7px;font-size:15px;flex-grow:1}
+ .feature-pin {border-width:1px}
+}
+.feature-pin {top:clamp(13px,var(--y),calc(100% - 13px))}
+.feature .caption strong {white-space:normal;text-wrap:balance;line-height:1.35}
+@media(max-width:600px){
+ .feature .caption strong {min-height:2.7em}
+ .feature .caption small {font-size:13px}
+ .feature-pin {top:clamp(9px,var(--y),calc(100% - 9px))}
+}
