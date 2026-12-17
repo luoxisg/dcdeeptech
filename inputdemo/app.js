@@ -43,7 +43,7 @@ Error generating stack: `+l.message+`
   function UI(e){if(typeof e!="string"||e.length>35e6)throw Error("size");return Uint8Array.from(atob(e),a=>a.charCodeAt(0))}async function gi(e){if(!e||e.size>25*1024**2)throw Error("size");let a=new Uint8Array(await e.arrayBuffer()),t=a[0]===255&&a[1]===216?"image/jpeg":a[0]===137&&a[1]===80?"image/png":null;if(!t)throw Error("format");let l=new Blob([a],{type:t}),u=await createImageBitmap(l);try{let{width:o,height:f}=u;if(o*f>5e7)throw Error("dimensions");let d=Math.min(1,640/Math.max(o,f)),r=document.createElement("canvas");r.width=Math.max(1,Math.round(o*d)),r.height=Math.max(1,Math.round(f*d)),r.getContext("2d").drawImage(u,0,0,r.width,r.height);let s=await new Promise(L=>r.toBlob(L,"image/jpeg",.87));if(!s)throw Error("thumbnail");return{original:l,thumb:s}}finally{u.close()}}async function ag(e){let a=await crypto.subtle.digest("SHA-256",e);return Array.from(new Uint8Array(a),t=>t.toString(16).padStart(2,"0")).join("")}function ug(e){return JSON.stringify([...ol.slice(0,7).map(a=>e[a]),e.front.original.size,e.back?.original.size,e.order])}async function zI(e){let a=new Map;for(let l of ALBUM_SAMPLES){let u=await e.get("album",l.id);if(!u||u.title===l.title)continue;let o=async d=>d?await ag(await d.original.arrayBuffer())+".jpg":null,f=[u.id,await o(u.front),await o(u.back),...ol.slice(1,7).map(d=>u[d])];LEGACY[l.id]?.includes(await ag(new TextEncoder().encode(JSON.stringify(f))))&&a.set(u.id,ug(u))}let t=ALBUM_SAMPLES.filter(l=>a.has(l.id));t.length&&await Si(e,t,!1,a)}async function Si(e,a,t=!1,l=null,onlyMissing=false){if(!Array.isArray(a)||!a.length||new Set(a.map(d=>d.id)).size!==a.length)throw Error("invalid records");let u=[];for(let d of a){lg(d);let r=Object.fromEntries(ol.slice(0,7).map(s=>[s,d[s]]));if(d.pins)r.pins=pins(d);if(d.profiles)r.profiles=readProfiles(d);for(let s of["front","back"])r[s]=s==="back"&&!d.back?null:await gi(new Blob([UI(d[s])]));u.push(r)}let o=e.transaction("album","readwrite");if(t&&await o.store.count())return;let f=Date.now();for(let[d,r]of u.entries()){let s=await o.store.get(r.id);if(onlyMissing&&s)continue;l&&(!s||l.get(r.id)!==ug(s))||await o.store.put({...r,order:s?.order??f+d/u.length})}return await o.done,u.length}async function HI(){let e=await Wh("inputdemo-family-album",1,{upgrade(a){a.createObjectStore("album",{keyPath:"id"})}});if(await e.count("album")){
   try {
     const keys=new Set(await e.getAllKeys("album"));
-    const missing=ALBUM_SAMPLES.filter(item=>["sg54","sg14"].includes(item.id)&&!keys.has(item.id));
+    const missing=ALBUM_SAMPLES.filter(item=>(["sg54","sg14"].includes(item.id)||item.id.startsWith("pg_"))&&!keys.has(item.id));
     if(missing.length)await Si(e,missing,false,null,true);
   } catch { console.warn("Historical samples could not be added."); }
 }
@@ -51,8 +51,18 @@ return await e.count("album")?globalThis.crypto?.subtle&&await zI(e).catch(()=>c
 "sg54": {"title": "李光耀一行与吴丹合影", "place": "纽约联合国总部", "people": ["阿都拉欣·伊萨", "李光耀", "吴丹", "拉惹勒南", "黄麟根"], "story": "新加坡总理李光耀访问联合国总部。左起为阿都拉欣·伊萨、李光耀、联合国秘书长吴丹、拉惹勒南和黄麟根。", "memo": "联合国档案照片 · UN Photo/Teddy Chen"}, "sg14": {"title": "两岁的李光耀与父亲", "place": "新加坡尼路", "people": ["李光耀", "李进坤"], "story": "两岁的李光耀与父亲李进坤在新加坡尼路家中合影。", "memo": "李光耀提供，经《海峡时报》刊载。摄影者不详。"},
 sample0:{title:"\u65B0\u52A0\u5761\u6CB3\u7684\u65E7\u65F6\u5149",place:"\u514B\u62C9\u7801\u5934",people:[],story:"\u7EA6 1900 \u5E74\u7684\u660E\u4FE1\u7247\u3002\u6CB3\u9762\u4E0A\u505C\u6EE1\u4E86\u9A73\u8239\uFF0C\u8FDC\u5904\u53EF\u89C1\u798F\u5EB7\u5B81\u5C71\u548C\u65E7\u91CC\u5FB7\u6865\u3002",memo:"North Boat Quay \xB7 Singapore River, c. 1900. Wikimedia Commons \xB7 Singapore Boat Quay ca. 1900.jpg\u3002\u80CC\u9762\u9898\u8BB0\u4E3A AI \u793A\u610F\u3002"},sample1:{title:"\u4E00\u5BB6\u4E09\u53E3\u7684\u5408\u5F71",place:"\u65B0\u52A0\u5761",people:["\u5BB6\u4EBA","\u5B69\u5B50"],story:"\u7EA6 1900 \u5E74\uFF0C\u4E00\u5BB6\u4E09\u53E3\u5728\u65B0\u52A0\u5761\u5408\u5F71\u3002\u5B69\u5B50\u5750\u5728\u4E2D\u95F4\uFF0C\u4E24\u4F4D\u5927\u4EBA\u4ECE\u4E24\u4FA7\u671B\u5411\u5B69\u5B50\u3002",memo:"Family portrait, Singapore, c. 1900 \xB7 G. R. Lambert & Co. \xB7 Leiden University Libraries, KITLV 50187."},sample2:{title:"\u8001\u8857\u4E0A\u7684\u884C\u4EBA",place:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3",people:["\u884C\u4EBA"],story:"1967 \u5E74 8 \u6708 26 \u65E5\uFF0C\u884C\u4EBA\u4ECE\u5E97\u5C4B\u524D\u8D70\u8FC7\u3002\u8857\u8FB9\u6302\u7740\u4E2D\u6587\u62DB\u724C\uFF0C\u6C7D\u8F66\u9A76\u8FC7\u8DEF\u53E3\u3002",memo:"Downtown Singapore \xB7 AaronPogs \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"\u6C99\u7239\u644A\u524D\u7684\u70DF\u706B",place:"\u65B0\u52A0\u5761",people:["\u644A\u4E3B","\u98DF\u5BA2"],story:"\u644A\u4E3B\u7528\u6247\u5B50\u6247\u7740\u70AD\u706B\uFF0C\u70E4\u67B6\u4E0A\u6392\u6EE1\u6C99\u7239\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\uFF0C\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\u3002",memo:"Satay, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"\u719F\u98DF\u4E2D\u5FC3\u7684\u5348\u540E",place:"\u65B0\u52A0\u5761",people:["\u98DF\u5BA2"],story:"\u51E0\u4F4D\u98DF\u5BA2\u5750\u5728\u719F\u98DF\u4E2D\u5FC3\u7684\u5706\u684C\u65C1\uFF0C\u8EAB\u540E\u662F\u996E\u6599\u644A\u548C\u624B\u5199\u83DC\u5355\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\u3002",memo:"Hawker Centre, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};var Ci={
 "sg54": {"title": "Lee Kuan Yew and the Singapore delegation with U Thant", "place": "United Nations Headquarters, New York", "people": ["Abdul Rahim Ishak", "Lee Kuan Yew", "U Thant", "S. Rajaratnam", "Wong Lin Ken"], "story": "The Singapore prime minister visited UN Headquarters. From left: Abdul Rahim Ishak, Lee Kuan Yew, Secretary-General U Thant, S. Rajaratnam and Wong Lin Ken.", "memo": "UN archive · UN Photo/Teddy Chen", "zhMemo": "联合国档案照片 · UN Photo/Teddy Chen", "credit": ["UN Photo/Teddy Chen", "UN Photo/Teddy Chen"], "file": "Singapore%E2%80%99s_Lee_Kuan_Yew%2C_S._Rajaratnam%2C_Abdul_Rahim_Ishak%2C_Wong_Lin_Ken_with_U_Thant_at_the_UN_in_1967.jpg"}, "sg14": {"title": "Lee Kuan Yew at two with his father", "place": "Neil Road, Singapore", "people": ["Lee Kuan Yew", "Lee Chin Koon"], "story": "Two-year-old Lee Kuan Yew with his father Lee Chin Koon at their home on Neil Road.", "memo": "Courtesy of Lee Kuan Yew via The Straits Times. Photographer unknown.", "zhMemo": "李光耀提供，经《海峡时报》刊载。摄影者不详。", "credit": ["摄影者不详", "Unknown photographer"], "file": "Lee_Chin_Koon_and_Lee_Kuan_Yew%2C_1925.jpg"},
-sample0:{title:"The Singapore River",place:"Clarke Quay",people:[],story:"This postcard from around 1900 shows boats moored along the Singapore River, with Fort Canning Hill and the old Read Bridge in the distance.",memo:"The inscription on the back is an AI-generated illustration.",zhMemo:"\u80CC\u9762\u9898\u8BB0\u7531\u4EBA\u5DE5\u667A\u80FD\u751F\u6210\uFF0C\u4EC5\u4F5C\u793A\u610F\u3002",credit:["\u4F5C\u8005\u4E0D\u8BE6","Unknown photographer"],file:"Singapore_Boat_Quay_ca._1900.jpg"},sample1:{title:"A Family of Three",place:"Singapore",people:["Family","Child"],story:"In this Singapore portrait from around 1900, a child sits between two adults who turn to look at the child.",memo:"From the Leiden University Libraries collection, KITLV 50187.",zhMemo:"\u83B1\u987F\u5927\u5B66\u56FE\u4E66\u9986\u9986\u85CF\uFF0C\u7F16\u53F7 50187\u3002",credit:["\u5170\u4F2F\u7279\u6444\u5F71\u516C\u53F8","G. R. Lambert & Co."],file:"KITLV_-_50187_-_Lambert_%26_Co.,_G.R._-_Singapore_-_Klingalese_family_at_Singapore_-_circa_1900.tif"},sample2:{title:"Downtown on Foot",place:"Downtown Singapore",people:["Pedestrians"],story:"On 26 August 1967, people walk past shophouses with Chinese signs as cars pass through the junction.",memo:"A street scene in downtown Singapore.",zhMemo:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3\u8857\u666F\u3002",credit:["AaronPogs","AaronPogs"],file:"Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"At the Satay Stall",place:"Singapore",people:["Hawker","Diners"],story:"A hawker fans the charcoal beneath rows of satay skewers. The photograph was taken in 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"At the Hawker Centre",place:"Singapore",people:["Diners"],story:"Diners sit around a table at a hawker centre, with a drinks stall and a handwritten menu behind them. The photograph dates from 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};function ql(e,a){if(!e||!Object.hasOwn(ar,e.id))return e;let t=ar[e.id],l=Ci[e.id],u={...e};for(let o of["title","place","story","memo"])e[o]===t[o]&&(u[o]=a?l[o]:o==="memo"?l.zhMemo:t[o]);return a&&(u.people=e.people.map(o=>l.people[t.people.indexOf(o)]??o)),u}function ng(e,a){if(!Object.hasOwn(Ci,e))return null;let t=Ci[e];return{author:t.credit[Number(a)],url:"https://commons.wikimedia.org/wiki/File:"+t.file,licensed:ar[e].memo.includes("CC BY-SA")}}var tr=_l(dl(),1);var ig=e=>(e.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g)??[]).join("-").toLowerCase();function cg(e,a,t=[]){if(a==null)throw new Error("[lucide]: iconNode is required when icon name is used");return{name:ig(e),size:24,node:a,...t.length>0?{aliases:t}:{}}}var mg=e=>{let a="",t=!1;for(let l of e){if(l==="-"||l==="_"||l<=" "){t=a.length>0;continue}a.length===0?a+=l.toLowerCase():a+=t?l.toUpperCase():l,t=!1}return a};var pg=e=>{let a=mg(e);return a.charAt(0).toUpperCase()+a.slice(1)};var Yo=_l(dl(),1);var Xo=(...e)=>{let a=new Set;for(let t of e)if(typeof t=="string")for(let l of t.split(/\s+/))l&&a.add(l);return[...a].join(" ")};var Rl={xmlns:"http://www.w3.org/2000/svg",width:24,height:24,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"};function Ii(e){return e!=null}function Lg(e,a={}){let t=a.attributeNames??{},l=c=>t[c]??c,u=e.size??e.width??Rl.width,o=e.size??e.height??Rl.height,f=e.aliases?.filter(c=>typeof c=="string"&&c.trim()!=="").map(c=>`lucide-${c}`)??[],d=[...e.name?[`lucide-${e.name}`]:[],...f],r=a.className?.split(" ").filter(Boolean)??[],s=a.includeDefaultClasses===!1?Xo(...r):Xo("lucide",...d,...r),L=a.strokeWidth??Rl["stroke-width"];if(a.absoluteStrokeWidth){let c=Number(L)*Number(e.size??e.width??Rl.width)/Number(a.size??a.width??Rl.width);Number.isFinite(c)&&(L=c)}return["svg",{...Object.entries(Rl).reduce((c,[h,A])=>(c[l(h)]=A,c),{}),..."color"in a&&a.color&&{[l("stroke")]:a.color},..."size"in a&&Ii(a.size)&&{[l("width")]:a.size,[l("height")]:a.size},..."width"in a&&Ii(a.width)&&{[l("width")]:a.width},..."height"in a&&Ii(a.height)&&{[l("height")]:a.height},[l("stroke-width")]:L,...s&&{[l("class")]:s},[l("viewBox")]:`0 0 ${u} ${o}`,...a.hasA11yProp===!1?{[l("aria-hidden")]:"true"}:{},..."attributes"in a&&a.attributes},e.node.map(c=>{let[h,A,b]=c,k=a.nonScalingStroke?{[l("vector-effect")]:"non-scaling-stroke",...A}:A;return b?[h,k,b]:[h,k]})]}function hg(e,a={}){return Lg(e,{...a,attributeNames:{...a.attributeNames,class:"className","stroke-width":"strokeWidth","stroke-linecap":"strokeLinecap","stroke-linejoin":"strokeLinejoin","vector-effect":"vectorEffect"}})}var gg=e=>{if(e==null||typeof e!="object")return!1;for(let a in e)if(Object.prototype.hasOwnProperty.call(e,a)&&(a.startsWith("aria-")||a==="role"||a==="title")&&e[a]!=null)return!0;return!1};var Hu=_l(dl(),1),FI=(0,Hu.createContext)({});var xg=()=>(0,Hu.useContext)(FI);var Sg=(0,Yo.forwardRef)(({color:e,size:a,width:t,height:l,strokeWidth:u,absoluteStrokeWidth:o,nonScalingStroke:f,className:d="",children:r,iconNode:s=[],icon:L={node:s,aliases:[],size:24},...x},c)=>{let{size:h=24,strokeWidth:A=2,absoluteStrokeWidth:b=!1,nonScalingStroke:k=!1,color:p="currentColor",className:i=""}=xg()??{},g=gg(x),[I,T,m=[]]=hg(L,{color:e??p,width:t??a??h,height:l??a??h,strokeWidth:u??A,absoluteStrokeWidth:o??b,nonScalingStroke:f??k,className:Xo(i,d),hasA11yProp:g,attributes:x});return(0,Yo.createElement)(I,{ref:c,...T},[...m.map(([n,S])=>(0,Yo.createElement)(n,S)),...Array.isArray(r)?r:[r]])});function R(e,a=[],t=[]){let l=typeof e=="string"?cg(e,a,t):e,u=(0,tr.forwardRef)(({className:o,...f},d)=>(0,tr.createElement)(Sg,{ref:d,icon:l,className:o,...f}));return l.name&&(u.displayName=pg(l.name)),u}var Cg={name:"arrow-left",size:24,node:[["path",{d:"m12 19-7-7 7-7",key:"1l729n"}],["path",{d:"M19 12H5",key:"x3x0zl"}]]};Cg.node;var Qo=R(Cg);var Ig={name:"calendar-days",size:24,node:[["path",{d:"M8 2v3",key:"1ioesn"}],["path",{d:"M16 2v3",key:"otl347"}],["rect",{x:"3",y:"3",width:"18",height:"18",rx:"2",key:"h1oib"}],["path",{d:"M3 9h18",key:"1pudct"}],["path",{d:"M8 13h.01",key:"1sbv64"}],["path",{d:"M12 13h.01",key:"y0uutt"}],["path",{d:"M16 13h.01",key:"wip0gl"}],["path",{d:"M8 17h.01",key:"p3bg7i"}],["path",{d:"M12 17h.01",key:"p32p05"}],["path",{d:"M16 17h.01",key:"ql8jdd"}]]};Ig.node;var Zo=R(Ig);var yg={name:"camera",size:24,node:[["path",{d:"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",key:"18u6gg"}],["circle",{cx:"12",cy:"13",r:"3",key:"1vg3eu"}]]};yg.node;var jo=R(yg);var vg={name:"check",size:24,node:[["path",{d:"M20 6 9 17l-5-5",key:"1gmf2c"}]]};vg.node;var Ko=R(vg);var Ag={name:"chevron-down",size:24,node:[["path",{d:"m6 9 6 6 6-6",key:"qrunsl"}]]};Ag.node;var Jo=R(Ag);var Tg={name:"copy",size:24,node:[["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2",key:"17jyea"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",key:"zix9uf"}]]};Tg.node;var Wo=R(Tg);var wg={name:"database",size:24,node:[["ellipse",{cx:"12",cy:"5",rx:"9",ry:"3",key:"msslwz"}],["path",{d:"M3 5v14a9 3 0 0 0 18 0V5",key:"aqi0yr"}],["path",{d:"M3 12a9 3 0 0 0 18 0",key:"115u2b"}]]};wg.node;var $o=R(wg);var Dg={name:"download",size:24,node:[["path",{d:"M12 15V3",key:"m9g1x1"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}],["path",{d:"m7 10 5 5 5-5",key:"brsn70"}]]};Dg.node;var ef=R(Dg);var bg={name:"expand",size:24,node:[["path",{d:"m15 15 6 6",key:"1s409w"}],["path",{d:"m15 9 6-6",key:"ko1vev"}],["path",{d:"M21 16v5h-5",key:"1ck2sf"}],["path",{d:"M21 8V3h-5",key:"1qoq8a"}],["path",{d:"M3 16v5h5",key:"1t08am"}],["path",{d:"m3 21 6-6",key:"wwnumi"}],["path",{d:"M3 8V3h5",key:"1ln10m"}],["path",{d:"M9 9 3 3",key:"v551iv"}]]};bg.node;var Ul=R(bg);var Mg={name:"image-plus",size:24,node:[["path",{d:"M16 5h6",key:"1vod17"}],["path",{d:"M19 2v6",key:"4bpg5p"}],["path",{d:"M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5",key:"1ue2ih"}],["path",{d:"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",key:"1xmnt7"}],["circle",{cx:"9",cy:"9",r:"2",key:"af1f0g"}]]};Mg.node;var af=R(Mg);var Bg={name:"images",size:24,node:[["path",{d:"m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16",key:"9kzy35"}],["path",{d:"M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2",key:"1t0f0t"}],["circle",{cx:"13",cy:"7",r:"1",fill:"currentColor",key:"1obus6"}],["rect",{x:"8",y:"2",width:"14",height:"14",rx:"2",key:"1gvhby"}]]};Bg.node;var tf=R(Bg);var kg={name:"languages",size:24,node:[["path",{d:"m5 8 6 6",key:"1wu5hv"}],["path",{d:"m4 14 6-6 2-3",key:"1k1g8d"}],["path",{d:"M2 5h12",key:"or177f"}],["path",{d:"M7 2h1",key:"1t2jsx"}],["path",{d:"m22 22-5-10-5 10",key:"don7ne"}],["path",{d:"M14 18h6",key:"1m8k6r"}]]};kg.node;var lf=R(kg);var Eg={name:"layout-grid",size:24,node:[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1",key:"1g98yp"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1",key:"6d4xhi"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1",key:"nxv5o0"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1",key:"1bb6yr"}]]};Eg.node;var uf=R(Eg);var Og={name:"list",size:24,node:[["path",{d:"M3 5h.01",key:"18ugdj"}],["path",{d:"M3 12h.01",key:"nlz23k"}],["path",{d:"M3 19h.01",key:"noohij"}],["path",{d:"M8 5h13",key:"1pao27"}],["path",{d:"M8 12h13",key:"1za7za"}],["path",{d:"M8 19h13",key:"m83p4d"}]]};Og.node;var of=R(Og);var qg={name:"map-pin",size:24,node:[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",key:"1r0f0z"}],["circle",{cx:"12",cy:"10",r:"3",key:"ilqhr7"}]]};qg.node;var ff=R(qg);var Rg={name:"mic",size:24,node:[["path",{d:"M12 19v3",key:"npa21l"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2",key:"1vc78b"}],["rect",{x:"9",y:"2",width:"6",height:"13",rx:"3",key:"s6n7sd"}]]};Rg.node;var _u=R(Rg);var Ug={name:"pen-line",size:24,node:[["path",{d:"M13 21h8",key:"1jsn5i"}],["path",{d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",key:"1a8usu"}]],aliases:["edit-3"]};Ug.node;var fl=R(Ug);var zg={name:"plus",size:24,node:[["path",{d:"M5 12h14",key:"1ays0h"}],["path",{d:"M12 5v14",key:"s699le"}]]};zg.node;var df=R(zg);var Hg={name:"save",size:24,node:[["path",{d:"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",key:"1c8476"}],["path",{d:"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",key:"1ydtos"}],["path",{d:"M7 3v4a1 1 0 0 0 1 1h7",key:"t51u73"}]]};Hg.node;var rf=R(Hg);var _g={name:"search",size:24,node:[["path",{d:"m21 21-4.34-4.34",key:"14j7rj"}],["circle",{cx:"11",cy:"11",r:"8",key:"4ej97u"}]]};_g.node;var sf=R(_g);var Pg={name:"shield-check",size:24,node:[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",key:"oel41y"}],["path",{d:"m9 12 2 2 4-4",key:"dzmm74"}]]};Pg.node;var nf=R(Pg);var Ng={name:"upload",size:24,node:[["path",{d:"M12 3v12",key:"1x0j5s"}],["path",{d:"m17 8-5-5-5 5",key:"7q97r8"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}]]};Ng.node;var Pu=R(Ng);var Fg={name:"users",size:24,node:[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",key:"1yyitq"}],["path",{d:"M16 3.128a4 4 0 0 1 0 7.744",key:"16gr8j"}],["path",{d:"M22 21v-2a4 4 0 0 0-3-3.87",key:"kshegd"}],["circle",{cx:"9",cy:"7",r:"4",key:"nufk8"}]]};Fg.node;var cf=R(Fg);var Gg={name:"x",size:24,node:[["path",{d:"M18 6 6 18",key:"1bl5f8"}],["path",{d:"m6 6 12 12",key:"d8bk6v"}]]};Gg.node;var zl=R(Gg);var Dt=typeof ALBUM_SAMPLES<"u";async function mf(e,a="GET",t){if(Dt)return fg(e,a,t);let l=await fetch("/api/"+e,{method:a,body:t,headers:{"X-Album":"local",...typeof t=="string"?{"Content-Type":"application/json"}:{}}});if(!l.ok)throw Error(l.status);return l.json()}var lr=(e,a=!1)=>Dt?dg(e,a):"/photos/"+(a?"thumb-"+e+".jpg":e),yi="image/jpeg,image/png",vi={q:"",people:"",year:"",place:""},Vg=["sg54","sg14","sample1","sample3","sample4","sample2","sample0"];function Xg(e){return e.sort((a,t)=>Vg.indexOf(a.id)-Vg.indexOf(t.id))}
+sample0:{title:"The Singapore River",place:"Clarke Quay",people:[],story:"This postcard from around 1900 shows boats moored along the Singapore River, with Fort Canning Hill and the old Read Bridge in the distance.",memo:"The inscription on the back is an AI-generated illustration.",zhMemo:"\u80CC\u9762\u9898\u8BB0\u7531\u4EBA\u5DE5\u667A\u80FD\u751F\u6210\uFF0C\u4EC5\u4F5C\u793A\u610F\u3002",credit:["\u4F5C\u8005\u4E0D\u8BE6","Unknown photographer"],file:"Singapore_Boat_Quay_ca._1900.jpg"},sample1:{title:"A Family of Three",place:"Singapore",people:["Family","Child"],story:"In this Singapore portrait from around 1900, a child sits between two adults who turn to look at the child.",memo:"From the Leiden University Libraries collection, KITLV 50187.",zhMemo:"\u83B1\u987F\u5927\u5B66\u56FE\u4E66\u9986\u9986\u85CF\uFF0C\u7F16\u53F7 50187\u3002",credit:["\u5170\u4F2F\u7279\u6444\u5F71\u516C\u53F8","G. R. Lambert & Co."],file:"KITLV_-_50187_-_Lambert_%26_Co.,_G.R._-_Singapore_-_Klingalese_family_at_Singapore_-_circa_1900.tif"},sample2:{title:"Downtown on Foot",place:"Downtown Singapore",people:["Pedestrians"],story:"On 26 August 1967, people walk past shophouses with Chinese signs as cars pass through the junction.",memo:"A street scene in downtown Singapore.",zhMemo:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3\u8857\u666F\u3002",credit:["AaronPogs","AaronPogs"],file:"Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"At the Satay Stall",place:"Singapore",people:["Hawker","Diners"],story:"A hawker fans the charcoal beneath rows of satay skewers. The photograph was taken in 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"At the Hawker Centre",place:"Singapore",people:["Diners"],story:"Diners sit around a table at a hawker centre, with a drinks stall and a handwritten menu behind them. The photograph dates from 1973 or 1974.",memo:"The exact year is unknown. The album uses 1973 for filtering.",zhMemo:"\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\uFF0C\u6309 1973 \u5E74\u5F52\u6863\u3002",credit:["Rainer Halama","Rainer Halama"],file:"Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};
+for(const {id,taken,front,zh,en} of (typeof archivePortraits==="undefined"?[]:archivePortraits)){
+  ar[id]=zh;Ci[id]=en;ALBUM_SAMPLES.push({id,taken,front,...zh,back:null});
+}
+function ql(e,a){if(!e||!Object.hasOwn(ar,e.id))return e;let t=ar[e.id],l=Ci[e.id],u={...e};for(let o of["title","place","story","memo"])e[o]===t[o]&&(u[o]=a?l[o]:o==="memo"?l.zhMemo:t[o]);return a&&(u.people=e.people.map(o=>l.people[t.people.indexOf(o)]??o)),u}function ng(e,a){if(!Object.hasOwn(Ci,e))return null;let t=Ci[e];if(t.article)return{author:t.credit[Number(a)],url:t.article,press:true};return{author:t.credit[Number(a)],url:"https://commons.wikimedia.org/wiki/File:"+t.file,licensed:ar[e].memo.includes("CC BY-SA")}}var tr=_l(dl(),1);var ig=e=>(e.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g)??[]).join("-").toLowerCase();function cg(e,a,t=[]){if(a==null)throw new Error("[lucide]: iconNode is required when icon name is used");return{name:ig(e),size:24,node:a,...t.length>0?{aliases:t}:{}}}var mg=e=>{let a="",t=!1;for(let l of e){if(l==="-"||l==="_"||l<=" "){t=a.length>0;continue}a.length===0?a+=l.toLowerCase():a+=t?l.toUpperCase():l,t=!1}return a};var pg=e=>{let a=mg(e);return a.charAt(0).toUpperCase()+a.slice(1)};var Yo=_l(dl(),1);var Xo=(...e)=>{let a=new Set;for(let t of e)if(typeof t=="string")for(let l of t.split(/\s+/))l&&a.add(l);return[...a].join(" ")};var Rl={xmlns:"http://www.w3.org/2000/svg",width:24,height:24,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"};function Ii(e){return e!=null}function Lg(e,a={}){let t=a.attributeNames??{},l=c=>t[c]??c,u=e.size??e.width??Rl.width,o=e.size??e.height??Rl.height,f=e.aliases?.filter(c=>typeof c=="string"&&c.trim()!=="").map(c=>`lucide-${c}`)??[],d=[...e.name?[`lucide-${e.name}`]:[],...f],r=a.className?.split(" ").filter(Boolean)??[],s=a.includeDefaultClasses===!1?Xo(...r):Xo("lucide",...d,...r),L=a.strokeWidth??Rl["stroke-width"];if(a.absoluteStrokeWidth){let c=Number(L)*Number(e.size??e.width??Rl.width)/Number(a.size??a.width??Rl.width);Number.isFinite(c)&&(L=c)}return["svg",{...Object.entries(Rl).reduce((c,[h,A])=>(c[l(h)]=A,c),{}),..."color"in a&&a.color&&{[l("stroke")]:a.color},..."size"in a&&Ii(a.size)&&{[l("width")]:a.size,[l("height")]:a.size},..."width"in a&&Ii(a.width)&&{[l("width")]:a.width},..."height"in a&&Ii(a.height)&&{[l("height")]:a.height},[l("stroke-width")]:L,...s&&{[l("class")]:s},[l("viewBox")]:`0 0 ${u} ${o}`,...a.hasA11yProp===!1?{[l("aria-hidden")]:"true"}:{},..."attributes"in a&&a.attributes},e.node.map(c=>{let[h,A,b]=c,k=a.nonScalingStroke?{[l("vector-effect")]:"non-scaling-stroke",...A}:A;return b?[h,k,b]:[h,k]})]}function hg(e,a={}){return Lg(e,{...a,attributeNames:{...a.attributeNames,class:"className","stroke-width":"strokeWidth","stroke-linecap":"strokeLinecap","stroke-linejoin":"strokeLinejoin","vector-effect":"vectorEffect"}})}var gg=e=>{if(e==null||typeof e!="object")return!1;for(let a in e)if(Object.prototype.hasOwnProperty.call(e,a)&&(a.startsWith("aria-")||a==="role"||a==="title")&&e[a]!=null)return!0;return!1};var Hu=_l(dl(),1),FI=(0,Hu.createContext)({});var xg=()=>(0,Hu.useContext)(FI);var Sg=(0,Yo.forwardRef)(({color:e,size:a,width:t,height:l,strokeWidth:u,absoluteStrokeWidth:o,nonScalingStroke:f,className:d="",children:r,iconNode:s=[],icon:L={node:s,aliases:[],size:24},...x},c)=>{let{size:h=24,strokeWidth:A=2,absoluteStrokeWidth:b=!1,nonScalingStroke:k=!1,color:p="currentColor",className:i=""}=xg()??{},g=gg(x),[I,T,m=[]]=hg(L,{color:e??p,width:t??a??h,height:l??a??h,strokeWidth:u??A,absoluteStrokeWidth:o??b,nonScalingStroke:f??k,className:Xo(i,d),hasA11yProp:g,attributes:x});return(0,Yo.createElement)(I,{ref:c,...T},[...m.map(([n,S])=>(0,Yo.createElement)(n,S)),...Array.isArray(r)?r:[r]])});function R(e,a=[],t=[]){let l=typeof e=="string"?cg(e,a,t):e,u=(0,tr.forwardRef)(({className:o,...f},d)=>(0,tr.createElement)(Sg,{ref:d,icon:l,className:o,...f}));return l.name&&(u.displayName=pg(l.name)),u}var Cg={name:"arrow-left",size:24,node:[["path",{d:"m12 19-7-7 7-7",key:"1l729n"}],["path",{d:"M19 12H5",key:"x3x0zl"}]]};Cg.node;var Qo=R(Cg);var Ig={name:"calendar-days",size:24,node:[["path",{d:"M8 2v3",key:"1ioesn"}],["path",{d:"M16 2v3",key:"otl347"}],["rect",{x:"3",y:"3",width:"18",height:"18",rx:"2",key:"h1oib"}],["path",{d:"M3 9h18",key:"1pudct"}],["path",{d:"M8 13h.01",key:"1sbv64"}],["path",{d:"M12 13h.01",key:"y0uutt"}],["path",{d:"M16 13h.01",key:"wip0gl"}],["path",{d:"M8 17h.01",key:"p3bg7i"}],["path",{d:"M12 17h.01",key:"p32p05"}],["path",{d:"M16 17h.01",key:"ql8jdd"}]]};Ig.node;var Zo=R(Ig);var yg={name:"camera",size:24,node:[["path",{d:"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",key:"18u6gg"}],["circle",{cx:"12",cy:"13",r:"3",key:"1vg3eu"}]]};yg.node;var jo=R(yg);var vg={name:"check",size:24,node:[["path",{d:"M20 6 9 17l-5-5",key:"1gmf2c"}]]};vg.node;var Ko=R(vg);var Ag={name:"chevron-down",size:24,node:[["path",{d:"m6 9 6 6 6-6",key:"qrunsl"}]]};Ag.node;var Jo=R(Ag);var Tg={name:"copy",size:24,node:[["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2",key:"17jyea"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",key:"zix9uf"}]]};Tg.node;var Wo=R(Tg);var wg={name:"database",size:24,node:[["ellipse",{cx:"12",cy:"5",rx:"9",ry:"3",key:"msslwz"}],["path",{d:"M3 5v14a9 3 0 0 0 18 0V5",key:"aqi0yr"}],["path",{d:"M3 12a9 3 0 0 0 18 0",key:"115u2b"}]]};wg.node;var $o=R(wg);var Dg={name:"download",size:24,node:[["path",{d:"M12 15V3",key:"m9g1x1"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}],["path",{d:"m7 10 5 5 5-5",key:"brsn70"}]]};Dg.node;var ef=R(Dg);var bg={name:"expand",size:24,node:[["path",{d:"m15 15 6 6",key:"1s409w"}],["path",{d:"m15 9 6-6",key:"ko1vev"}],["path",{d:"M21 16v5h-5",key:"1ck2sf"}],["path",{d:"M21 8V3h-5",key:"1qoq8a"}],["path",{d:"M3 16v5h5",key:"1t08am"}],["path",{d:"m3 21 6-6",key:"wwnumi"}],["path",{d:"M3 8V3h5",key:"1ln10m"}],["path",{d:"M9 9 3 3",key:"v551iv"}]]};bg.node;var Ul=R(bg);var Mg={name:"image-plus",size:24,node:[["path",{d:"M16 5h6",key:"1vod17"}],["path",{d:"M19 2v6",key:"4bpg5p"}],["path",{d:"M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5",key:"1ue2ih"}],["path",{d:"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",key:"1xmnt7"}],["circle",{cx:"9",cy:"9",r:"2",key:"af1f0g"}]]};Mg.node;var af=R(Mg);var Bg={name:"images",size:24,node:[["path",{d:"m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16",key:"9kzy35"}],["path",{d:"M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2",key:"1t0f0t"}],["circle",{cx:"13",cy:"7",r:"1",fill:"currentColor",key:"1obus6"}],["rect",{x:"8",y:"2",width:"14",height:"14",rx:"2",key:"1gvhby"}]]};Bg.node;var tf=R(Bg);var kg={name:"languages",size:24,node:[["path",{d:"m5 8 6 6",key:"1wu5hv"}],["path",{d:"m4 14 6-6 2-3",key:"1k1g8d"}],["path",{d:"M2 5h12",key:"or177f"}],["path",{d:"M7 2h1",key:"1t2jsx"}],["path",{d:"m22 22-5-10-5 10",key:"don7ne"}],["path",{d:"M14 18h6",key:"1m8k6r"}]]};kg.node;var lf=R(kg);var Eg={name:"layout-grid",size:24,node:[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1",key:"1g98yp"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1",key:"6d4xhi"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1",key:"nxv5o0"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1",key:"1bb6yr"}]]};Eg.node;var uf=R(Eg);var Og={name:"list",size:24,node:[["path",{d:"M3 5h.01",key:"18ugdj"}],["path",{d:"M3 12h.01",key:"nlz23k"}],["path",{d:"M3 19h.01",key:"noohij"}],["path",{d:"M8 5h13",key:"1pao27"}],["path",{d:"M8 12h13",key:"1za7za"}],["path",{d:"M8 19h13",key:"m83p4d"}]]};Og.node;var of=R(Og);var qg={name:"map-pin",size:24,node:[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",key:"1r0f0z"}],["circle",{cx:"12",cy:"10",r:"3",key:"ilqhr7"}]]};qg.node;var ff=R(qg);var Rg={name:"mic",size:24,node:[["path",{d:"M12 19v3",key:"npa21l"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2",key:"1vc78b"}],["rect",{x:"9",y:"2",width:"6",height:"13",rx:"3",key:"s6n7sd"}]]};Rg.node;var _u=R(Rg);var Ug={name:"pen-line",size:24,node:[["path",{d:"M13 21h8",key:"1jsn5i"}],["path",{d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",key:"1a8usu"}]],aliases:["edit-3"]};Ug.node;var fl=R(Ug);var zg={name:"plus",size:24,node:[["path",{d:"M5 12h14",key:"1ays0h"}],["path",{d:"M12 5v14",key:"s699le"}]]};zg.node;var df=R(zg);var Hg={name:"save",size:24,node:[["path",{d:"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",key:"1c8476"}],["path",{d:"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",key:"1ydtos"}],["path",{d:"M7 3v4a1 1 0 0 0 1 1h7",key:"t51u73"}]]};Hg.node;var rf=R(Hg);var _g={name:"search",size:24,node:[["path",{d:"m21 21-4.34-4.34",key:"14j7rj"}],["circle",{cx:"11",cy:"11",r:"8",key:"4ej97u"}]]};_g.node;var sf=R(_g);var Pg={name:"shield-check",size:24,node:[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",key:"oel41y"}],["path",{d:"m9 12 2 2 4-4",key:"dzmm74"}]]};Pg.node;var nf=R(Pg);var Ng={name:"upload",size:24,node:[["path",{d:"M12 3v12",key:"1x0j5s"}],["path",{d:"m17 8-5-5-5 5",key:"7q97r8"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}]]};Ng.node;var Pu=R(Ng);var Fg={name:"users",size:24,node:[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",key:"1yyitq"}],["path",{d:"M16 3.128a4 4 0 0 1 0 7.744",key:"16gr8j"}],["path",{d:"M22 21v-2a4 4 0 0 0-3-3.87",key:"kshegd"}],["circle",{cx:"9",cy:"7",r:"4",key:"nufk8"}]]};Fg.node;var cf=R(Fg);var Gg={name:"x",size:24,node:[["path",{d:"M18 6 6 18",key:"1bl5f8"}],["path",{d:"m6 6 12 12",key:"d8bk6v"}]]};Gg.node;var zl=R(Gg);var Dt=typeof ALBUM_SAMPLES<"u";async function mf(e,a="GET",t){if(Dt)return fg(e,a,t);let l=await fetch("/api/"+e,{method:a,body:t,headers:{"X-Album":"local",...typeof t=="string"?{"Content-Type":"application/json"}:{}}});if(!l.ok)throw Error(l.status);return l.json()}var lr=(e,a=!1)=>Dt?dg(e,a):"/photos/"+(a?"thumb-"+e+".jpg":e),yi="image/jpeg,image/png",vi={q:"",people:"",year:"",place:""},Vg=[...(typeof archivePortraits==="undefined"?[]:archivePortraits.map(item=>item.id)),"sg54","sg14","sample1","sample3","sample4","sample2","sample0"];function Xg(e){return e.sort((a,t)=>Vg.indexOf(a.id)-Vg.indexOf(t.id))}
 const demoPins = {
+  pg_0_6_62: [[30, 10]],
+  pg_2_8_15: [[54, 21]],
+  pg_0_1_63: [[15, 21]],
+  pg_4_8_88: [[28, 30]],
+  pg_14_0_21: [[29, 12]],
+
   sg54: [
     [13, 20],
     [35, 19],
@@ -275,7 +285,282 @@ function Viewer({ initial, photo, shown, side, update, t, url, close }) {
   );
 }
 
+const gohName = "吴一贤";
+function personKey(name) {
+  return /^(?:吴一贤|吳一賢|patrick\s+goh)$/i.test(name.trim())
+    ? gohName
+    : name.trim();
+}
+function BatchImport({ t, close, complete, initial }) {
+  const h = C.default.createElement,
+    dialog = C.useRef(null),
+    pick = C.useRef(null),
+    folder = C.useRef(null);
+  const [files, setFiles] = C.useState([]),
+    [names, setNames] = C.useState(initial),
+    [busy, setBusy] = C.useState(false),
+    [result, setResult] = C.useState(null),
+    [progress, update] = C.useState("");
+  C.useEffect(() => {
+    dialog.current.showModal();
+    return () => dialog.current?.close();
+  }, []);
+  function add(list) {
+    setFiles((old) => old.concat(Array.from(list)));
+  }
+  function picker(ref, dir = false) {
+    return h("input", {
+      ref,
+      hidden: true,
+      type: "file",
+      multiple: true,
+      accept: yi,
+      ...(dir ? { webkitdirectory: "" } : {}),
+      onChange: (ev) => {
+        add(ev.target.files);
+        ev.target.value = "";
+      },
+    });
+  }
+  const label = (f) => f.webkitRelativePath || f.name;
+  async function start() {
+    if (!files.length || busy) return;
+    setBusy(true);
+    const people = [
+      ...new Set(
+        names
+          .split(/[，,、;；\n]/)
+          .map(personKey)
+          .filter(Boolean),
+      ),
+    ];
+    const stats = { added: 0, duplicate: 0, errors: [], first: null };
+    const seen = new Set(),
+      sizes = new Set(files.map((file) => file.size));
+    try {
+      update(t("正在检查已有照片…", "Checking existing photos…"));
+      const db = await tg;
+      // Read one original at a time, including photos saved before batch import.
+      for (const id of await db.getAllKeys("album")) {
+        const item = await db.get("album", id);
+        if (!item) continue;
+        for (const blob of [item.front?.original, item.back?.original]) {
+          if (blob && sizes.has(blob.size))
+            seen.add(await ag(await blob.arrayBuffer()));
+        }
+      }
+      const stamp = Date.now();
+      for (const [idx, file] of files.entries()) {
+        update(idx + 1 + " / " + files.length + " · " + file.name);
+        let front, hash;
+        try {
+          if (file.size > 25 * 1024 * 1024) throw Error();
+          hash = await ag(await file.arrayBuffer());
+          if (seen.has(hash)) {
+            stats.duplicate++;
+            continue;
+          }
+          front = await gi(file);
+        } catch {
+          stats.errors.push(label(file));
+          continue;
+        }
+        const id = crypto.randomUUID();
+        await db.add("album", {
+          id,
+          front,
+          back: null,
+          people,
+          title: file.name.replace(/\.[^.]+$/, ""),
+          taken: "",
+          place: "",
+          memo: "",
+          story: "",
+          order: stamp - idx / files.length,
+        });
+        seen.add(hash);
+        stats.first ??= id;
+        stats.added++;
+      }
+    } catch {
+      stats.failure = t(
+        "存储中断。请检查浏览器空间，已写入的照片会保留。",
+        "Storage interrupted. Check available space. Saved photos are retained.",
+      );
+    } finally {
+      setBusy(false);
+      setResult(stats);
+      update("");
+    }
+  }
+  function finish() {
+    if (busy) return;
+    close();
+    if (result?.first) complete(result.first);
+  }
+  return h(
+    "dialog",
+    {
+      ref: dialog,
+      className: "mass",
+      onCancel: (ev) => {
+        ev.preventDefault();
+        finish();
+      },
+    },
+    h(
+      "div",
+      { className: "mass-title" },
+      h("h2", null, t("批量导入", "Batch import")),
+      h(
+        "button",
+        { disabled: busy, onClick: finish },
+        result ? t("返回相册", "View album") : t("取消", "Cancel"),
+      ),
+    ),
+    result
+      ? h(
+          "div",
+          { role: "status" },
+          h(
+            "h3",
+            null,
+            t("已导入 ", "Imported ") +
+              result.added +
+              " · " +
+              t("重复跳过 ", "Duplicates ") +
+              result.duplicate +
+              " · " +
+              t("失败 ", "Failed ") +
+              result.errors.length,
+          ),
+          result.failure && h("p", null, result.failure),
+          result.errors.length > 0 &&
+            h(
+              "p",
+              null,
+              t(
+                "格式、大小或文件异常：",
+                "Check file size, format or integrity: ",
+              ) + result.errors.join("、"),
+            ),
+          h(
+            "p",
+            null,
+            t(
+              "仅存于本浏览器，请及时导出完整备份。",
+              "Stored only in this browser. Export a full backup.",
+            ),
+          ),
+        )
+      : h(
+          "fieldset",
+          { disabled: busy },
+          picker(pick),
+          picker(folder, true),
+          h(
+            "div",
+            {
+              className: "dropzone",
+              onDragOver: (ev) => ev.preventDefault(),
+              onDrop: (ev) => {
+                ev.preventDefault();
+                if (!busy) add(ev.dataTransfer.files);
+              },
+            },
+            h(
+              "div",
+              { className: "actions" },
+              h(
+                "button",
+                { className: "primary", onClick: () => pick.current.click() },
+                t("多选照片", "Select photos"),
+              ),
+              h(
+                "button",
+                { onClick: () => folder.current.click() },
+                t("选择文件夹", "Choose folder"),
+              ),
+            ),
+            h(
+              "small",
+              null,
+              t(
+                "可拖入照片 · JPG / PNG · 每张 ≤ 25 MB、5000 万像素",
+                "Drop JPG / PNG files · up to 25 MB and 50 MP each",
+              ),
+            ),
+          ),
+          h(
+            "label",
+            null,
+            t(
+              "统一添加人物（选填，逗号分隔）",
+              "Tag everyone in this batch (optional, comma-separated)",
+            ),
+            h("input", {
+              value: names,
+              onChange: (ev) => setNames(ev.target.value),
+              placeholder: t("例如：吴一贤", "e.g. Patrick Goh"),
+            }),
+          ),
+          h(
+            "button",
+            {
+              className: "link",
+              onClick: () =>
+                setNames((old) =>
+                  [
+                    ...new Set([
+                      ...old
+                        .split(/[，,、;；]/)
+                        .map(personKey)
+                        .filter(Boolean),
+                      gohName,
+                    ]),
+                  ].join(", "),
+                ),
+            },
+            "+ 吴一贤 · Patrick Goh",
+          ),
+          h(
+            "small",
+            null,
+            t(
+              "仅在每张照片都包含该人物时添加。相同文件会跳过，已有标注不会被修改。",
+              "Only tag people in every photo. Identical files are skipped without changing existing notes.",
+            ),
+          ),
+          h(
+            "div",
+            { className: "queue" },
+            files.map((file, idx) =>
+              h(
+                "div",
+                { key: idx },
+                h("span", null, label(file)),
+                h(
+                  "button",
+                  {
+                    onClick: () => setFiles(files.filter((_, i) => i !== idx)),
+                  },
+                  t("移除", "Remove"),
+                ),
+              ),
+            ),
+          ),
+          h("div", { role: "status" }, progress),
+          h(
+            "button",
+            { className: "primary", disabled: !files.length, onClick: start },
+            t("开始导入", "Import") + " · " + files.length,
+          ),
+        ),
+  );
+}
+
 function GI() {
+  const [importing, openImport] = C.useState(false);
   let [e, a] = (0, C.useState)(
       localStorage.getItem(Dt ? "inputdemo.lang" : "lang") === "en",
     ),
@@ -550,7 +835,11 @@ function GI() {
     }, [e]),
     (0, C.useEffect)(() => {
       let y = (M) => {
-        M.key === "Escape" && !E && !p && (h ? A("") : ve && H());
+        M.key === "Escape" &&
+          !document.querySelector("dialog[open]") &&
+          !E &&
+          !p &&
+          (h ? A("") : ve && H());
       };
       return (
         window.addEventListener("keydown", y),
@@ -669,14 +958,25 @@ function GI() {
     (r(y), k(""), a(!e));
   }
   function Me(y) {
-    return [y.title, y.taken, y.place, ...y.people, y.story, y.memo]
+    return [
+      y.title,
+      y.taken,
+      y.place,
+      ...y.people,
+      y.story,
+      y.memo,
+      y.people.some((name) => personKey(name) === gohName)
+        ? "吴一贤 吳一賢 Patrick Goh"
+        : "",
+    ]
       .join(" ")
       .toLowerCase()
       .includes(d.q.trim().toLowerCase());
   }
+  const toPortraits = new URLSearchParams(location.search).get("person")==="patrick-goh";
   const [view, viewAs] = C.useState("album"),
     [missing, setMissing] = C.useState(""),
-    [who, choose] = C.useState(""),
+    [who, choose] = C.useState(toPortraits ? gohName : ""),
     [selected, pick] = C.useState([]);
   const labels = {
     taken: t("时间", "Date"),
@@ -691,6 +991,16 @@ function GI() {
     a.taken.localeCompare(b.taken);
   const profiles = new Map([
     [
+      gohName,
+      [
+        "",
+        t(
+          "Patrick Goh · 鼎艺团、亿达宇航",
+          "吴一贤 · Ding Yi and Avitra Aerospace",
+        ),
+      ],
+    ],
+    [
       "李光耀",
       [
         "1923",
@@ -703,11 +1013,17 @@ function GI() {
     ["李进坤", ["", t("李光耀的父亲", "Father of Lee Kuan Yew")]],
     ["吴丹", ["", t("联合国第三任秘书长", "Third UN Secretary-General")]],
   ]);
+  C.useEffect(()=>{
+    const page=new URL(location.href);
+    if(who===gohName)page.searchParams.set("person","patrick-goh");
+    else if(page.searchParams.get("person")==="patrick-goh")page.searchParams.delete("person");
+    if(page.href!==location.href)history.replaceState(history.state,"",page);
+  },[who]);
   const names = new Map();
   for (const [idx, photo] of l.entries()) {
-    photo.people.forEach((name, i) => names.set(name, j[idx].people[i]));
+    photo.people.forEach((name, i) => names.set(personKey(name), personKey(name)===gohName?t(gohName,"Patrick Goh"):j[idx].people[i]));
     for (const [name, birth, bio] of readProfiles(photo))
-      profiles.set(name, [birth, bio]);
+      profiles.set(personKey(name), [birth, bio]);
   }
   const action = (text, fn, on = false) =>
     el(
@@ -730,7 +1046,7 @@ function GI() {
         [...form].map(([k, v]) => [k, v.trim()]).filter(([k, v]) => v),
       );
     const ids = profile
-      ? l.filter((item) => item.people.includes(who)).map((item) => item.id)
+      ? l.filter((item) => item.people.some(name=>personKey(name)===who)).map((item) => item.id)
       : selected;
     if (!ids.length || (!profile && !Object.keys(values).length))
       return ae(t("请选择照片并填写资料", "Choose photos and enter details"));
@@ -759,7 +1075,7 @@ function GI() {
         const item = await tx.store.get(id);
         if (profile)
           item.profiles = [
-            ...readProfiles(item).filter((row) => row[0] !== who),
+            ...readProfiles(item).filter((row) => personKey(row[0]) !== who),
             [who, values.birth || "", values.bio || ""],
           ];
         else {
@@ -800,6 +1116,25 @@ function GI() {
         "div",
         { className: "actions" },
         nav.map(([key, title]) => action(title, () => mode(key), view === key)),
+        el(
+          "button",
+          {
+            className: "batch-entry",
+            onClick: () => {
+              if (!fe) openImport(true);
+              else ae(t("请先保存当前照片", "Save the current photo first"));
+            },
+          },
+          t("批量导入", "Batch import"),
+        ),
+        action(
+          "吴一贤 · Patrick Goh",
+          () => {
+            mode("album");
+            if(who!==gohName)choose(gohName);
+          },
+          who === gohName,
+        ),
       ),
       el(
         "div",
@@ -849,7 +1184,7 @@ function GI() {
                 },
                 value +
                   " · " +
-                  l.filter((item) => item.people.includes(key)).length,
+                  l.filter((item) => item.people.some(name=>personKey(name)===key)).length,
               ),
             ),
           ),
@@ -915,7 +1250,7 @@ function GI() {
   let Za = j.filter(
       (y, M) =>
         (!missing || gaps(y, missing)) &&
-        (!who || l[M].people.includes(who)) &&
+        (!who || l[M].people.some(name=>personKey(name)===who)) &&
         (!pending || incomplete(y)) &&
         (!d.people || y.people.includes(d.people)) &&
         (!d.year || yearOf(y.taken) === d.year) &&
@@ -1069,7 +1404,7 @@ function GI() {
           C.default.createElement(
             "h2",
             null,
-            pending ? t("待整理", "Incomplete") : t("全部照片", "All photos"),
+            who ? (names.get(who)||who) : pending ? t("待整理", "Incomplete") : t("全部照片", "All photos"),
           ),
           C.default.createElement("span", { className: "count" }, Za.length),
           C.default.createElement(
@@ -1273,7 +1608,7 @@ function GI() {
                   "button",
                   {
                     className: "zoom",
-                    "aria-label": t("\u67E5\u770B\u539F\u56FE", "Original"),
+                    "aria-label": y.id.startsWith("pg_")?t("查看预览","Preview"):t("查看原图","Original"),
                     onClick: () => {
                       (y.id === o?.id || Re()) &&
                         (y.id !== o?.id && F(l.find((M) => M.id === y.id)),
@@ -1405,7 +1740,7 @@ function GI() {
               "button",
               { className: "preview", onClick: () => inspect(true) },
               C.default.createElement("img", {
-                alt: z.title || t("\u67E5\u770B\u539F\u56FE", "View original"),
+                alt: z.title || (be?.press?t("查看预览","View preview"):t("查看原图","View original")),
                 src: lr(x ? o.back : o.front, !ve),
               }),
               C.default.createElement(Ul, { size: 17 }),
@@ -1418,7 +1753,7 @@ function GI() {
                 "button",
                 { className: "link", onClick: () => A("zoom") },
                 C.default.createElement(Ul, { size: 17 }),
-                t("\u67E5\u770B\u539F\u56FE", "View original"),
+                (be?.press?t("查看预览","View preview"):t("查看原图","View original")),
               ),
               x &&
                 C.default.createElement(
@@ -1524,6 +1859,7 @@ function GI() {
             t("\u8865\u5145\u4FE1\u606F", "Additional information"),
             !0,
           ),
+          be?.press && el("a",{className:"pressSource",href:be.url,target:"_blank",rel:"noreferrer"},t("预览图来源 · ","Preview source · ")+be.author+" ↗"),
           be &&
             C.default.createElement(
               "details",
@@ -1540,23 +1876,30 @@ function GI() {
               C.default.createElement(
                 "a",
                 { href: be.url, target: "_blank", rel: "noreferrer" },
-                t("\u7EF4\u57FA\u5171\u4EAB\u8D44\u6E90", "Wikimedia Commons"),
+                be.press
+                  ? t("查看来源", "View source")
+                  : t("维基共享资源", "Wikimedia Commons"),
               ),
               " \xB7 ",
-              be.licensed
-                ? C.default.createElement(
-                    "a",
-                    {
-                      href: "https://creativecommons.org/licenses/by-sa/4.0/",
-                      target: "_blank",
-                      rel: "noreferrer",
-                    },
-                    t(
-                      "\u7F72\u540D\uFF0D\u76F8\u540C\u65B9\u5F0F\u5171\u4EAB 4.0",
-                      "CC BY-SA 4.0",
-                    ),
+              be.press
+                ? t(
+                    "预览图 · 版权归原权利人",
+                    "Preview · Rights retained by the owner",
                   )
-                : t("\u516C\u6709\u9886\u57DF", "Public domain"),
+                : be.licensed
+                  ? C.default.createElement(
+                      "a",
+                      {
+                        href: "https://creativecommons.org/licenses/by-sa/4.0/",
+                        target: "_blank",
+                        rel: "noreferrer",
+                      },
+                      t(
+                        "\u7F72\u540D\uFF0D\u76F8\u540C\u65B9\u5F0F\u5171\u4EAB 4.0",
+                        "CC BY-SA 4.0",
+                      ),
+                    )
+                  : t("\u516C\u6709\u9886\u57DF", "Public domain"),
             ),
           C.default.createElement(
             "div",
@@ -1586,6 +1929,16 @@ function GI() {
           ),
         ),
     ),
+    importing &&
+      el(BatchImport, {
+        t,
+        initial: who,
+        close: () => openImport(false),
+        complete: (id) => {
+          mode("album");
+          de(() => G(id));
+        },
+      }),
     viewer &&
       o &&
       el(Viewer, {

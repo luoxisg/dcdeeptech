@@ -988,3 +988,18 @@ body:has(.proof){overflow:hidden}
 .proof .actions button.active{background:#aee8d2;color:#143c33}
 .proof .actions{max-height:25vh;overflow:auto}
 .proof .pin{border-radius:50%}
+
+.mass{width:min(94vw,620px);max-height:88dvh;border:0;border-radius:18px;color:#233c33;padding:20px;overflow-wrap:anywhere}
+.mass::backdrop{background:#10221ebf}
+.mass-title,.queue>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mass fieldset{min-width:0;margin:0;border:0;padding:0}
+.mass fieldset>button.primary{margin-top:18px;width:100%}
+.mass label input{width:100%;margin-top:6px}
+.mass small{display:block;color:#49645c;font-size:15px}
+.mass button:disabled{opacity:.55;cursor:default}
+.mass .dropzone{border:2px dashed #99b6aa;padding:12px;border-radius:12px;margin:16px 0;background:#f3f8f5}
+.mass .queue{max-height:20dvh;overflow:auto;margin-top:12px}
+.queue>div{border-bottom:1px solid var(--line);padding:4px 0;font-size:15px}
+.mass .queue button{min-height:38px;flex:none;padding:4px 9px;font-size:15px}
+.actions .batch-entry{background:#206651;color:white}
+.pressSource{display:block;margin:14px 0 6px;color:var(--green);font-size:16px;overflow-wrap:anywhere}
