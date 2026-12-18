@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Industrial Vision IPC · DCDeepTech</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f4faff;background:#071c2d;font:16px/1.55 system-ui;min-height:100svh;display:grid;place-items:center;background-image:radial-gradient(#295066 1px,transparent 1px);background-size:24px 24px}
+main{width:min(92%,670px);background:linear-gradient(130deg,#13364c,#0b2437);border:1px solid #35586a;border-radius:20px;padding:clamp(23px,6vw,54px);box-shadow:0 24px 60px #03121d}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#75e3dd;font:600 14px monospace;letter-spacing:1px}
+span{border:1px solid #41717b;border-radius:24px;padding:5px 12px;font-size:11px}
+h1{margin:38px 0 0;font-size:clamp(23px,5vw,36px);letter-spacing:-.7px}
+p{margin:4px 0;color:#b6cddd}
+section{margin-top:30px;border-top:1px solid #37566a;padding-top:24px}
+a{display:block;text-decoration:none;text-align:center;padding:14px;background:#70e5d6;color:#092b38;font-weight:bold;border-radius:9px;margin-bottom:18px}
+a:hover{background:#a7f9eb}
+small{display:block;color:#a2bece;font-size:14px;margin-top:6px}
+[hidden]{display:none}
+</style>
+<main>
+<header>DCDEEPTECH / IPC <span>PRIVATE</span></header>
+<h1>工业视觉 IPC 决策工作台</h1>
+<p>Industrial Vision IPC Decision Intelligence</p>
+<section>
+<a hidden id="launch" rel="noreferrer">进入工作台　Open workspace →</a>
+<div id="locked">请在此浏览器中打开你的专属访问链接。<small>Open your personal access link in this browser to connect your private workspace.</small></div>
+<div hidden id="connected">请使用已授权的账号登录私有工作台。<small>Sign in with your authorized account. This page does not collect credentials.</small></div>
+</section>
+</main>
+<script src="/ipc/login.js"></script>
+</html>
