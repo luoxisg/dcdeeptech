@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Industrial Vision IPC · DCDeepTech</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f4faff;background:#071c2d;font:16px/1.55 system-ui;min-height:100svh;display:grid;place-items:center;background-image:radial-gradient(#295066 1px,transparent 1px);background-size:24px 24px}
+main{width:min(92%,820px);background:linear-gradient(130deg,#13364c,#0b2437);border:1px solid #35586a;border-radius:20px;padding:clamp(23px,6vw,54px);box-shadow:0 24px 60px #03121d}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#75e3dd;font:600 14px monospace;letter-spacing:1px}
+span{border:1px solid #41717b;border-radius:24px;padding:5px 12px;font-size:11px}
+h1{margin:38px 0 0;font-size:clamp(23px,5vw,36px);letter-spacing:-.7px}
+p{margin:4px 0;color:#b6cddd}
+section{margin-top:30px;border-top:1px solid #37566a;padding-top:24px}
+a{display:block;text-decoration:none;text-align:center;padding:14px;background:#70e5d6;color:#092b38;font-weight:bold;border-radius:9px;margin-bottom:18px}
+a:hover{background:#a7f9eb}
+small{display:block;color:#a2bece;font-size:14px;margin-top:6px}
+[hidden]{display:none}
+
+.modules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0}
+.modules a{text-align:left;color:white;background:#102a3e;border:1px solid #3b5669;padding:18px;margin:0;font-size:16px}
+.modules a[href]:hover{background:#174861;border-color:#6aded7}
+.modules a:not([href]){cursor:default}
+.modules svg{display:block;width:100%;height:62px;margin-bottom:14px;color:#63dbd1}
+.modules small{font-weight:400;font-size:13px}
+@media(max-width:620px){.modules{grid-template-columns:1fr}.modules a{padding:14px}.modules svg{width:90px;height:46px;float:right;margin:0}.modules small{margin:0}}
+</style>
+<main>
+<header>DCDEEPTECH / IPC 2.0 <span>PRIVATE</span></header>
+<h1>工业视觉 IPC 决策工作台</h1>
+<p>Industrial Vision IPC Decision Intelligence</p>
+<div class="modules">
+<a data-path="council"><svg viewBox="0 0 150 60" aria-hidden="true" fill="none" stroke="currentColor"><path d="M75 2 130 30 75 58 20 30Z M75 13 108 30 75 47 42 30Z M75 2V58 M20 30H130" opacity=".4"/><path d="M75 5 103 30 75 46 28 30Z" fill="#50dcd633" stroke-width="2"/></svg>联合评分<small>Panel scoring · AHP</small></a>
+<a data-path="stress"><svg viewBox="0 0 150 60" aria-hidden="true" stroke-width="8"><path d="M18 9H75 M36 23H75 M40 37H75 M59 51H75" stroke="#daa15a"/><path d="M75 9H133 M75 23H121 M75 37H91 M75 51H88" stroke="currentColor"/></svg>风险模拟<small>Risk simulation</small></a>
+<a data-path="board"><svg viewBox="0 0 150 60" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2"><rect x="28" y="2" width="94" height="45" rx="4"/><path d="M75 47V57M55 57H95M40 36L60 21 78 29 106 11"/></svg>董事会演示<small>Boardroom briefing</small></a>
+</div>
+<section>
+<a hidden id="launch" rel="noreferrer">进入工作台　Open workspace →</a>
+<div id="locked">请在此浏览器中打开你的专属访问链接。<small>Open your personal access link in this browser to connect your private workspace.</small></div>
+<div hidden id="connected">选择上方模块或进入工作台。仅限已授权账号。<small>Choose a module or open the workspace with your authorized account.</small></div>
+</section>
+</main>
+<script src="/ipc/login.js"></script>
+</html>
