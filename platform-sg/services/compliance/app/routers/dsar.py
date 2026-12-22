@@ -7,7 +7,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from .models import _conn, DsarRow
+from db.models import _conn, DsarRow
 
 _VALID_TYPES = {"access", "correction", "deletion", "withdrawal"}
 _VALID_STATUSES = {"pending", "verifying", "processing", "completed", "rejected"}

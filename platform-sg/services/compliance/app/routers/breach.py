@@ -12,7 +12,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from .models import _conn, BreachRow
+from db.models import _conn, BreachRow
 
 logger = logging.getLogger("compliance.breach")
 

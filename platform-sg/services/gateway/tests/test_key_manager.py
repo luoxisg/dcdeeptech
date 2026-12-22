@@ -19,18 +19,18 @@ def test_key_id_has_correct_prefix():
 
 def test_hash_and_verify_round_trip():
     key = generate_key()
-    hashed, salt = hash_key(key)
-    assert verify_key(key, hashed, salt) is True
+    salt, hashed = hash_key(key)
+    assert verify_key(key, salt, hashed) is True
 
 
 def test_wrong_key_fails_verification():
     key = generate_key()
     wrong_key = generate_key()
-    hashed, salt = hash_key(key)
-    assert verify_key(wrong_key, hashed, salt) is False
+    salt, hashed = hash_key(key)
+    assert verify_key(wrong_key, salt, hashed) is False
 
 
 def test_hash_is_not_plaintext():
     key = generate_key()
-    hashed, _ = hash_key(key)
+    _, hashed = hash_key(key)
     assert key not in hashed

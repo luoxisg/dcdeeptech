@@ -6,7 +6,7 @@ import secrets
 from datetime import datetime, timezone
 from typing import Optional
 
-from .models import _conn, ConsentRow
+from db.models import _conn, ConsentRow
 
 _VALID_BASES = {"explicit", "legitimate_interest", "contractual", "withdrawn"}
 

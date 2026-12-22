@@ -14,6 +14,16 @@ import secrets
 _KEY_PREFIX = "sk-dcdt"
 
 
+def generate_key() -> str:
+    """Generate the secret part of a key: ``sk-dcdt-<random>``."""
+    return f"{_KEY_PREFIX}-{secrets.token_urlsafe(32)}"
+
+
+def generate_key_id() -> str:
+    """Generate a short, non-secret key identifier: ``kdcdt_<random>``."""
+    return f"kdcdt_{secrets.token_urlsafe(8)}"
+
+
 def generate_api_key() -> tuple[str, str]:
     """
     Generate a new DCDeepTech API key.
@@ -23,10 +33,7 @@ def generate_api_key() -> tuple[str, str]:
         - full_key  — returned to caller ONCE; never stored in plaintext
         - key_id    — stable identifier for audit / management operations
     """
-    key_id = f"kdcdt_{secrets.token_urlsafe(8)}"
-    random_part = secrets.token_urlsafe(32)
-    full_key = f"{_KEY_PREFIX}-{random_part}"
-    return full_key, key_id
+    return generate_key(), generate_key_id()
 
 
 def extract_prefix(key: str) -> str:
