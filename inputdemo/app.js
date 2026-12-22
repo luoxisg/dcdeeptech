@@ -361,14 +361,349 @@ Error generating stack: `+l.message+`
         throw Error("invalid date");
     }
   }
-  function UI(e){if(typeof e!="string"||e.length>35e6)throw Error("size");return Uint8Array.from(atob(e),a=>a.charCodeAt(0))}async function gi(e){if(!e||e.size>25*1024**2)throw Error("size");let a=new Uint8Array(await e.arrayBuffer()),t=a[0]===255&&a[1]===216?"image/jpeg":a[0]===137&&a[1]===80?"image/png":null;if(!t)throw Error("format");let l=new Blob([a],{type:t}),u=await createImageBitmap(l);try{let{width:o,height:f}=u;if(o*f>5e7)throw Error("dimensions");let d=Math.min(1,640/Math.max(o,f)),r=document.createElement("canvas");r.width=Math.max(1,Math.round(o*d)),r.height=Math.max(1,Math.round(f*d)),r.getContext("2d").drawImage(u,0,0,r.width,r.height);let s=await new Promise(L=>r.toBlob(L,"image/jpeg",.87));if(!s)throw Error("thumbnail");return{original:l,thumb:s}}finally{u.close()}}async function ag(e){let a=await crypto.subtle.digest("SHA-256",e);return Array.from(new Uint8Array(a),t=>t.toString(16).padStart(2,"0")).join("")}function ug(e){return JSON.stringify([...ol.slice(0,7).map(a=>e[a]),e.front.original.size,e.back?.original.size,e.order])}async function zI(e){let a=new Map;for(let l of ALBUM_SAMPLES){let u=await e.get("album",l.id);if(!u||u.title===l.title)continue;let o=async d=>d?await ag(await d.original.arrayBuffer())+".jpg":null,f=[u.id,await o(u.front),await o(u.back),...ol.slice(1,7).map(d=>u[d])];LEGACY[l.id]?.includes(await ag(new TextEncoder().encode(JSON.stringify(f))))&&a.set(u.id,ug(u))}let t=ALBUM_SAMPLES.filter(l=>a.has(l.id));t.length&&await Si(e,t,!1,a)}async function Si(e,a,t=!1,l=null,onlyMissing=false){if(!Array.isArray(a)||!a.length||new Set(a.map(d=>d.id)).size!==a.length)throw Error("invalid records");let u=[];for(let d of a){lg(d);let r=Object.fromEntries(ol.slice(0,7).map(s=>[s,d[s]]));if(d.pins)r.pins=pins(d);if(d.profiles)r.profiles=readProfiles(d);for(let s of["front","back"])r[s]=s==="back"&&!d.back?null:await gi(new Blob([UI(d[s])]));u.push(r)}let o=e.transaction("album","readwrite");if(t&&await o.store.count())return;let f=Date.now();for(let[d,r]of u.entries()){let s=await o.store.get(r.id);if(onlyMissing&&s)continue;l&&(!s||l.get(r.id)!==ug(s))||await o.store.put({...r,order:s?.order??f+d/u.length})}return await o.done,u.length}async function HI(){let e=await Wh("inputdemo-family-album",1,{upgrade(a){a.createObjectStore("album",{keyPath:"id"})}});if(await e.count("album")){
+  function UI(e){if(typeof e!="string"||e.length>35e6)throw Error("size");return Uint8Array.from(atob(e),a=>a.charCodeAt(0))}async function gi(e){if(!e||e.size>25*1024**2)throw Error("size");let a=new Uint8Array(await e.arrayBuffer()),t=a[0]===255&&a[1]===216?"image/jpeg":a[0]===137&&a[1]===80?"image/png":a[0]===82&&a[1]===73&&a[2]===70&&a[3]===70&&a[8]===87&&a[9]===69&&a[10]===66&&a[11]===80?"image/webp":null;if(!t)throw Error("format");let l=new Blob([a],{type:t}),u=await createImageBitmap(l);try{let{width:o,height:f}=u;if(o*f>5e7)throw Error("dimensions");let d=Math.min(1,640/Math.max(o,f)),r=document.createElement("canvas");r.width=Math.max(1,Math.round(o*d)),r.height=Math.max(1,Math.round(f*d)),r.getContext("2d").drawImage(u,0,0,r.width,r.height);let s=await new Promise(L=>r.toBlob(L,"image/jpeg",.87));if(!s)throw Error("thumbnail");return{original:l,thumb:s}}finally{u.close()}}async function ag(e){let a=await crypto.subtle.digest("SHA-256",e);return Array.from(new Uint8Array(a),t=>t.toString(16).padStart(2,"0")).join("")}
+  const DF_SEALED="[已封存 / SEALED]";
+  const DF_VERIFICATIONS=["unverified","confirmed","conflict"];
+  const DF_SENSITIVITIES=["public","family","sealed"];
+  const DF_ASSET_TYPES=[
+    ["photos","老照片","Photograph"],
+    ["genealogy","族谱书页","Genealogy page"],
+    ["documents","证件与档案","Document"],
+    ["manuscripts","手稿与信件","Manuscript"],
+    ["negatives","底片","Negative"],
+    ["slides","幻灯片","Slide"],
+  ];
+  const DF_REL_ROLES=[
+    ["父亲","Father"],
+    ["母亲","Mother"],
+    ["配偶","Spouse"],
+    ["子女","Child"],
+    ["兄弟姐妹","Sibling"],
+    ["其他亲属","Relative"],
+  ];
+  const dfAssetIds=new Set(DF_ASSET_TYPES.map(x=>x[0]));
+  function dfNormalizeName(name){
+    return String(name||"").normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("en");
+  }
+  async function dfPersonId(name){
+    const norm=dfNormalizeName(name);
+    if(!norm)return "";
+    if(globalThis.crypto?.subtle)return ag(new TextEncoder().encode(norm));
+    let h=2166136261;
+    for(let i=0;i<norm.length;i++)h=Math.imul(h^norm.charCodeAt(i),16777619);
+    return "fnv1a-"+(h>>>0).toString(16).padStart(8,"0");
+  }
+  function dfSampleDefault(id){
+    if(["sg54","sg14","sample2"].includes(id))return {verification:"confirmed",sensitivity:"public",source:id==="sg54"?"UN Photo/Teddy Chen":id==="sg14"?"The Straits Times archive":"Wikimedia Commons"};
+    if(["sample0","sample1","sample3","sample4"].includes(id))return {verification:"unverified",sensitivity:"public",source:id==="sample1"?"Leiden University Libraries, KITLV 50187":"Wikimedia Commons"};
+    if(String(id||"").startsWith("pg_"))return {verification:"unverified",sensitivity:"family",source:"Press archive preview (rights retained by owner)"};
+    return {verification:"unverified",sensitivity:"family",source:""};
+  }
+  function normDf(raw,id=""){
+    const base=dfSampleDefault(id);
+    const d=raw&&typeof raw==="object"?raw:{};
+    const consent=d.consent&&typeof d.consent==="object"?d.consent:{};
+    return {
+      verification:DF_VERIFICATIONS.includes(d.verification)?d.verification:base.verification,
+      sensitivity:DF_SENSITIVITIES.includes(d.sensitivity)?d.sensitivity:base.sensitivity,
+      assetType:dfAssetIds.has(d.assetType)?d.assetType:"photos",
+      source:typeof d.source==="string"?d.source:base.source,
+      controlledReference:typeof d.controlledReference==="string"?d.controlledReference:"",
+      conflictNote:typeof d.conflictNote==="string"?d.conflictNote:"",
+      oralStatus:["none","needs_review","approved"].includes(d.oralStatus)?d.oralStatus:"none",
+      verifiedBy:typeof d.verifiedBy==="string"?d.verifiedBy:"",
+      verifiedAt:typeof d.verifiedAt==="string"?d.verifiedAt:"",
+      consent:{
+        recording:!!consent.recording,
+        familyShare:!!consent.familyShare,
+        aiProcessing:!!consent.aiProcessing,
+        publicDisplay:!!consent.publicDisplay,
+      },
+    };
+  }
+  function splitTags(val){
+    if(Array.isArray(val))return [...new Set(val.map(s=>String(s||"").trim()).filter(Boolean))];
+    return [...new Set(String(val||"").split(/[，,、;；\n]/).map(s=>s.trim()).filter(Boolean))];
+  }
+  function normPerson(raw,key){
+    const p=raw&&typeof raw==="object"?raw:{};
+    const rels=Array.isArray(p.relations)?p.relations.filter(r=>r&&typeof r.name==="string"&&r.name.trim()).map(r=>({role:String(r.role||"其他亲属").trim(),name:r.name.trim()})):[];
+    return {
+      key:String(key||p.key||p.displayName||"").trim(),
+      displayName:String(p.displayName||key||"").trim(),
+      birthYear:String(p.birthYear||"").trim(),
+      zi:String(p.zi||"").trim(),
+      hao:String(p.hao||"").trim(),
+      aliases:splitTags(p.aliases),
+      dialectAliases:splitTags(p.dialectAliases),
+      englishAliases:splitTags(p.englishAliases),
+      oldPlaceTags:splitTags(p.oldPlaceTags),
+      generation:String(p.generation||"").trim(),
+      branch:String(p.branch||"").trim(),
+      relations:rels,
+      sensitivity:DF_SENSITIVITIES.includes(p.sensitivity)?p.sensitivity:"family",
+      bio:String(p.bio||"").trim(),
+    };
+  }
+  const dfCrcTable=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let b=0;b<8;b++)c=(c>>>1)^(c&1?0xedb88320:0);t[i]=c>>>0;}return t;})();
+  function dfCrc32(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++)crc=dfCrcTable[(crc^bytes[i])&255]^(crc>>>8);return (crc^0xffffffff)>>>0;}
+  function dfCreateZipBlob(files){
+    const enc=new TextEncoder();
+    if(!Array.isArray(files)||files.length>65535)throw Error("ZIP Store requires at most 65535 files.");
+    const parts=[],directory=[],seen=new Set();
+    let offset=0,dirSize=0;
+    const hdr=sz=>{const bytes=new Uint8Array(sz);return {bytes,view:new DataView(bytes.buffer)};};
+    for(const file of files){
+      const path=String(file.path).normalize("NFC");
+      if(!path||path.startsWith("/")||path.includes("\\")||path.includes("\0")||path.includes(":")||path.split("/").some(p=>!p||p==="."||p==="..")||seen.has(path.toLowerCase()))throw Error("Unsafe or duplicate ZIP path: "+path);
+      seen.add(path.toLowerCase());
+      const name=enc.encode(path);
+      const data=file.bytes instanceof Uint8Array?file.bytes:enc.encode(String(file.content??""));
+      if(name.length>65535||data.length>0xffffffff||offset+30+name.length+data.length>0xffffffff)throw Error("ZIP64 is not supported.");
+      const crc=dfCrc32(data),local=hdr(30),central=hdr(46);
+      local.view.setUint32(0,0x04034b50,true);local.view.setUint16(4,20,true);local.view.setUint16(6,0x0800,true);local.view.setUint16(12,0x21,true);
+      local.view.setUint32(14,crc,true);local.view.setUint32(18,data.length,true);local.view.setUint32(22,data.length,true);local.view.setUint16(26,name.length,true);
+      central.view.setUint32(0,0x02014b50,true);central.view.setUint16(4,20,true);central.view.setUint16(6,20,true);central.view.setUint16(8,0x0800,true);central.view.setUint16(14,0x21,true);
+      central.view.setUint32(16,crc,true);central.view.setUint32(20,data.length,true);central.view.setUint32(24,data.length,true);central.view.setUint16(28,name.length,true);central.view.setUint32(42,offset,true);
+      parts.push(local.bytes,name,data);directory.push(central.bytes,name);
+      offset+=30+name.length+data.length;dirSize+=46+name.length;
+    }
+    if(offset+dirSize+22>0xffffffff)throw Error("ZIP64 is not supported.");
+    const end=hdr(22);
+    end.view.setUint32(0,0x06054b50,true);end.view.setUint16(8,files.length,true);end.view.setUint16(10,files.length,true);end.view.setUint32(12,dirSize,true);end.view.setUint32(16,offset,true);
+    return new Blob([...parts,...directory,end.bytes],{type:"application/zip"});
+  }
+  function dfDownloadBlob(blob,filename){
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=filename;document.body.appendChild(a);
+    try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4);}
+  }
+  function dfCanViewRecord(sens,role,includeSealed){
+    if(sens==="sealed")return role==="owner"&&includeSealed===true;
+    if(role==="public")return sens==="public";
+    return true;
+  }
+  async function dfBuildExportData({role="owner",includeSealed=false,includePhotos=true,peopleMap=new Map(),en=false}={}){
+    const db=await(tg??=HI());
+    const rows=await og(db);
+    const enc=new TextEncoder();
+    const nowIso=new Date().toISOString();
+    const personIdCache=new Map();
+    const getPid=async name=>{const k=personKey(name);if(!personIdCache.has(k))personIdCache.set(k,await dfPersonId(k));return personIdCache.get(k);};
+    const allKeys=new Set([...peopleMap.keys()]);
+    for(const item of rows)for(const p of item.people||[])allKeys.add(personKey(p));
+    const peopleOut=[];
+    for(const key of [...allKeys].sort()){
+      const rec=normPerson(peopleMap.get(key),key);
+      const id=await getPid(key);
+      const visible=dfCanViewRecord(rec.sensitivity,role,includeSealed);
+      peopleOut.push(visible?{
+        id,
+        displayName:rec.displayName||key,
+        birthYear:rec.birthYear||null,
+        zi:rec.zi||null,
+        hao:rec.hao||null,
+        aliases:rec.aliases,
+        dialectAliases:rec.dialectAliases,
+        englishAliases:rec.englishAliases,
+        oldPlaceTags:rec.oldPlaceTags,
+        generation:rec.generation||null,
+        branch:rec.branch||null,
+        relations:rec.relations,
+        bio:rec.bio||"",
+        sensitivity:rec.sensitivity,
+      }:{id,sensitivity:rec.sensitivity,redacted:true,text:DF_SEALED});
+    }
+    const facts=[],albumRecords=[],ragChunks=[],binaryFiles=[];
+    let confirmedCount=0,unverifiedCount=0,conflictCount=0,sealedCount=0,redactedCount=0;
+    for(const item of rows){
+      const d=normDf(item.df,item.id);
+      if(d.verification==="confirmed")confirmedCount++;
+      else if(d.verification==="conflict")conflictCount++;
+      else unverifiedCount++;
+      if(d.sensitivity==="sealed")sealedCount++;
+      const visible=dfCanViewRecord(d.sensitivity,role,includeSealed);
+      const pIds=[];
+      for(const n of item.people||[])pIds.push(await getPid(n));
+      const evidenceRef="photo:"+item.id;
+      const itemPins=pins(item);
+      if(!visible){
+        redactedCount++;
+        albumRecords.push({id:item.id,sensitivity:d.sensitivity,redacted:true,text:DF_SEALED});
+        facts.push({id:"fact-"+item.id,evidenceRef,status:d.verification,sensitivity:d.sensitivity,redacted:true,text:DF_SEALED});
+        continue;
+      }
+      let frontPath=null,backPath=null;
+      if(includePhotos&&item.front?.original){
+        const ext=item.front.original.type==="image/png"?"png":item.front.original.type==="image/webp"?"webp":"jpg";
+        frontPath="photos/"+item.id+"_front."+ext;
+        binaryFiles.push({path:frontPath,bytes:new Uint8Array(await item.front.original.arrayBuffer())});
+      }
+      if(includePhotos&&item.back?.original){
+        const ext=item.back.original.type==="image/png"?"png":item.back.original.type==="image/webp"?"webp":"jpg";
+        backPath="photos/"+item.id+"_back."+ext;
+        binaryFiles.push({path:backPath,bytes:new Uint8Array(await item.back.original.arrayBuffer())});
+      }
+      albumRecords.push({
+        id:item.id,
+        title:item.title,
+        taken:item.taken,
+        place:item.place,
+        people:item.people,
+        personIds:pIds,
+        pins:itemPins.map(([name,x,y],i)=>({index:i+1,name,personId:personIdCache.get(personKey(name))||null,x:+x.toFixed(2),y:+y.toFixed(2),evidenceRef:evidenceRef+"#pin:"+(i+1)})),
+        story:item.story,
+        memo:item.memo,
+        assetType:d.assetType,
+        verification:d.verification,
+        sensitivity:d.sensitivity,
+        source:d.source,
+        controlledReference:d.controlledReference||null,
+        conflictNote:d.conflictNote||"",
+        oralStatus:d.oralStatus,
+        hasAudio:!!item.audio,
+        verifiedBy:d.verifiedBy||null,
+        verifiedAt:d.verifiedAt||null,
+        consent:d.consent,
+        frontFile:frontPath,
+        backFile:backPath,
+      });
+      const summaryText=[item.title,item.taken?"["+item.taken+"]":"",item.place?"@ "+item.place:"",item.people?.length?"People: "+item.people.join(", "):"",item.story].filter(Boolean).join(" · ");
+      facts.push({
+        id:"fact-"+item.id,
+        taskId:"WU-06",
+        text:summaryText||item.id,
+        status:d.verification,
+        source:d.source||item.memo||"inputdemo-local",
+        evidenceRef,
+        controlledReference:d.controlledReference||null,
+        note:d.conflictNote||item.memo||"",
+        updatedAt:d.verifiedAt||nowIso,
+        personIds:pIds,
+        consent:d.consent,
+        sensitivity:d.sensitivity,
+      });
+      const conflictGroup=d.conflictNote?.trim()||d.verification==="conflict"?"cg-"+item.id:null;
+      const ragAllowed=d.verification==="confirmed"&&(d.oralStatus!=="needs_review")&&d.consent.aiProcessing!==false;
+      ragChunks.push({
+        chunk_id:"chunk-"+item.id+"-main",
+        source:d.controlledReference||evidenceRef,
+        text:summaryText,
+        conflict_group:conflictGroup,
+        verification:d.verification,
+        oral_status:d.oralStatus,
+        indexable:d.verification==="confirmed"&&d.oralStatus!=="needs_review",
+        ai_consent_recorded:!!d.consent.aiProcessing,
+        sensitivity:d.sensitivity,
+        person_ids:pIds,
+        evidence_ref:evidenceRef,
+      });
+      if(d.conflictNote?.trim()){
+        ragChunks.push({
+          chunk_id:"chunk-"+item.id+"-alt",
+          source:(d.controlledReference||evidenceRef)+"#conflict",
+          text:(en?"Alternative / conflicting account: ":"不同说法 / 冲突记录：")+d.conflictNote.trim(),
+          conflict_group:conflictGroup,
+          verification:"conflict",
+          oral_status:d.oralStatus,
+          indexable:false,
+          ai_consent_recorded:!!d.consent.aiProcessing,
+          sensitivity:d.sensitivity,
+          person_ids:pIds,
+          evidence_ref:evidenceRef+"#conflict",
+        });
+      }
+      void ragAllowed;
+    }
+    const readiness={
+      totalPhotos:rows.length,
+      confirmed:confirmedCount,
+      unverified:unverifiedCount,
+      conflict:conflictCount,
+      sealed:sealedCount,
+      redactedInExport:redactedCount,
+      people:peopleOut.length,
+      facts:facts.length,
+      ragChunks:ragChunks.length,
+      ragIndexableChunks:ragChunks.filter(c=>c.indexable).length,
+    };
+    const boundary={
+      zh:"本交付包由浏览器本地 DeepFamily 采集工作台（inputdemo）生成。未标记为 confirmed 的记录均视为待核实；缺失授权记录不代表已获授权；ZIP Store 不含加密，请妥善保管。",
+      en:"Generated locally in browser by DeepFamily capture workspace (inputdemo). Records not marked confirmed remain unverified; absence of consent is not permission; ZIP Store is unencrypted.",
+    };
+    const textFiles=[
+      {path:"people.json",content:JSON.stringify({schemaVersion:"1.0.0",people:peopleOut},null,2)},
+      {path:"facts_and_assertions.json",content:JSON.stringify({schemaVersion:"1.0.0",facts,verification:"Unverified unless explicitly confirmed by family review."},null,2)},
+      {path:"album_records.json",content:JSON.stringify({schemaVersion:"1.0.0",records:albumRecords},null,2)},
+      {path:"rag_chunks.jsonl",content:ragChunks.map(c=>JSON.stringify(c)).join("\n")+(ragChunks.length?"\n":"")},
+      {path:"README_HANDOVER.md",content:`# DeepFamily Phase 1 Handover Bundle (inputdemo)\n\n${boundary.zh}\n\n${boundary.en}\n\n- Schema: 1.0.0\n- Project: wu-family\n- Role: ${role}\n- Include sealed originals: ${role==="owner"&&includeSealed}\n- Include original photos: ${includePhotos}\n- Exported at: ${nowIso}\n\n## Files\n- \`people.json\`: Normalized person identities (NFKC SHA-256 IDs), zi/hao, aliases, dialect/English names, old places, generation/branch, and relations.\n- \`facts_and_assertions.json\`: Photo-backed assertions with verification status (\`unverified | confirmed | conflict\`), \`evidenceRef\`, \`controlledReference\`, consent, and sensitivity.\n- \`album_records.json\`: Archival photo catalog with normalized pin coordinates and relative media paths.\n- \`rag_chunks.jsonl\`: Isolated household RAG chunks aligned with \`luoxisg/deepfamily\` (preserving \`conflict_group\` and \`indexable\` review gate).\n- \`manifest.json\`: SHA-256 integrity manifest covering every payload file.\n`},
+    ];
+    const allPayload=[...textFiles,...binaryFiles];
+    const manifestFiles=[];
+    for(const f of allPayload){
+      const bytes=f.bytes instanceof Uint8Array?f.bytes:enc.encode(f.content);
+      const digest=globalThis.crypto?.subtle?await ag(bytes):null;
+      manifestFiles.push({path:f.path,sha256:digest,hashStatus:digest?"sha256":"unavailable",bytes:bytes.length});
+    }
+    const manifest={
+      schemaVersion:"1.0.0",
+      projectId:"wu-family",
+      sourceApp:"dcdeeptech-inputdemo",
+      exportedAt:nowIso,
+      role,
+      includeSealed:role==="owner"&&includeSealed===true,
+      includePhotos:!!includePhotos,
+      boundary,
+      readiness,
+      integrity:{algorithm:"SHA-256",manifestSelfHash:"excluded-to-avoid-circularity"},
+      files:manifestFiles,
+    };
+    const finalFiles=[...allPayload,{path:"manifest.json",content:JSON.stringify(manifest,null,2)}];
+    return {finalFiles,ragChunks,albumRecords,peopleOut,manifest,rows};
+  }
+  async function dfExportHandoverZip(opts){
+    const {finalFiles,manifest}=await dfBuildExportData(opts);
+    const zip=dfCreateZipBlob(finalFiles);
+    const stamp=new Date().toISOString().slice(0,10);
+    dfDownloadBlob(zip,`deepfamily-handover-${opts.role||"owner"}-${stamp}.zip`);
+    return manifest.readiness;
+  }
+  async function dfExportRagJsonl(opts){
+    const {ragChunks,manifest}=await dfBuildExportData({...opts,includePhotos:false});
+    const text=ragChunks.map(c=>JSON.stringify(c)).join("\n")+(ragChunks.length?"\n":"");
+    const stamp=new Date().toISOString().slice(0,10);
+    dfDownloadBlob(new Blob([text],{type:"application/x-ndjson;charset=utf-8"}),`deepfamily-rag-chunks-${opts.role||"owner"}-${stamp}.jsonl`);
+    return manifest.readiness;
+  }
+  function dfEsc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  async function dfExportStorybookHtml({role="elder",includeSealed=false,peopleMap=new Map(),en=false}={}){
+    const db=await(tg??=HI());
+    const rows=await og(db);
+    const cards=[];
+    for(const item of rows){
+      const d=normDf(item.df,item.id);
+      const visible=dfCanViewRecord(d.sensitivity,role,includeSealed);
+      if(!visible)continue;
+      const shown=ql(item,en);
+      const imgData=item.front?.thumb?"data:image/jpeg;base64,"+await PI(item.front.thumb):"";
+      const pts=pins(item);
+      const vLabel=d.verification==="confirmed"?(en?"Confirmed":"已核实"):d.verification==="conflict"?(en?"Conflict":"有冲突"):(en?"Unverified":"待核实");
+      const sLabel=d.sensitivity==="public"?(en?"Public":"公开"):d.sensitivity==="sealed"?(en?"Sealed":"已封存"):(en?"Family":"家庭内");
+      cards.push(`<article class="entry"><div class="media">${imgData?`<img src="${imgData}" alt="${dfEsc(shown.title)}" />`:""}</div><div class="body"><div class="meta"><span class="tag v-${d.verification}">${dfEsc(vLabel)}</span><span class="tag">${dfEsc(sLabel)}</span>${d.controlledReference?`<span class="tag">${dfEsc(d.controlledReference)}</span>`:""}</div><h2>${dfEsc(shown.title||item.id)}</h2><p class="sub">${dfEsc([shown.taken||(en?"Date unknown":"时间待确认"),shown.place].filter(Boolean).join(" · "))}</p>${shown.people?.length?`<p class="ppl"><strong>${en?"People":"人物"}:</strong> ${shown.people.map((p,i)=>pts.some(pt=>pt[0]===item.people[i])?`(${i+1}) ${dfEsc(p)}`:dfEsc(p)).join(" · ")}</p>`:""}${shown.story?`<p class="story">${dfEsc(shown.story)}</p>`:""}${d.conflictNote?`<blockquote class="conflict"><strong>${en?"Conflicting / alternative account":"不同说法 / 冲突记录"}:</strong> ${dfEsc(d.conflictNote)}</blockquote>`:""}<p class="ref">${dfEsc("photo:"+item.id)}${d.source?" · "+dfEsc(d.source):""}</p></div></article>`);
+    }
+    const html=`<!doctype html><html lang="${en?"en":"zh-CN"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${en?"DeepFamily Archive Review":"DeepFamily 家庭档案审阅册"}</title><style>body{font:17px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#223832;background:#f7f7f2;margin:0;padding:24px}main{max-width:960px;margin:auto}header{border-bottom:2px solid #206651;padding-bottom:14px;margin-bottom:24px}h1{margin:0 0 6px;color:#206651}.entry{display:grid;grid-template-columns:280px 1fr;gap:20px;background:#fff;border:1px solid #d8ded8;border-radius:14px;padding:18px;margin-bottom:18px;break-inside:avoid}.media img{width:100%;border-radius:10px;background:#e7e3d9;object-fit:contain;max-height:260px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tag{font-size:13px;padding:2px 9px;border-radius:999px;background:#e5f2eb;color:#206651;font-weight:600}.v-unverified{background:#fef3c7;color:#92400e}.v-conflict{background:#fee2e2;color:#991b1b}h2{margin:0 0 4px;font-size:21px}.sub,.ref{color:#5e6e68;font-size:14px;margin:4px 0}.conflict{margin:10px 0;padding:10px 14px;background:#fff5f5;border-left:4px solid #b91c1c;border-radius:6px;font-size:15px}@media(max-width:700px){.entry{grid-template-columns:1fr}}@media print{body{background:#fff;padding:0}.entry{box-shadow:none;border-color:#ccc}}</style></head><body><main><header><h1>${en?"DeepFamily Archive & Elder Review Sheet":"DeepFamily 家庭档案与长辈审阅册"}</h1><p>${en?`Exported ${new Date().toISOString().slice(0,10)} · Role: ${role} · ${cards.length} items · Unverified items require family review.`:`导出日期 ${new Date().toISOString().slice(0,10)} · 角色：${role} · 共 ${cards.length} 条 · 标注“待核实/有冲突”的条目需家人复核。`}</p></header>${cards.join("")||`<p>${en?"No items available for this role.":"当前角色下无可展示条目。"}</p>`}</main></body></html>`;
+    const stamp=new Date().toISOString().slice(0,10);
+    dfDownloadBlob(new Blob([html],{type:"text/html;charset=utf-8"}),`deepfamily-review-${role}-${stamp}.html`);
+    return cards.length;
+  }
+  function ug(e){return JSON.stringify([...ol.slice(0,7).map(a=>e[a]),e.front.original.size,e.back?.original.size,e.order])}async function zI(e){let a=new Map;for(let l of ALBUM_SAMPLES){let u=await e.get("album",l.id);if(!u||u.title===l.title)continue;let o=async d=>d?await ag(await d.original.arrayBuffer())+".jpg":null,f=[u.id,await o(u.front),await o(u.back),...ol.slice(1,7).map(d=>u[d])];LEGACY[l.id]?.includes(await ag(new TextEncoder().encode(JSON.stringify(f))))&&a.set(u.id,ug(u))}let t=ALBUM_SAMPLES.filter(l=>a.has(l.id));t.length&&await Si(e,t,!1,a)}async function Si(e,a,t=!1,l=null,onlyMissing=false){if(!Array.isArray(a)||!a.length||new Set(a.map(d=>d.id)).size!==a.length)throw Error("invalid records");let u=[];for(let d of a){lg(d);let r=Object.fromEntries(ol.slice(0,7).map(s=>[s,d[s]]));if(d.pins)r.pins=pins(d);if(d.profiles)r.profiles=readProfiles(d);if(d.df)r.df=normDf(d.df,d.id);for(let s of["front","back"])r[s]=s==="back"&&!d.back?null:await gi(new Blob([UI(d[s])]));u.push(r)}let o=e.transaction("album","readwrite");if(t&&await o.store.count())return;let f=Date.now();for(let[d,r]of u.entries()){let s=await o.store.get(r.id);if(onlyMissing&&s)continue;l&&(!s||l.get(r.id)!==ug(s))||await o.store.put({...r,order:s?.order??f+d/u.length})}return await o.done,u.length}async function HI(){let e=await Wh("inputdemo-family-album",2,{upgrade(a){a.objectStoreNames.contains("album")||a.createObjectStore("album",{keyPath:"id"});a.objectStoreNames.contains("people")||a.createObjectStore("people",{keyPath:"key"});}});if(await e.count("album")){
   try {
     const keys=new Set(await e.getAllKeys("album"));
     const missing=ALBUM_SAMPLES.filter(item=>(["sg54","sg14"].includes(item.id)||item.id.startsWith("pg_"))&&!keys.has(item.id));
     if(missing.length)await Si(e,missing,false,null,true);
   } catch { console.warn("Historical samples could not be added."); }
 }
-return await e.count("album")?globalThis.crypto?.subtle&&await zI(e).catch(()=>console.warn("Sample update skipped.")):await Si(e,ALBUM_SAMPLES,!0),e}function _I(e){let a=xi.default.parse(e,{header:!0,skipEmptyLines:!0});if(a.errors.length)throw Error("csv");return a.data.map(t=>{for(let l of ol)t[l]=t[l].replace(/^'/,"");return t.people=JSON.parse(t.people),t})}async function og(e){return(await e.getAll("album")).sort((a,t)=>a.order-t.order)}async function fg(e,a,t){let l=await(tg??=HI());if(e==="restore"){let r=t.get("file"),s=await r.text();return Si(l,/\.csv$/i.test(r.name)?_I(s):JSON.parse(s))}if(a==="GET"){let r=await og(l);for(let s of Vo.values())URL.revokeObjectURL(s);return Vo.clear(),r.reverse().map(({order:s,...L})=>{for(let x of["front","back"])if(L[x]){let c=L.id+":"+x;Vo.set(c,URL.createObjectURL(L[x].original)),Vo.set(c+"-thumb",URL.createObjectURL(L[x].thumb)),L[x]=c}return L})}if(e==="photos"){let r=[];for(let x of t.getAll("files"))r.push({id:crypto.randomUUID(),title:x.name.replace(/\.[^.]+$/,""),taken:"",place:"",people:[],story:"",memo:"",front:await gi(x),back:null});let s=l.transaction("album","readwrite"),L=Date.now();return r.forEach((x,c)=>s.store.add({...x,order:L-c/r.length})),await s.done,r.map(x=>x.id)}let u=e.split("/")[1],o=a==="POST"?await gi(t.get("file")):null,f=l.transaction("album","readwrite"),d=await f.store.get(u);if(o)d.back=o;else{let r=JSON.parse(t);lg(r);for(let s of ol.slice(1,7))d[s]=r[s];d.pins=pins(r)}await f.store.put(d),await f.done}var dg=(e,a)=>Vo.get(e+(a?"-thumb":""));async function PI(e){let a=new Uint8Array(await e.arrayBuffer()),t="";for(let l=0;l<a.length;l+=24576)t+=btoa(String.fromCharCode(...a.subarray(l,l+24576)));return t}async function rg(e){let a=await og(await tg);for(let u of a){delete u.order;for(let o of["front","back"])u[o]&&(u[o]=await PI(u[o].original));if(e==="csv"){u.people=JSON.stringify(u.people);for(let o of ol)/^[=+\-@'\t\r\n]/.test(u[o])&&(u[o]="'"+u[o])}}let t=e==="csv"?"\uFEFF"+xi.default.unparse(a,{columns:ol,quotes:!0}):JSON.stringify(a),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([t],{type:"application/octet-stream"})),l.download="album-"+new Date().toISOString().slice(0,10)+"."+e,l.click(),setTimeout(()=>URL.revokeObjectURL(l.href),6e4)}async function sg(e,a,t,l,u){let o=window.SpeechRecognition||window.webkitSpeechRecognition;if(!o||!("processLocally"in o.prototype)||!o.available)throw Error("unsupported");let f={langs:[e?"en-US":"zh-CN"],processLocally:!0},d=await o.available(f);if(d!=="available"&&(d!=="downloadable"||!o.install||!confirm(e?"Download the browser offline English language pack?":"\u4E0B\u8F7D\u6D4F\u89C8\u5668\u7684\u79BB\u7EBF\u4E2D\u6587\u8BED\u97F3\u5305\uFF1F")||!await o.install(f)))throw Error("no language pack");let r=new o;if(r.lang=f.langs[0],r.processLocally=!0,r.processLocally!==!0)throw Error("offline only");r.continuous=!0,r.onresult=L=>{for(let x=L.resultIndex;x<L.results.length;x++)L.results[x].isFinal&&l(L.results[x][0].transcript)},r.onerror=u,r.onend=()=>{clearTimeout(s),t(!1)},a.current=r,r.start();let s=setTimeout(()=>r.stop(),6e4);t(!0)}var ar={
+return await e.count("album")?globalThis.crypto?.subtle&&await zI(e).catch(()=>console.warn("Sample update skipped.")):await Si(e,ALBUM_SAMPLES,!0),e}function _I(e){let a=xi.default.parse(e,{header:!0,skipEmptyLines:!0});if(a.errors.length)throw Error("csv");return a.data.map(t=>{for(let l of ol)t[l]=t[l].replace(/^'/,"");return t.people=JSON.parse(t.people),t})}async function og(e){return(await e.getAll("album")).sort((a,t)=>a.order-t.order)}async function dfLoadPeople(){let l=await(tg??=HI());return await l.getAll("people")}async function dfSavePerson(rec){let l=await(tg??=HI());let clean=normPerson(rec,rec.key);clean.id=await dfPersonId(clean.key);await l.put("people",clean);return clean}async function fg(e,a,t){let l=await(tg??=HI());if(e==="restore"){let r=t.get("file"),s=await r.text();let parsed=/\.csv$/i.test(r.name)?_I(s):JSON.parse(s);if(parsed&&!Array.isArray(parsed)&&Array.isArray(parsed.records)){if(Array.isArray(parsed.people))for(const p of parsed.people)if(p?.key)await dfSavePerson(p);return Si(l,parsed.records)}return Si(l,parsed)}if(a==="GET"){let r=await og(l);for(let s of Vo.values())URL.revokeObjectURL(s);return Vo.clear(),r.reverse().map(({order:s,...L})=>{for(let x of["front","back"])if(L[x]){let c=L.id+":"+x;Vo.set(c,URL.createObjectURL(L[x].original)),Vo.set(c+"-thumb",URL.createObjectURL(L[x].thumb)),L[x]=c}if(L.audio){let c=L.id+":audio";Vo.set(c,URL.createObjectURL(L.audio));L.audio=c}L.df=normDf(L.df,L.id);return L})}if(e==="photos"){let r=[];for(let x of t.getAll("files"))r.push({id:crypto.randomUUID(),title:x.name.replace(/\.[^.]+$/,""),taken:"",place:"",people:[],story:"",memo:"",front:await gi(x),back:null,df:normDf(null)});let s=l.transaction("album","readwrite"),L=Date.now();return r.forEach((x,c)=>s.store.add({...x,order:L-c/r.length})),await s.done,r.map(x=>x.id)}let parts=e.split("/"),u=parts[1],sub=parts[2];if(a==="DELETE"){let f=l.transaction("album","readwrite");await f.store.delete(u);await f.done;return {deleted:u}}if(sub==="audio"){let f=l.transaction("album","readwrite"),d=await f.store.get(u);if(!d)throw Error("not found");let blob=t?.get?.("file")||null;d.audio=blob;d.df=normDf(d.df,u);if(blob)d.df.oralStatus="needs_review";else if(d.df.oralStatus==="needs_review")d.df.oralStatus="none";await f.store.put(d);await f.done;return {ok:true}}let o=a==="POST"?await gi(t.get("file")):null,f=l.transaction("album","readwrite"),d=await f.store.get(u);if(o)d.back=o;else{let r=JSON.parse(t);lg(r);for(let s of ol.slice(1,7))d[s]=r[s];d.pins=pins(r);d.df=normDf(r.df,u)}await f.store.put(d),await f.done}var dg=(e,a)=>Vo.get(e+(a?"-thumb":""));async function PI(e){let a=new Uint8Array(await e.arrayBuffer()),t="";for(let l=0;l<a.length;l+=24576)t+=btoa(String.fromCharCode(...a.subarray(l,l+24576)));return t}async function rg(e){let a=await og(await tg);for(let u of a){delete u.order;delete u.audio;for(let o of["front","back"])u[o]&&(u[o]=await PI(u[o].original));if(e==="csv"){u.people=JSON.stringify(u.people);for(let o of ol)/^[=+\-@'\t\r\n]/.test(u[o])&&(u[o]="'"+u[o])}}let t=e==="csv"?"\uFEFF"+xi.default.unparse(a,{columns:ol,quotes:!0}):JSON.stringify(a),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([t],{type:"application/octet-stream"})),l.download="album-"+new Date().toISOString().slice(0,10)+"."+e,l.click(),setTimeout(()=>URL.revokeObjectURL(l.href),6e4)}async function sg(e,a,t,l,u){let o=window.SpeechRecognition||window.webkitSpeechRecognition;if(!o||!("processLocally"in o.prototype)||!o.available)throw Error("unsupported");let f={langs:[e?"en-US":"zh-CN"],processLocally:!0},d=await o.available(f);if(d!=="available"&&(d!=="downloadable"||!o.install||!confirm(e?"Download the browser offline English language pack?":"\u4E0B\u8F7D\u6D4F\u89C8\u5668\u7684\u79BB\u7EBF\u4E2D\u6587\u8BED\u97F3\u5305\uFF1F")||!await o.install(f)))throw Error("no language pack");let r=new o;if(r.lang=f.langs[0],r.processLocally=!0,r.processLocally!==!0)throw Error("offline only");r.continuous=!0,r.onresult=L=>{for(let x=L.resultIndex;x<L.results.length;x++)L.results[x].isFinal&&l(L.results[x][0].transcript)},r.onerror=u,r.onend=()=>{clearTimeout(s),t(!1)},a.current=r,r.start();let s=setTimeout(()=>r.stop(),6e4);t(!0)}var ar={
 "sg54": {"title": "李光耀一行与吴丹合影", "place": "纽约联合国总部", "people": ["阿都拉欣·伊萨", "李光耀", "吴丹", "拉惹勒南", "黄麟根"], "story": "新加坡总理李光耀访问联合国总部。左起为阿都拉欣·伊萨、李光耀、联合国秘书长吴丹、拉惹勒南和黄麟根。", "memo": "联合国档案照片 · UN Photo/Teddy Chen"}, "sg14": {"title": "两岁的李光耀与父亲", "place": "新加坡尼路", "people": ["李光耀", "李进坤"], "story": "两岁的李光耀与父亲李进坤在新加坡尼路家中合影。", "memo": "李光耀提供，经《海峡时报》刊载。摄影者不详。"},
 sample0:{title:"\u65B0\u52A0\u5761\u6CB3\u7684\u65E7\u65F6\u5149",place:"\u514B\u62C9\u7801\u5934",people:[],story:"\u7EA6 1900 \u5E74\u7684\u660E\u4FE1\u7247\u3002\u6CB3\u9762\u4E0A\u505C\u6EE1\u4E86\u9A73\u8239\uFF0C\u8FDC\u5904\u53EF\u89C1\u798F\u5EB7\u5B81\u5C71\u548C\u65E7\u91CC\u5FB7\u6865\u3002",memo:"North Boat Quay \xB7 Singapore River, c. 1900. Wikimedia Commons \xB7 Singapore Boat Quay ca. 1900.jpg\u3002\u80CC\u9762\u9898\u8BB0\u4E3A AI \u793A\u610F\u3002"},sample1:{title:"\u4E00\u5BB6\u4E09\u53E3\u7684\u5408\u5F71",place:"\u65B0\u52A0\u5761",people:["\u5BB6\u4EBA","\u5B69\u5B50"],story:"\u7EA6 1900 \u5E74\uFF0C\u4E00\u5BB6\u4E09\u53E3\u5728\u65B0\u52A0\u5761\u5408\u5F71\u3002\u5B69\u5B50\u5750\u5728\u4E2D\u95F4\uFF0C\u4E24\u4F4D\u5927\u4EBA\u4ECE\u4E24\u4FA7\u671B\u5411\u5B69\u5B50\u3002",memo:"Family portrait, Singapore, c. 1900 \xB7 G. R. Lambert & Co. \xB7 Leiden University Libraries, KITLV 50187."},sample2:{title:"\u8001\u8857\u4E0A\u7684\u884C\u4EBA",place:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3",people:["\u884C\u4EBA"],story:"1967 \u5E74 8 \u6708 26 \u65E5\uFF0C\u884C\u4EBA\u4ECE\u5E97\u5C4B\u524D\u8D70\u8FC7\u3002\u8857\u8FB9\u6302\u7740\u4E2D\u6587\u62DB\u724C\uFF0C\u6C7D\u8F66\u9A76\u8FC7\u8DEF\u53E3\u3002",memo:"Downtown Singapore \xB7 AaronPogs \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"\u6C99\u7239\u644A\u524D\u7684\u70DF\u706B",place:"\u65B0\u52A0\u5761",people:["\u644A\u4E3B","\u98DF\u5BA2"],story:"\u644A\u4E3B\u7528\u6247\u5B50\u6247\u7740\u70AD\u706B\uFF0C\u70E4\u67B6\u4E0A\u6392\u6EE1\u6C99\u7239\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\uFF0C\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\u3002",memo:"Satay, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"\u719F\u98DF\u4E2D\u5FC3\u7684\u5348\u540E",place:"\u65B0\u52A0\u5761",people:["\u98DF\u5BA2"],story:"\u51E0\u4F4D\u98DF\u5BA2\u5750\u5728\u719F\u98DF\u4E2D\u5FC3\u7684\u5706\u684C\u65C1\uFF0C\u8EAB\u540E\u662F\u996E\u6599\u644A\u548C\u624B\u5199\u83DC\u5355\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\u3002",memo:"Hawker Centre, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};var Ci={
 "sg54": {"title": "Lee Kuan Yew and the Singapore delegation with U Thant", "place": "United Nations Headquarters, New York", "people": ["Abdul Rahim Ishak", "Lee Kuan Yew", "U Thant", "S. Rajaratnam", "Wong Lin Ken"], "story": "The Singapore prime minister visited UN Headquarters. From left: Abdul Rahim Ishak, Lee Kuan Yew, Secretary-General U Thant, S. Rajaratnam and Wong Lin Ken.", "memo": "UN archive · UN Photo/Teddy Chen", "zhMemo": "联合国档案照片 · UN Photo/Teddy Chen", "credit": ["UN Photo/Teddy Chen", "UN Photo/Teddy Chen"], "file": "Singapore%E2%80%99s_Lee_Kuan_Yew%2C_S._Rajaratnam%2C_Abdul_Rahim_Ishak%2C_Wong_Lin_Ken_with_U_Thant_at_the_UN_in_1967.jpg"}, "sg14": {"title": "Lee Kuan Yew at two with his father", "place": "Neil Road, Singapore", "people": ["Lee Kuan Yew", "Lee Chin Koon"], "story": "Two-year-old Lee Kuan Yew with his father Lee Chin Koon at their home on Neil Road.", "memo": "Courtesy of Lee Kuan Yew via The Straits Times. Photographer unknown.", "zhMemo": "李光耀提供，经《海峡时报》刊载。摄影者不详。", "credit": ["摄影者不详", "Unknown photographer"], "file": "Lee_Chin_Koon_and_Lee_Kuan_Yew%2C_1925.jpg"},
@@ -376,7 +711,7 @@ sample0:{title:"The Singapore River",place:"Clarke Quay",people:[],story:"This p
 for(const {id,taken,front,zh,en} of (typeof archivePortraits==="undefined"?[]:archivePortraits)){
   ar[id]=zh;Ci[id]=en;ALBUM_SAMPLES.push({id,taken,front,...zh,back:null});
 }
-function ql(e,a){if(!e||!Object.hasOwn(ar,e.id))return e;let t=ar[e.id],l=Ci[e.id],u={...e};for(let o of["title","place","story","memo"])e[o]===t[o]&&(u[o]=a?l[o]:o==="memo"?l.zhMemo:t[o]);return a&&(u.people=e.people.map(o=>l.people[t.people.indexOf(o)]??o)),u}function ng(e,a){if(!Object.hasOwn(Ci,e))return null;let t=Ci[e];if(t.article)return{author:t.credit[Number(a)],url:t.article,press:true};return{author:t.credit[Number(a)],url:"https://commons.wikimedia.org/wiki/File:"+t.file,licensed:ar[e].memo.includes("CC BY-SA")}}var tr=_l(dl(),1);var ig=e=>(e.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g)??[]).join("-").toLowerCase();function cg(e,a,t=[]){if(a==null)throw new Error("[lucide]: iconNode is required when icon name is used");return{name:ig(e),size:24,node:a,...t.length>0?{aliases:t}:{}}}var mg=e=>{let a="",t=!1;for(let l of e){if(l==="-"||l==="_"||l<=" "){t=a.length>0;continue}a.length===0?a+=l.toLowerCase():a+=t?l.toUpperCase():l,t=!1}return a};var pg=e=>{let a=mg(e);return a.charAt(0).toUpperCase()+a.slice(1)};var Yo=_l(dl(),1);var Xo=(...e)=>{let a=new Set;for(let t of e)if(typeof t=="string")for(let l of t.split(/\s+/))l&&a.add(l);return[...a].join(" ")};var Rl={xmlns:"http://www.w3.org/2000/svg",width:24,height:24,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"};function Ii(e){return e!=null}function Lg(e,a={}){let t=a.attributeNames??{},l=c=>t[c]??c,u=e.size??e.width??Rl.width,o=e.size??e.height??Rl.height,f=e.aliases?.filter(c=>typeof c=="string"&&c.trim()!=="").map(c=>`lucide-${c}`)??[],d=[...e.name?[`lucide-${e.name}`]:[],...f],r=a.className?.split(" ").filter(Boolean)??[],s=a.includeDefaultClasses===!1?Xo(...r):Xo("lucide",...d,...r),L=a.strokeWidth??Rl["stroke-width"];if(a.absoluteStrokeWidth){let c=Number(L)*Number(e.size??e.width??Rl.width)/Number(a.size??a.width??Rl.width);Number.isFinite(c)&&(L=c)}return["svg",{...Object.entries(Rl).reduce((c,[h,A])=>(c[l(h)]=A,c),{}),..."color"in a&&a.color&&{[l("stroke")]:a.color},..."size"in a&&Ii(a.size)&&{[l("width")]:a.size,[l("height")]:a.size},..."width"in a&&Ii(a.width)&&{[l("width")]:a.width},..."height"in a&&Ii(a.height)&&{[l("height")]:a.height},[l("stroke-width")]:L,...s&&{[l("class")]:s},[l("viewBox")]:`0 0 ${u} ${o}`,...a.hasA11yProp===!1?{[l("aria-hidden")]:"true"}:{},..."attributes"in a&&a.attributes},e.node.map(c=>{let[h,A,b]=c,k=a.nonScalingStroke?{[l("vector-effect")]:"non-scaling-stroke",...A}:A;return b?[h,k,b]:[h,k]})]}function hg(e,a={}){return Lg(e,{...a,attributeNames:{...a.attributeNames,class:"className","stroke-width":"strokeWidth","stroke-linecap":"strokeLinecap","stroke-linejoin":"strokeLinejoin","vector-effect":"vectorEffect"}})}var gg=e=>{if(e==null||typeof e!="object")return!1;for(let a in e)if(Object.prototype.hasOwnProperty.call(e,a)&&(a.startsWith("aria-")||a==="role"||a==="title")&&e[a]!=null)return!0;return!1};var Hu=_l(dl(),1),FI=(0,Hu.createContext)({});var xg=()=>(0,Hu.useContext)(FI);var Sg=(0,Yo.forwardRef)(({color:e,size:a,width:t,height:l,strokeWidth:u,absoluteStrokeWidth:o,nonScalingStroke:f,className:d="",children:r,iconNode:s=[],icon:L={node:s,aliases:[],size:24},...x},c)=>{let{size:h=24,strokeWidth:A=2,absoluteStrokeWidth:b=!1,nonScalingStroke:k=!1,color:p="currentColor",className:i=""}=xg()??{},g=gg(x),[I,T,m=[]]=hg(L,{color:e??p,width:t??a??h,height:l??a??h,strokeWidth:u??A,absoluteStrokeWidth:o??b,nonScalingStroke:f??k,className:Xo(i,d),hasA11yProp:g,attributes:x});return(0,Yo.createElement)(I,{ref:c,...T},[...m.map(([n,S])=>(0,Yo.createElement)(n,S)),...Array.isArray(r)?r:[r]])});function R(e,a=[],t=[]){let l=typeof e=="string"?cg(e,a,t):e,u=(0,tr.forwardRef)(({className:o,...f},d)=>(0,tr.createElement)(Sg,{ref:d,icon:l,className:o,...f}));return l.name&&(u.displayName=pg(l.name)),u}var Cg={name:"arrow-left",size:24,node:[["path",{d:"m12 19-7-7 7-7",key:"1l729n"}],["path",{d:"M19 12H5",key:"x3x0zl"}]]};Cg.node;var Qo=R(Cg);var Ig={name:"calendar-days",size:24,node:[["path",{d:"M8 2v3",key:"1ioesn"}],["path",{d:"M16 2v3",key:"otl347"}],["rect",{x:"3",y:"3",width:"18",height:"18",rx:"2",key:"h1oib"}],["path",{d:"M3 9h18",key:"1pudct"}],["path",{d:"M8 13h.01",key:"1sbv64"}],["path",{d:"M12 13h.01",key:"y0uutt"}],["path",{d:"M16 13h.01",key:"wip0gl"}],["path",{d:"M8 17h.01",key:"p3bg7i"}],["path",{d:"M12 17h.01",key:"p32p05"}],["path",{d:"M16 17h.01",key:"ql8jdd"}]]};Ig.node;var Zo=R(Ig);var yg={name:"camera",size:24,node:[["path",{d:"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",key:"18u6gg"}],["circle",{cx:"12",cy:"13",r:"3",key:"1vg3eu"}]]};yg.node;var jo=R(yg);var vg={name:"check",size:24,node:[["path",{d:"M20 6 9 17l-5-5",key:"1gmf2c"}]]};vg.node;var Ko=R(vg);var Ag={name:"chevron-down",size:24,node:[["path",{d:"m6 9 6 6 6-6",key:"qrunsl"}]]};Ag.node;var Jo=R(Ag);var Tg={name:"copy",size:24,node:[["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2",key:"17jyea"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",key:"zix9uf"}]]};Tg.node;var Wo=R(Tg);var wg={name:"database",size:24,node:[["ellipse",{cx:"12",cy:"5",rx:"9",ry:"3",key:"msslwz"}],["path",{d:"M3 5v14a9 3 0 0 0 18 0V5",key:"aqi0yr"}],["path",{d:"M3 12a9 3 0 0 0 18 0",key:"115u2b"}]]};wg.node;var $o=R(wg);var Dg={name:"download",size:24,node:[["path",{d:"M12 15V3",key:"m9g1x1"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}],["path",{d:"m7 10 5 5 5-5",key:"brsn70"}]]};Dg.node;var ef=R(Dg);var bg={name:"expand",size:24,node:[["path",{d:"m15 15 6 6",key:"1s409w"}],["path",{d:"m15 9 6-6",key:"ko1vev"}],["path",{d:"M21 16v5h-5",key:"1ck2sf"}],["path",{d:"M21 8V3h-5",key:"1qoq8a"}],["path",{d:"M3 16v5h5",key:"1t08am"}],["path",{d:"m3 21 6-6",key:"wwnumi"}],["path",{d:"M3 8V3h5",key:"1ln10m"}],["path",{d:"M9 9 3 3",key:"v551iv"}]]};bg.node;var Ul=R(bg);var Mg={name:"image-plus",size:24,node:[["path",{d:"M16 5h6",key:"1vod17"}],["path",{d:"M19 2v6",key:"4bpg5p"}],["path",{d:"M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5",key:"1ue2ih"}],["path",{d:"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",key:"1xmnt7"}],["circle",{cx:"9",cy:"9",r:"2",key:"af1f0g"}]]};Mg.node;var af=R(Mg);var Bg={name:"images",size:24,node:[["path",{d:"m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16",key:"9kzy35"}],["path",{d:"M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2",key:"1t0f0t"}],["circle",{cx:"13",cy:"7",r:"1",fill:"currentColor",key:"1obus6"}],["rect",{x:"8",y:"2",width:"14",height:"14",rx:"2",key:"1gvhby"}]]};Bg.node;var tf=R(Bg);var kg={name:"languages",size:24,node:[["path",{d:"m5 8 6 6",key:"1wu5hv"}],["path",{d:"m4 14 6-6 2-3",key:"1k1g8d"}],["path",{d:"M2 5h12",key:"or177f"}],["path",{d:"M7 2h1",key:"1t2jsx"}],["path",{d:"m22 22-5-10-5 10",key:"don7ne"}],["path",{d:"M14 18h6",key:"1m8k6r"}]]};kg.node;var lf=R(kg);var Eg={name:"layout-grid",size:24,node:[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1",key:"1g98yp"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1",key:"6d4xhi"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1",key:"nxv5o0"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1",key:"1bb6yr"}]]};Eg.node;var uf=R(Eg);var Og={name:"list",size:24,node:[["path",{d:"M3 5h.01",key:"18ugdj"}],["path",{d:"M3 12h.01",key:"nlz23k"}],["path",{d:"M3 19h.01",key:"noohij"}],["path",{d:"M8 5h13",key:"1pao27"}],["path",{d:"M8 12h13",key:"1za7za"}],["path",{d:"M8 19h13",key:"m83p4d"}]]};Og.node;var of=R(Og);var qg={name:"map-pin",size:24,node:[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",key:"1r0f0z"}],["circle",{cx:"12",cy:"10",r:"3",key:"ilqhr7"}]]};qg.node;var ff=R(qg);var Rg={name:"mic",size:24,node:[["path",{d:"M12 19v3",key:"npa21l"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2",key:"1vc78b"}],["rect",{x:"9",y:"2",width:"6",height:"13",rx:"3",key:"s6n7sd"}]]};Rg.node;var _u=R(Rg);var Ug={name:"pen-line",size:24,node:[["path",{d:"M13 21h8",key:"1jsn5i"}],["path",{d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",key:"1a8usu"}]],aliases:["edit-3"]};Ug.node;var fl=R(Ug);var zg={name:"plus",size:24,node:[["path",{d:"M5 12h14",key:"1ays0h"}],["path",{d:"M12 5v14",key:"s699le"}]]};zg.node;var df=R(zg);var Hg={name:"save",size:24,node:[["path",{d:"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",key:"1c8476"}],["path",{d:"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",key:"1ydtos"}],["path",{d:"M7 3v4a1 1 0 0 0 1 1h7",key:"t51u73"}]]};Hg.node;var rf=R(Hg);var _g={name:"search",size:24,node:[["path",{d:"m21 21-4.34-4.34",key:"14j7rj"}],["circle",{cx:"11",cy:"11",r:"8",key:"4ej97u"}]]};_g.node;var sf=R(_g);var Pg={name:"shield-check",size:24,node:[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",key:"oel41y"}],["path",{d:"m9 12 2 2 4-4",key:"dzmm74"}]]};Pg.node;var nf=R(Pg);var Ng={name:"upload",size:24,node:[["path",{d:"M12 3v12",key:"1x0j5s"}],["path",{d:"m17 8-5-5-5 5",key:"7q97r8"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}]]};Ng.node;var Pu=R(Ng);var Fg={name:"users",size:24,node:[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",key:"1yyitq"}],["path",{d:"M16 3.128a4 4 0 0 1 0 7.744",key:"16gr8j"}],["path",{d:"M22 21v-2a4 4 0 0 0-3-3.87",key:"kshegd"}],["circle",{cx:"9",cy:"7",r:"4",key:"nufk8"}]]};Fg.node;var cf=R(Fg);var Gg={name:"x",size:24,node:[["path",{d:"M18 6 6 18",key:"1bl5f8"}],["path",{d:"m6 6 12 12",key:"d8bk6v"}]]};Gg.node;var zl=R(Gg);var Dt=typeof ALBUM_SAMPLES<"u";async function mf(e,a="GET",t){if(Dt)return fg(e,a,t);let l=await fetch("/api/"+e,{method:a,body:t,headers:{"X-Album":"local",...typeof t=="string"?{"Content-Type":"application/json"}:{}}});if(!l.ok)throw Error(l.status);return l.json()}var lr=(e,a=!1)=>Dt?dg(e,a):"/photos/"+(a?"thumb-"+e+".jpg":e),yi="image/jpeg,image/png",vi={q:"",people:"",year:"",place:""},Vg=[...(typeof archivePortraits==="undefined"?[]:archivePortraits.map(item=>item.id)),"sg54","sg14","sample1","sample3","sample4","sample2","sample0"];const leadIds = ["sg54", "sg14"];
+function ql(e,a){if(!e||!Object.hasOwn(ar,e.id))return e;let t=ar[e.id],l=Ci[e.id],u={...e};for(let o of["title","place","story","memo"])e[o]===t[o]&&(u[o]=a?l[o]:o==="memo"?l.zhMemo:t[o]);return a&&(u.people=e.people.map(o=>l.people[t.people.indexOf(o)]??o)),u}function ng(e,a){if(!Object.hasOwn(Ci,e))return null;let t=Ci[e];if(t.article)return{author:t.credit[Number(a)],url:t.article,press:true};return{author:t.credit[Number(a)],url:"https://commons.wikimedia.org/wiki/File:"+t.file,licensed:ar[e].memo.includes("CC BY-SA")}}var tr=_l(dl(),1);var ig=e=>(e.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g)??[]).join("-").toLowerCase();function cg(e,a,t=[]){if(a==null)throw new Error("[lucide]: iconNode is required when icon name is used");return{name:ig(e),size:24,node:a,...t.length>0?{aliases:t}:{}}}var mg=e=>{let a="",t=!1;for(let l of e){if(l==="-"||l==="_"||l<=" "){t=a.length>0;continue}a.length===0?a+=l.toLowerCase():a+=t?l.toUpperCase():l,t=!1}return a};var pg=e=>{let a=mg(e);return a.charAt(0).toUpperCase()+a.slice(1)};var Yo=_l(dl(),1);var Xo=(...e)=>{let a=new Set;for(let t of e)if(typeof t=="string")for(let l of t.split(/\s+/))l&&a.add(l);return[...a].join(" ")};var Rl={xmlns:"http://www.w3.org/2000/svg",width:24,height:24,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"};function Ii(e){return e!=null}function Lg(e,a={}){let t=a.attributeNames??{},l=c=>t[c]??c,u=e.size??e.width??Rl.width,o=e.size??e.height??Rl.height,f=e.aliases?.filter(c=>typeof c=="string"&&c.trim()!=="").map(c=>`lucide-${c}`)??[],d=[...e.name?[`lucide-${e.name}`]:[],...f],r=a.className?.split(" ").filter(Boolean)??[],s=a.includeDefaultClasses===!1?Xo(...r):Xo("lucide",...d,...r),L=a.strokeWidth??Rl["stroke-width"];if(a.absoluteStrokeWidth){let c=Number(L)*Number(e.size??e.width??Rl.width)/Number(a.size??a.width??Rl.width);Number.isFinite(c)&&(L=c)}return["svg",{...Object.entries(Rl).reduce((c,[h,A])=>(c[l(h)]=A,c),{}),..."color"in a&&a.color&&{[l("stroke")]:a.color},..."size"in a&&Ii(a.size)&&{[l("width")]:a.size,[l("height")]:a.size},..."width"in a&&Ii(a.width)&&{[l("width")]:a.width},..."height"in a&&Ii(a.height)&&{[l("height")]:a.height},[l("stroke-width")]:L,...s&&{[l("class")]:s},[l("viewBox")]:`0 0 ${u} ${o}`,...a.hasA11yProp===!1?{[l("aria-hidden")]:"true"}:{},..."attributes"in a&&a.attributes},e.node.map(c=>{let[h,A,b]=c,k=a.nonScalingStroke?{[l("vector-effect")]:"non-scaling-stroke",...A}:A;return b?[h,k,b]:[h,k]})]}function hg(e,a={}){return Lg(e,{...a,attributeNames:{...a.attributeNames,class:"className","stroke-width":"strokeWidth","stroke-linecap":"strokeLinecap","stroke-linejoin":"strokeLinejoin","vector-effect":"vectorEffect"}})}var gg=e=>{if(e==null||typeof e!="object")return!1;for(let a in e)if(Object.prototype.hasOwnProperty.call(e,a)&&(a.startsWith("aria-")||a==="role"||a==="title")&&e[a]!=null)return!0;return!1};var Hu=_l(dl(),1),FI=(0,Hu.createContext)({});var xg=()=>(0,Hu.useContext)(FI);var Sg=(0,Yo.forwardRef)(({color:e,size:a,width:t,height:l,strokeWidth:u,absoluteStrokeWidth:o,nonScalingStroke:f,className:d="",children:r,iconNode:s=[],icon:L={node:s,aliases:[],size:24},...x},c)=>{let{size:h=24,strokeWidth:A=2,absoluteStrokeWidth:b=!1,nonScalingStroke:k=!1,color:p="currentColor",className:i=""}=xg()??{},g=gg(x),[I,T,m=[]]=hg(L,{color:e??p,width:t??a??h,height:l??a??h,strokeWidth:u??A,absoluteStrokeWidth:o??b,nonScalingStroke:f??k,className:Xo(i,d),hasA11yProp:g,attributes:x});return(0,Yo.createElement)(I,{ref:c,...T},[...m.map(([n,S])=>(0,Yo.createElement)(n,S)),...Array.isArray(r)?r:[r]])});function R(e,a=[],t=[]){let l=typeof e=="string"?cg(e,a,t):e,u=(0,tr.forwardRef)(({className:o,...f},d)=>(0,tr.createElement)(Sg,{ref:d,icon:l,className:o,...f}));return l.name&&(u.displayName=pg(l.name)),u}var Cg={name:"arrow-left",size:24,node:[["path",{d:"m12 19-7-7 7-7",key:"1l729n"}],["path",{d:"M19 12H5",key:"x3x0zl"}]]};Cg.node;var Qo=R(Cg);var Ig={name:"calendar-days",size:24,node:[["path",{d:"M8 2v3",key:"1ioesn"}],["path",{d:"M16 2v3",key:"otl347"}],["rect",{x:"3",y:"3",width:"18",height:"18",rx:"2",key:"h1oib"}],["path",{d:"M3 9h18",key:"1pudct"}],["path",{d:"M8 13h.01",key:"1sbv64"}],["path",{d:"M12 13h.01",key:"y0uutt"}],["path",{d:"M16 13h.01",key:"wip0gl"}],["path",{d:"M8 17h.01",key:"p3bg7i"}],["path",{d:"M12 17h.01",key:"p32p05"}],["path",{d:"M16 17h.01",key:"ql8jdd"}]]};Ig.node;var Zo=R(Ig);var yg={name:"camera",size:24,node:[["path",{d:"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",key:"18u6gg"}],["circle",{cx:"12",cy:"13",r:"3",key:"1vg3eu"}]]};yg.node;var jo=R(yg);var vg={name:"check",size:24,node:[["path",{d:"M20 6 9 17l-5-5",key:"1gmf2c"}]]};vg.node;var Ko=R(vg);var Ag={name:"chevron-down",size:24,node:[["path",{d:"m6 9 6 6 6-6",key:"qrunsl"}]]};Ag.node;var Jo=R(Ag);var Tg={name:"copy",size:24,node:[["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2",key:"17jyea"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",key:"zix9uf"}]]};Tg.node;var Wo=R(Tg);var wg={name:"database",size:24,node:[["ellipse",{cx:"12",cy:"5",rx:"9",ry:"3",key:"msslwz"}],["path",{d:"M3 5v14a9 3 0 0 0 18 0V5",key:"aqi0yr"}],["path",{d:"M3 12a9 3 0 0 0 18 0",key:"115u2b"}]]};wg.node;var $o=R(wg);var Dg={name:"download",size:24,node:[["path",{d:"M12 15V3",key:"m9g1x1"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}],["path",{d:"m7 10 5 5 5-5",key:"brsn70"}]]};Dg.node;var ef=R(Dg);var bg={name:"expand",size:24,node:[["path",{d:"m15 15 6 6",key:"1s409w"}],["path",{d:"m15 9 6-6",key:"ko1vev"}],["path",{d:"M21 16v5h-5",key:"1ck2sf"}],["path",{d:"M21 8V3h-5",key:"1qoq8a"}],["path",{d:"M3 16v5h5",key:"1t08am"}],["path",{d:"m3 21 6-6",key:"wwnumi"}],["path",{d:"M3 8V3h5",key:"1ln10m"}],["path",{d:"M9 9 3 3",key:"v551iv"}]]};bg.node;var Ul=R(bg);var Mg={name:"image-plus",size:24,node:[["path",{d:"M16 5h6",key:"1vod17"}],["path",{d:"M19 2v6",key:"4bpg5p"}],["path",{d:"M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5",key:"1ue2ih"}],["path",{d:"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",key:"1xmnt7"}],["circle",{cx:"9",cy:"9",r:"2",key:"af1f0g"}]]};Mg.node;var af=R(Mg);var Bg={name:"images",size:24,node:[["path",{d:"m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16",key:"9kzy35"}],["path",{d:"M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2",key:"1t0f0t"}],["circle",{cx:"13",cy:"7",r:"1",fill:"currentColor",key:"1obus6"}],["rect",{x:"8",y:"2",width:"14",height:"14",rx:"2",key:"1gvhby"}]]};Bg.node;var tf=R(Bg);var kg={name:"languages",size:24,node:[["path",{d:"m5 8 6 6",key:"1wu5hv"}],["path",{d:"m4 14 6-6 2-3",key:"1k1g8d"}],["path",{d:"M2 5h12",key:"or177f"}],["path",{d:"M7 2h1",key:"1t2jsx"}],["path",{d:"m22 22-5-10-5 10",key:"don7ne"}],["path",{d:"M14 18h6",key:"1m8k6r"}]]};kg.node;var lf=R(kg);var Eg={name:"layout-grid",size:24,node:[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1",key:"1g98yp"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1",key:"6d4xhi"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1",key:"nxv5o0"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1",key:"1bb6yr"}]]};Eg.node;var uf=R(Eg);var Og={name:"list",size:24,node:[["path",{d:"M3 5h.01",key:"18ugdj"}],["path",{d:"M3 12h.01",key:"nlz23k"}],["path",{d:"M3 19h.01",key:"noohij"}],["path",{d:"M8 5h13",key:"1pao27"}],["path",{d:"M8 12h13",key:"1za7za"}],["path",{d:"M8 19h13",key:"m83p4d"}]]};Og.node;var of=R(Og);var qg={name:"map-pin",size:24,node:[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",key:"1r0f0z"}],["circle",{cx:"12",cy:"10",r:"3",key:"ilqhr7"}]]};qg.node;var ff=R(qg);var Rg={name:"mic",size:24,node:[["path",{d:"M12 19v3",key:"npa21l"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2",key:"1vc78b"}],["rect",{x:"9",y:"2",width:"6",height:"13",rx:"3",key:"s6n7sd"}]]};Rg.node;var _u=R(Rg);var Ug={name:"pen-line",size:24,node:[["path",{d:"M13 21h8",key:"1jsn5i"}],["path",{d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",key:"1a8usu"}]],aliases:["edit-3"]};Ug.node;var fl=R(Ug);var zg={name:"plus",size:24,node:[["path",{d:"M5 12h14",key:"1ays0h"}],["path",{d:"M12 5v14",key:"s699le"}]]};zg.node;var df=R(zg);var Hg={name:"save",size:24,node:[["path",{d:"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",key:"1c8476"}],["path",{d:"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",key:"1ydtos"}],["path",{d:"M7 3v4a1 1 0 0 0 1 1h7",key:"t51u73"}]]};Hg.node;var rf=R(Hg);var _g={name:"search",size:24,node:[["path",{d:"m21 21-4.34-4.34",key:"14j7rj"}],["circle",{cx:"11",cy:"11",r:"8",key:"4ej97u"}]]};_g.node;var sf=R(_g);var Pg={name:"shield-check",size:24,node:[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",key:"oel41y"}],["path",{d:"m9 12 2 2 4-4",key:"dzmm74"}]]};Pg.node;var nf=R(Pg);var Ng={name:"upload",size:24,node:[["path",{d:"M12 3v12",key:"1x0j5s"}],["path",{d:"m17 8-5-5-5 5",key:"7q97r8"}],["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}]]};Ng.node;var Pu=R(Ng);var Fg={name:"users",size:24,node:[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",key:"1yyitq"}],["path",{d:"M16 3.128a4 4 0 0 1 0 7.744",key:"16gr8j"}],["path",{d:"M22 21v-2a4 4 0 0 0-3-3.87",key:"kshegd"}],["circle",{cx:"9",cy:"7",r:"4",key:"nufk8"}]]};Fg.node;var cf=R(Fg);var Gg={name:"x",size:24,node:[["path",{d:"M18 6 6 18",key:"1bl5f8"}],["path",{d:"m6 6 12 12",key:"d8bk6v"}]]};Gg.node;var zl=R(Gg);var Dt=typeof ALBUM_SAMPLES<"u";async function mf(e,a="GET",t){if(Dt)return fg(e,a,t);let l=await fetch("/api/"+e,{method:a,body:t,headers:{"X-Album":"local",...typeof t=="string"?{"Content-Type":"application/json"}:{}}});if(!l.ok)throw Error(l.status);return l.json()}var lr=(e,a=!1)=>Dt?dg(e,a):"/photos/"+(a?"thumb-"+e+".jpg":e),yi="image/jpeg,image/png,image/webp",vi={q:"",people:"",year:"",place:""},Vg=[...(typeof archivePortraits==="undefined"?[]:archivePortraits.map(item=>item.id)),"sg54","sg14","sample1","sample3","sample4","sample2","sample0"];const leadIds = ["sg54", "sg14"];
 function Xg(photos) {
   // Keep the featured pair first, then imports in their existing order.
   const rank = photo => leadIds.includes(photo.id)
@@ -704,6 +1039,7 @@ function BatchImport({ t, close, complete, initial }) {
           place: "",
           memo: "",
           story: "",
+          df: normDf(null, id),
           order: stamp - idx / files.length,
         });
         seen.add(hash);
@@ -814,8 +1150,8 @@ function BatchImport({ t, close, complete, initial }) {
               "small",
               null,
               t(
-                "可拖入照片 · JPG / PNG · 每张 ≤ 25 MB、5000 万像素",
-                "Drop JPG / PNG files · up to 25 MB and 50 MP each",
+                "可拖入照片 · JPG / PNG / WebP · 每张 ≤ 25 MB、5000 万像素（默认标为待核实 / 家庭内）",
+                "Drop JPG / PNG / WebP · up to 25 MB & 50 MP each (defaults to Unverified / Family)",
               ),
             ),
           ),
@@ -913,6 +1249,17 @@ function GI() {
     [$, $e] = (0, C.useState)(window.innerWidth <= 980);
   const el = C.default.createElement;
   const [pending, setPending] = C.useState(false);
+  const [dfFilter, setDfFilter] = C.useState("");
+  const [peopleStore, setPeopleStore] = C.useState([]);
+  const [exportRole, setExportRole] = C.useState("owner");
+  const [exportSealed, setExportSealed] = C.useState(false);
+  const [exportPhotos, setExportPhotos] = C.useState(true);
+  const [storageInfo, setStorageInfo] = C.useState(null);
+  const [recordingMemo, setRecordingMemo] = C.useState(false);
+  const memoRecRef = C.useRef(null);
+  const [relRole, setRelRole] = C.useState("父亲");
+  const [relName, setRelName] = C.useState("");
+  const [curPersonHash, setCurPersonHash] = C.useState("");
   const [draft, setDraft] = C.useState(null);
   const [failed, setFailed] = C.useState(false);
   const draftKey = "inputdemo.draft." + o?.id;
@@ -928,6 +1275,10 @@ function GI() {
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [viewer]);
+  C.useEffect(() => {
+    if (h !== "backup" || !navigator.storage?.estimate) return;
+    navigator.storage.estimate().then((est) => setStorageInfo(est)).catch(() => {});
+  }, [h]);
   function O() {
     ve || (history.pushState({ albumEditor: !0 }, ""), sa(!0));
   }
@@ -994,6 +1345,7 @@ function GI() {
             f((ne) => ({
               ...ne,
               story: [ql(ne, e).story, se].filter(Boolean).join(" "),
+              df: { ...normDf(ne.df, ne.id), oralStatus: "needs_review" },
             })),
           M,
         );
@@ -1061,6 +1413,66 @@ function GI() {
       i(!1);
     }
   }
+  async function toggleVoiceMemo() {
+    if (!o) return;
+    if (recordingMemo && memoRecRef.current) {
+      memoRecRef.current.stop();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      return ae(t("当前浏览器不支持本地原声录音", "Local audio recording is not supported in this browser"));
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const chunks = [];
+      memoRecRef.current = rec;
+      rec.ondataavailable = (ev) => ev.data?.size && chunks.push(ev.data);
+      const timer = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 180000);
+      rec.onstop = async () => {
+        clearTimeout(timer);
+        stream.getTracks().forEach((tr) => tr.stop());
+        setRecordingMemo(false);
+        memoRecRef.current = null;
+        if (!chunks.length) return;
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        const fd = new FormData();
+        fd.append("file", blob, "oral-memo.webm");
+        de(async () => {
+          await mf("photos/" + o.id + "/audio", "POST", fd);
+          await G(o.id);
+          ae(t("口述原声已存于本浏览器（待复核）", "Oral audio saved locally (needs review)"));
+        });
+      };
+      rec.start();
+      setRecordingMemo(true);
+    } catch {
+      stream?.getTracks().forEach((tr) => tr.stop());
+      setRecordingMemo(false);
+      ae(t("请允许麦克风权限以录制口述原声", "Allow microphone access to record oral history audio"));
+    }
+  }
+  function clearVoiceMemo() {
+    if (!o || !confirm(t("删除这条口述原声录音？", "Delete this oral history audio recording?"))) return;
+    de(async () => {
+      await mf("photos/" + o.id + "/audio", "POST", new FormData());
+      await G(o.id);
+      ae(t("口述录音已移除", "Oral audio removed"));
+    });
+  }
+  function deleteCurrentPhoto() {
+    if (!o) return;
+    if (!confirm(t("从本浏览器相册删除这张照片？建议先导出备份。", "Delete this photo from this browser? Back up first."))) return;
+    de(async () => {
+      const nextTarget = following?.id || (pos > 0 ? Za[pos - 1]?.id : null);
+      await mf("photos/" + o.id, "DELETE");
+      clearDraft();
+      await G(nextTarget);
+      if (ve) Ne();
+      ae(t("照片已删除", "Photo deleted"));
+    });
+  }
   let De = l.find((y) => y.id === o?.id),
     fe = g.trim() || JSON.stringify(De) !== JSON.stringify(o ?? void 0);
   C.useEffect(() => {
@@ -1082,6 +1494,7 @@ function GI() {
           fields: {
             ...Object.fromEntries(ol.slice(1, 7).map((key) => [key, o[key]])),
             pins: pins(o),
+            df: normDf(o.df, o.id),
           },
           name: g,
         }),
@@ -1125,8 +1538,9 @@ function GI() {
   }
   async function G(y) {
     let M = Xg(await mf("photos"));
+    if (Dt) setPeopleStore(await dfLoadPeople());
     u(M);
-    F(M.find(item => item.id === y) || M.find(item => item.people.some(name => personKey(name) === who)) || M[0]);
+    F(M.find(item => item.id === y) || M.find(item => item.people.some(name => personKey(name) === who)) || M[0] || null);
   }
   async function de(y, M) {
     i(!0);
@@ -1286,22 +1700,6 @@ function GI() {
     }
     (r(y), k(""), a(!e));
   }
-  function Me(y) {
-    return [
-      y.title,
-      y.taken,
-      y.place,
-      ...y.people,
-      y.story,
-      y.memo,
-      y.people.some((name) => personKey(name) === gohName)
-        ? "吴一贤 吳一賢 Patrick Goh"
-        : "",
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(d.q.trim().toLowerCase());
-  }
   const leeName = "李光耀";
   const deepLinks = new Map([["lee-kuan-yew", leeName], ["patrick-goh", gohName]]);
   const initialPerson = deepLinks.get(new URLSearchParams(location.search).get("person")) || "";
@@ -1320,29 +1718,68 @@ function GI() {
   const timeOrder = (a, b) =>
     (yearOf(a.taken) || "9999").localeCompare(yearOf(b.taken) || "9999") ||
     a.taken.localeCompare(b.taken);
-  const profiles = new Map([
+  const peopleRecords = new Map([
     [
       gohName,
-      [
-        "",
-        t(
-          "Patrick Goh · 鼎艺团、亿达宇航",
-          "吴一贤 · Ding Yi and Avitra Aerospace",
-        ),
-      ],
+      normPerson(
+        {
+          displayName: gohName,
+          aliases: ["吳一賢"],
+          englishAliases: ["Patrick Goh"],
+          oldPlaceTags: ["新加坡"],
+          sensitivity: "family",
+          bio: t(
+            "Patrick Goh · 鼎艺团、亿达宇航",
+            "吴一贤 · Ding Yi and Avitra Aerospace",
+          ),
+        },
+        gohName,
+      ),
     ],
     [
       "李光耀",
-      [
-        "1923",
-        t(
-          "新加坡首任总理 · 1923–2015",
-          "First prime minister of Singapore · 1923–2015",
-        ),
-      ],
+      normPerson(
+        {
+          displayName: "李光耀",
+          birthYear: "1923",
+          englishAliases: ["Lee Kuan Yew", "Harry Lee"],
+          oldPlaceTags: ["新加坡尼路", "Neil Road"],
+          relations: [{ role: "父亲", name: "李进坤" }],
+          sensitivity: "public",
+          bio: t(
+            "新加坡首任总理 · 1923–2015",
+            "First prime minister of Singapore · 1923–2015",
+          ),
+        },
+        "李光耀",
+      ),
     ],
-    ["李进坤", ["", t("李光耀的父亲", "Father of Lee Kuan Yew")]],
-    ["吴丹", ["", t("联合国第三任秘书长", "Third UN Secretary-General")]],
+    [
+      "李进坤",
+      normPerson(
+        {
+          displayName: "李进坤",
+          englishAliases: ["Lee Chin Koon"],
+          oldPlaceTags: ["新加坡尼路"],
+          relations: [{ role: "子女", name: "李光耀" }],
+          sensitivity: "public",
+          bio: t("李光耀的父亲", "Father of Lee Kuan Yew"),
+        },
+        "李进坤",
+      ),
+    ],
+    [
+      "吴丹",
+      normPerson(
+        {
+          displayName: "吴丹",
+          englishAliases: ["U Thant"],
+          sensitivity: "public",
+          bio: t("联合国第三任秘书长", "Third UN Secretary-General"),
+        },
+        "吴丹",
+      ),
+    ],
   ]);
   C.useEffect(()=>{
     const page=new URL(location.href);
@@ -1351,11 +1788,55 @@ function GI() {
     else if (deepLinks.has(page.searchParams.get("person"))) page.searchParams.delete("person");
     if(page.href!==location.href)history.replaceState(history.state,"",page);
   },[who]);
+  C.useEffect(() => {
+    let alive = true;
+    if (!who) { setCurPersonHash(""); return; }
+    dfPersonId(who).then((hash) => { if (alive) setCurPersonHash(hash); }).catch(() => {});
+    return () => { alive = false; };
+  }, [who]);
   const names = new Map();
   for (const [idx, photo] of l.entries()) {
     photo.people.forEach((name, i) => names.set(personKey(name), personKey(name)===gohName?t(gohName,"Patrick Goh"):j[idx].people[i]));
-    for (const [name, birth, bio] of readProfiles(photo))
-      profiles.set(personKey(name), [birth, bio]);
+    for (const [name, birth, bio] of readProfiles(photo)) {
+      const k = personKey(name);
+      const prev = peopleRecords.get(k) || normPerson(null, k);
+      peopleRecords.set(k, normPerson({ ...prev, birthYear: birth || prev.birthYear, bio: bio || prev.bio }, k));
+    }
+  }
+  for (const stored of peopleStore) {
+    if (!stored?.key) continue;
+    const k = personKey(stored.key);
+    peopleRecords.set(k, normPerson(stored, k));
+  }
+  const profiles = new Map(
+    [...peopleRecords].map(([k, rec]) => [k, [rec.birthYear || "", rec.bio || ""]]),
+  );
+  function Me(y) {
+    const df = normDf(y.df, y.id);
+    const extraPeople = (y.people || []).flatMap((name) => {
+      const rec = peopleRecords.get(personKey(name));
+      return rec
+        ? [rec.zi, rec.hao, ...rec.aliases, ...rec.dialectAliases, ...rec.englishAliases, ...rec.oldPlaceTags]
+        : [];
+    });
+    return [
+      y.title,
+      y.taken,
+      y.place,
+      ...y.people,
+      ...extraPeople,
+      y.story,
+      y.memo,
+      df.source,
+      df.controlledReference,
+      df.conflictNote,
+      y.people.some((name) => personKey(name) === gohName)
+        ? "吴一贤 吳一賢 Patrick Goh"
+        : "",
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(d.q.trim().toLowerCase());
   }
   const action = (text, fn, on = false) =>
     el(
@@ -1369,20 +1850,75 @@ function GI() {
     pick([]);
     setPending(false);
     setMissing("");
+    setDfFilter("");
     r(vi);
+  }
+  function savePersonRelations(nextRels) {
+    if (!who) return;
+    const cur = peopleRecords.get(who) || normPerson({ displayName: names.get(who) || who }, who);
+    const updated = normPerson({ ...cur, relations: nextRels }, who);
+    de(async () => {
+      await dfSavePerson(updated);
+      setPeopleStore(await dfLoadPeople());
+      ae(t("亲属关系已保存", "Relationship saved"));
+    });
   }
   function bulk(ev, profile = false) {
     ev.preventDefault();
     const form = new FormData(ev.currentTarget),
-      values = Object.fromEntries(
-        [...form].map(([k, v]) => [k, v.trim()]).filter(([k, v]) => v),
+      rawValues = Object.fromEntries([...form].map(([k, v]) => [k, String(v).trim()])),
+      values = Object.fromEntries(Object.entries(rawValues).filter(([, v]) => v));
+    if (profile) {
+      if (!who) return;
+      if (rawValues.birth && !/^[0-9]{4}$/.test(rawValues.birth))
+        return ae(t("出生年份请填 4 位数字", "Birth year must be 4 digits"));
+      const cur = peopleRecords.get(who) || normPerson({ displayName: names.get(who) || who }, who);
+      const updated = normPerson(
+        {
+          ...cur,
+          displayName: names.get(who) || who,
+          birthYear: rawValues.birth || "",
+          zi: rawValues.zi || "",
+          hao: rawValues.hao || "",
+          aliases: splitTags(rawValues.aliases),
+          dialectAliases: splitTags(rawValues.dialectAliases),
+          englishAliases: splitTags(rawValues.englishAliases),
+          oldPlaceTags: splitTags(rawValues.oldPlaceTags),
+          generation: rawValues.generation || "",
+          branch: rawValues.branch || "",
+          sensitivity: rawValues.sensitivity || cur.sensitivity,
+          bio: rawValues.bio || "",
+        },
+        who,
       );
-    const ids = profile
-      ? l.filter((item) => item.people.some(name=>personKey(name)===who)).map((item) => item.id)
-      : selected;
-    if (!ids.length || (!profile && !Object.keys(values).length))
+      de(async () => {
+        if (Dt) await dfSavePerson(updated);
+        const ids = l
+          .filter((item) => item.people.some((name) => personKey(name) === who))
+          .map((item) => item.id);
+        if (ids.length) {
+          const db = await tg,
+            tx = db.transaction("album", "readwrite");
+          for (const id of ids) {
+            const item = await tx.store.get(id);
+            if (!item) continue;
+            item.profiles = [
+              ...readProfiles(item).filter((row) => personKey(row[0]) !== who),
+              [who, updated.birthYear, updated.bio],
+            ];
+            await tx.store.put(item);
+          }
+          await tx.done;
+        }
+        await G(o?.id);
+        ae(t("DeepFamily 人物档案已保存", "DeepFamily profile saved"));
+      });
+      return;
+    }
+    const ids = selected;
+    if (!ids.length || !Object.keys(values).length)
       return ae(t("请选择照片并填写资料", "Choose photos and enter details"));
-    if (!profile && values.taken) {
+    if (values.taken) {
       try {
         lg({ ...l[0], taken: values.taken });
       } catch {
@@ -1390,13 +1926,12 @@ function GI() {
       }
     }
     if (
-      (!profile &&
-        !confirm(
-          t(
-            "将更新所选照片，空白字段保持原样。共 ",
-            "Update selected photos, keeping blank fields unchanged. Total: ",
-          ) + ids.length,
-        )) ||
+      !confirm(
+        t(
+          "将更新所选照片，空白字段保持原样。共 ",
+          "Update selected photos, keeping blank fields unchanged. Total: ",
+        ) + ids.length,
+      ) ||
       !Re()
     )
       return;
@@ -1405,25 +1940,28 @@ function GI() {
         tx = db.transaction("album", "readwrite");
       for (const id of ids) {
         const item = await tx.store.get(id);
-        if (profile)
-          item.profiles = [
-            ...readProfiles(item).filter((row) => personKey(row[0]) !== who),
-            [who, values.birth || "", values.bio || ""],
+        for (const field of ["taken", "place", "story"])
+          if (values[field]) item[field] = values[field];
+        if (values.people)
+          item.people = [
+            ...new Set([
+              ...item.people,
+              ...values.people
+                .split(/[,，、]/)
+                .map((v) => v.trim())
+                .filter(Boolean),
+            ]),
           ];
-        else {
-          for (const field of ["taken", "place", "story"])
-            if (values[field]) item[field] = values[field];
-          if (values.people)
-            item.people = [
-              ...new Set([
-                ...item.people,
-                ...values.people
-                  .split(/[,，、]/)
-                  .map((v) => v.trim())
-                  .filter(Boolean),
-              ]),
-            ];
+        const nextDf = normDf(item.df, id);
+        if (values.verification) {
+          nextDf.verification = values.verification;
+          if (values.verification === "confirmed" && !nextDf.verifiedAt)
+            nextDf.verifiedAt = new Date().toISOString().slice(0, 10);
         }
+        if (values.sensitivity) nextDf.sensitivity = values.sensitivity;
+        if (values.assetType) nextDf.assetType = values.assetType;
+        if (values.source) nextDf.source = values.source;
+        item.df = nextDf;
         await tx.store.put(item);
       }
       await tx.done;
@@ -1476,7 +2014,11 @@ function GI() {
   }
   function dashboard() {
     const count = j.filter((item) => !incomplete(item)).length;
-    const [birth, bio] = profiles.get(who) || ["", ""];
+    const confirmedCount = l.filter((item) => normDf(item.df, item.id).verification === "confirmed").length;
+    const unverifiedCount = l.filter((item) => normDf(item.df, item.id).verification === "unverified").length;
+    const conflictCount = l.filter((item) => normDf(item.df, item.id).verification === "conflict").length;
+    const sealedCount = l.filter((item) => normDf(item.df, item.id).sensitivity === "sealed").length;
+    const curRec = who ? peopleRecords.get(who) || normPerson({ displayName: names.get(who) || who }, who) : null;
     const nav = [
       ["album", t("相册", "Album")],
       ["profiles", t("人物档案", "Profiles")],
@@ -1510,8 +2052,13 @@ function GI() {
       el(
         "div",
         { className: "meter" },
-        t("已整理 ", "Complete ") + count + " / " + j.length,
+        el("span", null, t("已整理 ", "Complete ") + count + " / " + j.length),
         el("progress", { value: count, max: j.length || 1 }),
+        el(
+          "span",
+          { className: "df-meter-pill" },
+          t("已核实 ", "Verified ") + confirmedCount + " / " + l.length,
+        ),
       ),
       el(
         "div",
@@ -1537,6 +2084,30 @@ function GI() {
             missing === key,
           ),
         ),
+        action(
+          t("待核实", "Unverified") + " " + unverifiedCount,
+          () => {
+            mode("album");
+            setDfFilter(dfFilter === "unverified" ? "" : "unverified");
+          },
+          dfFilter === "unverified",
+        ),
+        action(
+          t("有冲突", "Conflict") + " " + conflictCount,
+          () => {
+            mode("album");
+            setDfFilter(dfFilter === "conflict" ? "" : "conflict");
+          },
+          dfFilter === "conflict",
+        ),
+        action(
+          t("已封存", "Sealed") + " " + sealedCount,
+          () => {
+            mode("album");
+            setDfFilter(dfFilter === "sealed" ? "" : "sealed");
+          },
+          dfFilter === "sealed",
+        ),
       ),
       view === "profiles" &&
         el(
@@ -1560,28 +2131,120 @@ function GI() {
             ),
           ),
           who &&
+            curRec &&
             el(
               "form",
-              { className: "tray", key: who, onSubmit: (ev) => bulk(ev, true) },
-              el("strong", null, names.get(who)),
-              el("input", {
-                name: "birth",
-                pattern: "[0-9]{4}",
-                defaultValue: birth,
-                placeholder: t("出生年份", "Birth year"),
-              }),
-              el("input", {
-                name: "bio",
-                defaultValue: bio,
-                placeholder: t(
-                  "别名、关系或简介",
-                  "Aliases, relationship or bio",
+              { className: "tray df-profile-form", key: who + ":" + (curRec.bio || "") + ":" + curRec.relations.length, onSubmit: (ev) => bulk(ev, true) },
+              el(
+                "div",
+                { className: "df-profile-head" },
+                el("strong", null, names.get(who) || who),
+                curPersonHash &&
+                  el(
+                    "code",
+                    { className: "df-id-chip", title: "DeepFamily NFKC SHA-256 personId: " + curPersonHash },
+                    "ID: " + curPersonHash.slice(0, 12) + "…",
+                  ),
+                el(
+                  "select",
+                  {
+                    name: "sensitivity",
+                    defaultValue: curRec.sensitivity,
+                    className: "df-inline-select",
+                    "aria-label": t("人物档案隐私级别", "Profile sensitivity"),
+                  },
+                  el("option", { value: "public" }, t("公开 · Public", "Public")),
+                  el("option", { value: "family" }, t("家庭内 · Family", "Family")),
+                  el("option", { value: "sealed" }, t("已封存 · Sealed", "Sealed")),
                 ),
-              }),
+              ),
+              el(
+                "div",
+                { className: "df-profile-grid" },
+                el("input", { name: "birth", pattern: "[0-9]{4}", defaultValue: curRec.birthYear, placeholder: t("出生年份（如 1923）", "Birth year (e.g. 1923)") }),
+                el("input", { name: "zi", defaultValue: curRec.zi, placeholder: t("字（选填）", "Courtesy name / Zi") }),
+                el("input", { name: "hao", defaultValue: curRec.hao, placeholder: t("号（选填）", "Art name / Hao") }),
+                el("input", { name: "generation", defaultValue: curRec.generation, placeholder: t("世代（如 第18世）", "Generation") }),
+                el("input", { name: "branch", defaultValue: curRec.branch, placeholder: t("房支 / 堂号", "Branch / Hall") }),
+                el("input", { name: "aliases", defaultValue: curRec.aliases.join(", "), placeholder: t("别名 / 异写（逗号分隔）", "Aliases (comma-separated)") }),
+                el("input", { name: "dialectAliases", defaultValue: curRec.dialectAliases.join(", "), placeholder: t("方言称呼（潮/闽/粤）", "Dialect names") }),
+                el("input", { name: "englishAliases", defaultValue: curRec.englishAliases.join(", "), placeholder: t("英文名 / 拼音拼写", "English / romanized aliases") }),
+                el("input", { name: "oldPlaceTags", defaultValue: curRec.oldPlaceTags.join(", "), placeholder: t("旧地名 / 祖籍标签", "Old place tags") }),
+                el("input", { name: "bio", defaultValue: curRec.bio, placeholder: t("人物简介 / 生平备注", "Bio / notes"), className: "df-span-2" }),
+              ),
+              el(
+                "div",
+                { className: "df-rel-box" },
+                el("span", { className: "df-rel-label" }, t("亲属关系：", "Kinship:")),
+                curRec.relations.map((rel, idx) =>
+                  el(
+                    "span",
+                    { key: rel.role + ":" + rel.name + ":" + idx, className: "df-rel-chip" },
+                    el(
+                      "button",
+                      {
+                        type: "button",
+                        className: "df-rel-jump",
+                        onClick: () => {
+                          const targetKey = personKey(rel.name);
+                          if (names.has(targetKey)) choose(targetKey);
+                          else ae(t("该亲属暂无对应照片", "No photos tagged for this relative yet"));
+                        },
+                      },
+                      (() => {
+                        const pair = DF_REL_ROLES.find(([zh, enL]) => zh === rel.role || enL === rel.role);
+                        const rLabel = pair ? t(pair[0], pair[1]) : rel.role;
+                        const pLabel = names.get(personKey(rel.name)) || rel.name;
+                        return rLabel + " · " + pLabel;
+                      })(),
+                    ),
+                    el(
+                      "button",
+                      {
+                        type: "button",
+                        className: "df-rel-del",
+                        "aria-label": t("移除关系", "Remove relation"),
+                        onClick: () => savePersonRelations(curRec.relations.filter((_, i) => i !== idx)),
+                      },
+                      "×",
+                    ),
+                  ),
+                ),
+                el(
+                  "div",
+                  { className: "df-rel-add" },
+                  el(
+                    "select",
+                    {
+                      value: relRole,
+                      onChange: (ev) => setRelRole(ev.target.value),
+                      className: "df-inline-select",
+                    },
+                    DF_REL_ROLES.map(([zh, enL]) => el("option", { key: zh, value: zh }, t(zh, enL))),
+                  ),
+                  el("input", {
+                    value: relName,
+                    onChange: (ev) => setRelName(ev.target.value),
+                    placeholder: t("亲属姓名", "Relative name"),
+                  }),
+                  el(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => {
+                        if (!relName.trim()) return;
+                        savePersonRelations([...curRec.relations, { role: relRole, name: relName.trim() }]);
+                        setRelName("");
+                      },
+                    },
+                    t("+ 添加关系", "+ Add relation"),
+                  ),
+                ),
+              ),
               el(
                 "button",
                 { className: "primary" },
-                t("保存档案", "Save profile"),
+                t("保存 DeepFamily 档案", "Save DeepFamily profile"),
               ),
             ),
         ),
@@ -1610,6 +2273,29 @@ function GI() {
             }),
           ),
           el(
+            "select",
+            { name: "verification", defaultValue: "", className: "df-inline-select" },
+            el("option", { value: "" }, t("核验状态（不改）", "Verification (keep)")),
+            el("option", { value: "unverified" }, t("待核实", "Unverified")),
+            el("option", { value: "confirmed" }, t("已核实", "Confirmed")),
+            el("option", { value: "conflict" }, t("有冲突", "Conflict")),
+          ),
+          el(
+            "select",
+            { name: "sensitivity", defaultValue: "", className: "df-inline-select" },
+            el("option", { value: "" }, t("隐私级别（不改）", "Sensitivity (keep)")),
+            el("option", { value: "public" }, t("公开", "Public")),
+            el("option", { value: "family" }, t("家庭内", "Family")),
+            el("option", { value: "sealed" }, t("已封存", "Sealed")),
+          ),
+          el(
+            "select",
+            { name: "assetType", defaultValue: "", className: "df-inline-select" },
+            el("option", { value: "" }, t("档案类型（不改）", "Asset type (keep)")),
+            DF_ASSET_TYPES.map(([id, zh, enL]) => el("option", { key: id, value: id }, t(zh, enL))),
+          ),
+          el("input", { name: "source", placeholder: t("统一出处 / 来源（选填）", "Source / provenance") }),
+          el(
             "button",
             { className: "primary" },
             t("应用到所选照片 · ", "Apply · ") + selected.length,
@@ -1619,17 +2305,25 @@ function GI() {
   }
 
   let Za = j.filter(
-      (y, M) =>
-        (!missing || gaps(y, missing)) &&
-        (!who || l[M].people.some(name=>personKey(name)===who)) &&
-        (!pending || incomplete(y)) &&
-        (!d.people || y.people.includes(d.people)) &&
-        (!d.year || yearOf(y.taken) === d.year) &&
-        (!d.place || y.place === d.place) &&
-        (Me(y) || Me(ql(l[M], !e))),
+      (y, M) => {
+        const df = normDf(l[M].df, l[M].id);
+        return (
+          (!missing || gaps(y, missing)) &&
+          (!who || l[M].people.some(name=>personKey(name)===who)) &&
+          (!pending || incomplete(y)) &&
+          (!dfFilter ||
+            (dfFilter === "sealed"
+              ? df.sensitivity === "sealed"
+              : df.verification === dfFilter)) &&
+          (!d.people || y.people.includes(d.people)) &&
+          (!d.year || yearOf(y.taken) === d.year) &&
+          (!d.place || y.place === d.place) &&
+          (Me(y) || Me(ql(l[M], !e)))
+        );
+      },
     ),
     sorted = view === "time" || (who && who !== leeName) ? Za.sort(timeOrder) : Za,
-    featured = !s && view === "album" && !pending && !missing && !Object.values(d).some(Boolean)
+    featured = !s && view === "album" && !pending && !missing && !dfFilter && !Object.values(d).some(Boolean)
       ? l.filter(photo=>leadIds.includes(photo.id) && Za.some(item=>item.id===photo.id))
       : [],
     pos = Za.findIndex((item) => item.id === o?.id),
@@ -1778,7 +2472,17 @@ function GI() {
           C.default.createElement(
             "h2",
             null,
-            who ? (names.get(who)||who) : pending ? t("待整理", "Incomplete") : t("全部照片", "All photos"),
+            who
+              ? (names.get(who) || who)
+              : dfFilter === "unverified"
+                ? t("待核实", "Unverified")
+                : dfFilter === "conflict"
+                  ? t("有冲突", "Conflicting accounts")
+                  : dfFilter === "sealed"
+                    ? t("已封存", "Sealed")
+                    : pending
+                      ? t("待整理", "Incomplete")
+                      : t("全部照片", "All photos"),
           ),
           C.default.createElement("span", { className: "count" }, Za.length),
           C.default.createElement(
@@ -1812,8 +2516,8 @@ function GI() {
             C.default.createElement("input", {
               type: "search",
               placeholder: t(
-                "\u641C\u7D22\u7167\u7247\u3001\u4EBA\u7269\u6216\u6545\u4E8B",
-                "Search photos, people or stories",
+                "搜索照片、人物、别名、出处或故事",
+                "Search photos, people, aliases, source or stories",
               ),
               value: d.q,
               onChange: (y) => r({ ...d, q: y.target.value }),
@@ -1855,10 +2559,18 @@ function GI() {
             ),
           ),
         ),
-        Object.values(d).some(Boolean) &&
+        (Object.values(d).some(Boolean) || dfFilter || missing || pending) &&
           C.default.createElement(
             "button",
-            { className: "link", onClick: () => r(vi) },
+            {
+              className: "link",
+              onClick: () => {
+                r(vi);
+                setDfFilter("");
+                setMissing("");
+                setPending(false);
+              },
+            },
             C.default.createElement(zl, null),
             t("\u6E05\u9664\u7B5B\u9009", "Clear filters"),
           ),
@@ -1874,8 +2586,9 @@ function GI() {
         C.default.createElement(
           "div",
           { className: s ? "grid list" : "grid" },
-          Za.filter(item => !featured.some(photo => photo.id === item.id)).map((y, index) =>
-            el(
+          Za.filter(item => !featured.some(photo => photo.id === item.id)).map((y, index) => {
+            const yDf = normDf(y.df, y.id);
+            return el(
               C.default.Fragment,
               { key: y.id },
               view === "time" &&
@@ -1935,6 +2648,12 @@ function GI() {
                         C.default.createElement(Wo, { size: 15 }),
                         t("\u6B63\u53CD\u9762", "2 sides"),
                       ),
+                    yDf.sensitivity === "sealed" &&
+                      el(
+                        "span",
+                        { className: "df-corner-badge sealed" },
+                        t("已封存", "Sealed"),
+                      ),
                     (view === "batch"
                       ? selected.includes(y.id)
                       : y.id === o?.id) &&
@@ -1970,6 +2689,23 @@ function GI() {
                         .join("  \xB7  ") ||
                         t("\u5F85\u6807\u6CE8", "No details"),
                     ),
+                    el(
+                      "span",
+                      { className: "df-card-pills" },
+                      el(
+                        "span",
+                        { className: "df-pill v-" + yDf.verification },
+                        yDf.verification === "confirmed"
+                          ? t("已核实", "Verified")
+                          : yDf.verification === "conflict"
+                            ? t("有冲突", "Conflict")
+                            : t("待核实", "Unverified"),
+                      ),
+                      y.audio &&
+                        el("span", { className: "df-pill audio" }, t("口述原声", "Audio")),
+                      yDf.controlledReference &&
+                        el("span", { className: "df-pill ref" }, yDf.controlledReference),
+                    ),
                     s &&
                       C.default.createElement(
                         "small",
@@ -1992,8 +2728,8 @@ function GI() {
                   C.default.createElement(Ul, { size: 18 }),
                 ),
               ),
-            ),
-          ),
+            );
+          }),
           C.default.createElement(
             "button",
             { className: "empty", onClick: ga },
@@ -2227,12 +2963,248 @@ function GI() {
               t("\u8BED\u97F3\u8F93\u5165", "Dictate"),
             ),
           ),
-          Pa(
-            "memo",
-            t("\u5907\u6CE8", "Notes"),
-            t("\u8865\u5145\u4FE1\u606F", "Additional information"),
-            !0,
-          ),
+          (() => {
+            const curDf = normDf(o.df, o.id);
+            const setDf = (patch) =>
+              f((prev) => ({ ...prev, df: { ...normDf(prev.df, prev.id), ...patch } }));
+            const setConsent = (ck, cv) =>
+              f((prev) => {
+                const base = normDf(prev.df, prev.id);
+                return { ...prev, df: { ...base, consent: { ...base.consent, [ck]: cv } } };
+              });
+            const audioUrl = o.audio ? lr(o.audio) : "";
+            const evRef = "photo:" + o.id;
+            const copyRef = (val) => {
+              navigator.clipboard?.writeText(val).then(
+                () => ae(t("已复制证据编号：", "Copied reference: ") + val),
+                () => ae(val),
+              );
+            };
+            return el(
+              C.default.Fragment,
+              null,
+              el(
+                "div",
+                { className: "df-oral-bar" },
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    className: recordingMemo ? "df-rec-on" : "",
+                    onClick: toggleVoiceMemo,
+                  },
+                  el(_u, { size: 16 }),
+                  recordingMemo
+                    ? t("停止原声录音", "Stop recording")
+                    : t("录制口述原声", "Record oral audio"),
+                ),
+                curDf.oralStatus === "needs_review" &&
+                  el(
+                    "button",
+                    {
+                      type: "button",
+                      className: "df-gate-btn warn",
+                      onClick: () => setDf({ oralStatus: "approved" }),
+                    },
+                    t("口述待复核 · 点击确认", "Oral draft: click to approve"),
+                  ),
+                curDf.oralStatus === "approved" &&
+                  el("span", { className: "df-pill v-confirmed" }, t("口述已复核", "Oral reviewed")),
+                audioUrl &&
+                  el(
+                    "div",
+                    { className: "df-audio-row" },
+                    el("audio", { controls: true, src: audioUrl }),
+                    el(
+                      "button",
+                      { type: "button", className: "link", onClick: clearVoiceMemo },
+                      t("移除录音", "Remove"),
+                    ),
+                  ),
+              ),
+              Pa(
+                "memo",
+                t("\u5907\u6CE8", "Notes"),
+                t("\u8865\u5145\u4FE1\u606F", "Additional information"),
+                !0,
+              ),
+              el(
+                "section",
+                { className: "df-panel", "aria-label": t("DeepFamily 档案与核验", "DeepFamily verification & governance") },
+                el(
+                  "div",
+                  { className: "df-panel-head" },
+                  el("strong", null, t("DeepFamily 核验与治理", "DeepFamily Verification & Governance")),
+                  el(
+                    "button",
+                    {
+                      type: "button",
+                      className: "df-ref-chip",
+                      title: t("点击复制证据引用编号", "Copy evidenceRef"),
+                      onClick: () => copyRef(evRef),
+                    },
+                    evRef,
+                  ),
+                ),
+                el(
+                  "div",
+                  { className: "df-seg-group" },
+                  el("span", { className: "df-field-lbl" }, t("核验状态", "Verification")),
+                  el(
+                    "div",
+                    { className: "df-seg" },
+                    [
+                      ["unverified", t("待核实", "Unverified")],
+                      ["confirmed", t("已核实", "Confirmed")],
+                      ["conflict", t("有冲突", "Conflict")],
+                    ].map(([val, lbl]) =>
+                      el(
+                        "button",
+                        {
+                          key: val,
+                          type: "button",
+                          className: (curDf.verification === val ? "active " : "") + "v-" + val,
+                          onClick: () =>
+                            setDf({
+                              verification: val,
+                              ...(val === "confirmed" && !curDf.verifiedAt
+                                ? { verifiedAt: new Date().toISOString().slice(0, 10) }
+                                : {}),
+                            }),
+                        },
+                        lbl,
+                      ),
+                    ),
+                  ),
+                ),
+                el(
+                  "div",
+                  { className: "df-seg-group" },
+                  el("span", { className: "df-field-lbl" }, t("隐私级别", "Sensitivity")),
+                  el(
+                    "div",
+                    { className: "df-seg" },
+                    [
+                      ["public", t("公开", "Public")],
+                      ["family", t("家庭内", "Family")],
+                      ["sealed", t("已封存", "Sealed")],
+                    ].map(([val, lbl]) =>
+                      el(
+                        "button",
+                        {
+                          key: val,
+                          type: "button",
+                          className: (curDf.sensitivity === val ? "active " : "") + "s-" + val,
+                          onClick: () => setDf({ sensitivity: val }),
+                        },
+                        lbl,
+                      ),
+                    ),
+                  ),
+                ),
+                el(
+                  "div",
+                  { className: "two df-compact" },
+                  el(
+                    "label",
+                    null,
+                    t("档案类别", "Asset type"),
+                    el(
+                      "select",
+                      {
+                        className: "df-select-full",
+                        value: curDf.assetType,
+                        onChange: (ev) => setDf({ assetType: ev.target.value }),
+                      },
+                      DF_ASSET_TYPES.map(([id, zh, enL]) =>
+                        el("option", { key: id, value: id }, t(zh, enL)),
+                      ),
+                    ),
+                  ),
+                  el(
+                    "label",
+                    null,
+                    t("受控编号 / 族谱页码", "Controlled ref / Page"),
+                    el("input", {
+                      value: curDf.controlledReference,
+                      placeholder: t("如 WU-06-P03", "e.g. WU-06-P03"),
+                      onChange: (ev) => setDf({ controlledReference: ev.target.value }),
+                    }),
+                  ),
+                ),
+                el(
+                  "label",
+                  null,
+                  t("出处 / 来源说明", "Source / provenance"),
+                  el("input", {
+                    value: curDf.source,
+                    placeholder: t("原件保管人、实体相册本、族谱或新闻出处", "Custodian, physical album, genealogy or press source"),
+                    onChange: (ev) => setDf({ source: ev.target.value }),
+                  }),
+                ),
+                el(
+                  "label",
+                  { className: curDf.verification === "conflict" ? "df-conflict-field" : "" },
+                  t("不同说法 / 冲突记录（并列留存，不覆盖主故事）", "Conflicting / alternative accounts (preserved side-by-side)"),
+                  el("textarea", {
+                    value: curDf.conflictNote,
+                    placeholder: t("例如：大伯记作 1966 年，姑姑记作 1967 年…", "e.g. Uncle recalls 1966, aunt recalls 1967…"),
+                    onChange: (ev) => setDf({ conflictNote: ev.target.value }),
+                  }),
+                ),
+                el(
+                  "div",
+                  { className: "two df-compact" },
+                  el(
+                    "label",
+                    null,
+                    t("核验人", "Verified by"),
+                    el("input", {
+                      value: curDf.verifiedBy,
+                      placeholder: t("复核家人姓名", "Reviewer name"),
+                      onChange: (ev) => setDf({ verifiedBy: ev.target.value }),
+                    }),
+                  ),
+                  el(
+                    "label",
+                    null,
+                    t("核验日期", "Verified on"),
+                    el("input", {
+                      value: curDf.verifiedAt,
+                      placeholder: "YYYY-MM-DD",
+                      onChange: (ev) => setDf({ verifiedAt: ev.target.value }),
+                    }),
+                  ),
+                ),
+                el(
+                  "div",
+                  { className: "df-consent-row" },
+                  el("span", { className: "df-field-lbl" }, t("授权记录（未勾选不代表已获授权）", "Consent (unchecked = not granted)")),
+                  el(
+                    "div",
+                    { className: "df-checks" },
+                    [
+                      ["recording", t("口述录制", "Recording")],
+                      ["familyShare", t("家庭共享", "Family share")],
+                      ["aiProcessing", t("本地 AI 检索", "Local AI/RAG")],
+                      ["publicDisplay", t("对外展示", "Public display")],
+                    ].map(([ck, cl]) =>
+                      el(
+                        "label",
+                        { key: ck, className: "df-check" },
+                        el("input", {
+                          type: "checkbox",
+                          checked: !!curDf.consent[ck],
+                          onChange: (ev) => setConsent(ck, ev.target.checked),
+                        }),
+                        cl,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          })(),
           be?.press && el("a",{className:"pressSource",href:be.url,target:"_blank",rel:"noreferrer"},t("预览图来源 · ","Preview source · ")+be.author+" ↗"),
           be &&
             C.default.createElement(
@@ -2301,6 +3273,11 @@ function GI() {
               t("保存", "Save"),
             ),
           ),
+          el(
+            "button",
+            { type: "button", className: "link df-danger-link", onClick: deleteCurrentPhoto },
+            t("从本浏览器删除此照片", "Delete this photo locally"),
+          ),
         ),
     ),
     importing &&
@@ -2352,16 +3329,150 @@ function GI() {
                 C.default.createElement(
                   "h2",
                   null,
-                  t("\u5907\u4EFD\u4E0E\u6062\u590D", "Backup & restore"),
+                  t("备份、恢复与 DeepFamily 交付", "Backup & DeepFamily Handover"),
                 ),
+                el(
+                  "div",
+                  { className: "df-handover-box" },
+                  el("strong", null, t("DeepFamily Phase 1 交付包", "DeepFamily Phase 1 Handover")),
+                  el(
+                    "small",
+                    null,
+                    t(
+                      "对齐 dfplan / deepfamily 规范：含 people.json、facts_and_assertions.json、rag_chunks.jsonl 与逐文件 SHA-256 清单。",
+                      "Aligned with dfplan / deepfamily: includes people.json, facts_and_assertions.json, rag_chunks.jsonl & SHA-256 manifest.",
+                    ),
+                  ),
+                  el(
+                    "label",
+                    null,
+                    t("导出角色（自动按隐私级别脱敏）", "Export role (auto-redacts sealed items)"),
+                    el(
+                      "select",
+                      {
+                        className: "df-select-full",
+                        value: exportRole,
+                        onChange: (ev) => {
+                          setExportRole(ev.target.value);
+                          if (ev.target.value !== "owner") setExportSealed(false);
+                        },
+                      },
+                      el("option", { value: "owner" }, t("家族负责人 · Owner", "Owner")),
+                      el("option", { value: "editor" }, t("整理协作者 · Editor（封存自动脱敏）", "Editor (redacts sealed)")),
+                      el("option", { value: "elder" }, t("长辈审阅 · Elder（封存自动脱敏）", "Elder review (redacts sealed)")),
+                      el("option", { value: "public" }, t("外部展示 · Public（仅公开条目）", "Public (public items only)")),
+                    ),
+                  ),
+                  el(
+                    "div",
+                    { className: "df-checks" },
+                    el(
+                      "label",
+                      { className: "df-check" },
+                      el("input", {
+                        type: "checkbox",
+                        checked: exportPhotos,
+                        onChange: (ev) => setExportPhotos(ev.target.checked),
+                      }),
+                      t("打包原图二进制（非 Base64）", "Include binary originals"),
+                    ),
+                    exportRole === "owner" &&
+                      el(
+                        "label",
+                        { className: "df-check" },
+                        el("input", {
+                          type: "checkbox",
+                          checked: exportSealed,
+                          onChange: (ev) => setExportSealed(ev.target.checked),
+                        }),
+                        t("包含已封存原件", "Include sealed originals"),
+                      ),
+                  ),
+                  el(
+                    "button",
+                    {
+                      className: "primary",
+                      onClick: () =>
+                        de(async () => {
+                          const rdy = await dfExportHandoverZip({
+                            role: exportRole,
+                            includeSealed: exportSealed,
+                            includePhotos: exportPhotos,
+                            peopleMap: peopleRecords,
+                            en: e,
+                          });
+                          ae(
+                            t("已导出 DeepFamily ZIP · ", "Exported DeepFamily ZIP · ") +
+                              rdy.totalPhotos +
+                              t(" 条（已核实 ", " items (") +
+                              rdy.confirmed +
+                              t("）", " verified)"),
+                          );
+                        }, t("交付包导出失败", "Handover export failed")),
+                    },
+                    C.default.createElement(ef, null),
+                    t("导出 DeepFamily 交付包 · ZIP", "Export DeepFamily Handover · ZIP"),
+                  ),
+                  el(
+                    "button",
+                    {
+                      onClick: () =>
+                        de(async () => {
+                          const rdy = await dfExportRagJsonl({
+                            role: exportRole,
+                            includeSealed: exportSealed,
+                            peopleMap: peopleRecords,
+                            en: e,
+                          });
+                          ae(
+                            t("已导出 RAG 切片 · 可索引 ", "Exported RAG chunks · ") +
+                              rdy.ragIndexableChunks +
+                              " / " +
+                              rdy.ragChunks,
+                          );
+                        }, t("RAG 切片导出失败", "RAG export failed")),
+                    },
+                    C.default.createElement(ef, null),
+                    t("导出本地 RAG 切片 · JSONL", "Export Local RAG Chunks · JSONL"),
+                  ),
+                  el(
+                    "button",
+                    {
+                      onClick: () =>
+                        de(async () => {
+                          const n = await dfExportStorybookHtml({
+                            role: exportRole,
+                            includeSealed: exportSealed,
+                            peopleMap: peopleRecords,
+                            en: e,
+                          });
+                          ae(t("已导出长辈审阅/故事书 · ", "Exported review book · ") + n + t(" 条", " items"));
+                        }, t("审阅册导出失败", "Review export failed")),
+                    },
+                    C.default.createElement(ef, null),
+                    t("导出长辈审阅 / 故事书 · HTML", "Export Elder Review / Storybook · HTML"),
+                  ),
+                ),
+                el("hr", { className: "df-divider" }),
                 C.default.createElement(
                   "p",
                   null,
                   t(
-                    "\u5305\u542B\u6240\u6709\u6B63\u53CD\u9762\u539F\u56FE\u548C\u5DF2\u4FDD\u5B58\u7684\u6807\u6CE8\u3002\u8BF7\u59A5\u5584\u4FDD\u7BA1\u5907\u4EFD\u3002",
-                    "Includes all originals and saved notes. Keep the file private.",
+                    "传统本机备份：包含所有正反面原图和已保存的标注。请妥善保管备份。",
+                    "Standard browser backup: includes originals and saved notes. Keep the file private.",
                   ),
                 ),
+                storageInfo &&
+                  el(
+                    "small",
+                    { className: "df-storage" },
+                    t("浏览器本地已用空间：", "Browser storage used: ") +
+                      ((storageInfo.usage || 0) / 1048576).toFixed(1) +
+                      " MB" +
+                      (storageInfo.quota
+                        ? " / " + (storageInfo.quota / 1048576).toFixed(0) + " MB"
+                        : ""),
+                  ),
                 ["json", "csv"].map((y) =>
                   C.default.createElement(
                     "a",
