@@ -247,6 +247,7 @@ export function extractPhotoRef(source = "") {
 
 export function inputdemoUrl({ photoId = "", personName = "", lang = "" } = {}) {
   const params = new URLSearchParams();
+  if (new URLSearchParams(globalThis.location?.search).get("demo") === "1") params.set("demo", "1");
   if (photoId) {
     params.set("photo", photoId);
   } else if (personName) {

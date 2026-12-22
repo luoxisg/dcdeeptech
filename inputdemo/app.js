@@ -3268,9 +3268,9 @@ function GI() {
           "a",
           {
             className: "df-plan-link",
-            href: "../dfplan/?lang=" + (e ? "en" : "zh") + "#facts",
+            href: "../dfplan/?lang=" + (e ? "en" : "zh") + (new URLSearchParams(location.search).get("demo") === "1" ? "&demo=1" : "") + "#digitization",
           },
-          t("DFplan 计划 ↗", "DFplan ↗"),
+          t("← DFplan · 数字化采集", "← DFplan · Digitization"),
         ),
         C.default.createElement(
           "button",

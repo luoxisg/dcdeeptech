@@ -1,3 +1,8 @@
+import {
+  readInputdemoSnapshot,
+  summarizeInputdemo,
+  inputdemoUrl,
+} from "../../adapters/inputdemo-bridge.mjs";
 import { store } from "../../application/store.mjs";
 import { captureCatalog } from "../../domain/capture-catalog.mjs";
 import { captureMethods } from "../../domain/capture-methods.mjs";
@@ -7,7 +12,7 @@ import {
   unitRateKeys,
   canEditUnitPricing,
 } from "../../domain/unit-pricing.mjs";
-import { html, selected, disabled, mount } from "../html.mjs";
+import { html, selected, disabled, mount as mountHTML } from "../html.mjs";
 import { t, s, money } from "../i18n.mjs";
 import { pageTitle } from "../components.mjs";
 const rateLabels = {
@@ -77,8 +82,8 @@ export function updateTotals() {
         (store.getState().capture[row.id] || 0) * rates()[row.rate],
       );
   }
-  mount(document.querySelector("[data-capture-results]"), totalsMarkup());
-  mount(document.querySelector("[data-capture-budget]"), budgetSummaryMarkup());
+  mountHTML(document.querySelector("[data-capture-results]"), totalsMarkup());
+  mountHTML(document.querySelector("[data-capture-budget]"), budgetSummaryMarkup());
 }
 export function categoryMarkup() {
   const state = store.getState(),
@@ -99,7 +104,7 @@ export function categoryMarkup() {
   </div>`;
 }
 export function updateCategory() {
-  mount(document.querySelector("[data-capture-method]"), categoryMarkup());
+  mountHTML(document.querySelector("[data-capture-method]"), categoryMarkup());
   document
     .querySelectorAll('[data-cmd="capture-category"]')
     .forEach((button) =>
@@ -119,6 +124,23 @@ export function render() {
       canEditUnitPricing(state.session, state.mode === "demo") &&
       state.pricing.ready;
   return html`${pageTitle(t("digitization"), s("一阶段现场数字化采集 · 新币预算测算", "Phase 1 on-site digitization · SGD planning"))}
+    <section class="panel stack" data-inputdemo-capture>
+      <h2>${s("WU-06 · 老照片与实物采集", "WU-06 Photo & Artifact Studio")}</h2>
+      <p data-inputdemo-summary>
+        ${s("正在检测本浏览器中的老照片工作台（inputdemo）数据…", "Checking local browser Photo Studio (inputdemo) archive…")}
+      </p>
+      <div class="handover-secondary">
+        <a
+          class="btn btn-primary"
+          href="${inputdemoUrl({ lang: state.language })}"
+        >
+          ${s("打开家庭相册 · InputDemo", "Open Photo Studio · InputDemo")}
+        </a>
+        <button class="btn" data-cmd="navigate" data-view="facts">
+          ${s("核实照片信息", "Review photo facts")}
+        </button>
+      </div>
+    </section>
     <div class="notice">
       <p>
         ${s("下列 12 项按现有六类参考单价映射。脆化、霉损、特殊格式及修复需另行评估，不代表已获 FADGI 评级或保险承保。", "The twelve lines map to the existing six-rate configuration. Fragility, mould, special formats and restoration require assessment. No FADGI rating or insurance cover is claimed.")}
@@ -282,4 +304,26 @@ export function render() {
     >
       ${budgetSummaryMarkup()}
     </aside>`;
+}
+
+export function mount() {
+  const el = document.querySelector("[data-inputdemo-summary]");
+  if (!el) return;
+  void readInputdemoSnapshot().then((snap) => {
+    const target = document.querySelector("[data-inputdemo-summary]");
+    if (!target) return;
+    const sum = summarizeInputdemo(snap);
+    mountHTML(
+      target,
+      sum.exists
+        ? html`${s(
+            `已联通本浏览器老照片工作台：共 ${sum.totalPhotos} 张照片（已核实 ${sum.confirmed} · 待核实 ${sum.unverified} · 有冲突 ${sum.conflict} · 已封存 ${sum.sealed}），规范人物 ${sum.peopleCount} 位。`,
+            `Connected to local Photo Studio: ${sum.totalPhotos} photos (${sum.confirmed} verified · ${sum.unverified} unverified · ${sum.conflict} conflict · ${sum.sealed} sealed), ${sum.peopleCount} people.`,
+          )}`
+        : html`${s(
+            "本浏览器尚未打开老照片工作台。点击进入即可标注正反面、人脸打点、核验状态与口述原声，随后可一键同步回本计划。",
+            "Photo Studio has not been opened in this browser yet. Open it to annotate front/back photos, pins, verification and oral audio, then sync back here.",
+          )}`,
+    );
+  });
 }

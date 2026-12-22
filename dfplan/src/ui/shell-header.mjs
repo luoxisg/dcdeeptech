@@ -57,12 +57,6 @@ export function renderHeader() {
               </button>
             </div>
             ${secondaryRoutes.map((view) => html`<button class="btn" data-cmd="navigate" data-view="${view}" aria-current="${state.view === view ? "page" : "false"}">${t(view)}</button>`)}
-            <a
-              class="btn"
-              href="../inputdemo/?lang=${state.language === "en" ? "en" : "zh"}"
-            >
-              ${s("老照片工作台 ↗", "Photo Studio ↗")}
-            </a>
           </nav>
         </details>
       </div>
@@ -77,12 +71,6 @@ export function renderHeader() {
       >
         ${icon("download")}${t("handover")}
       </button>
-      <a
-        class="btn"
-        href="../inputdemo/?lang=${state.language === "en" ? "en" : "zh"}"
-      >
-        ${s("老照片工作台 ↗", "Photo Studio ↗")}
-      </a>
       <button class="btn" data-cmd="voice-open">
         ${icon("microphone")}${t("interview")}
       </button>
