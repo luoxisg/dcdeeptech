@@ -365,6 +365,23 @@ Error generating stack: `+l.message+`
   const DF_SEALED="[已封存 / SEALED]";
   const DF_VERIFICATIONS=["unverified","confirmed","conflict"];
   const DF_SENSITIVITIES=["public","family","sealed"];
+  const DF_CALENDARS=[
+    ["gregorian","公历","Gregorian"],
+    ["lunar","农历","Lunar"],
+    ["era","年号/民国","Era / ROC"],
+    ["approx","约计/口述","Approx."],
+  ];
+  const DF_VITAL_STATUS=[
+    ["living","在世（优先保护隐私）","Living (privacy priority)"],
+    ["deceased_under_10y","已故未满10年","Deceased <10 yrs"],
+    ["deceased_over_10y","已故满10年","Deceased ≥10 yrs"],
+    ["unknown","待确认","Unknown"],
+  ];
+  const DF_RELEASE_TRIGGERS=[
+    ["date","指定年份解封","Release on date"],
+    ["posthumous","当事人在世结束后","Posthumous"],
+    ["custodian_quorum","保管人共议解封","Custodian quorum"],
+  ];
   const DF_ASSET_TYPES=[
     ["photos","老照片","Photograph"],
     ["genealogy","族谱书页","Genealogy page"],
@@ -382,16 +399,24 @@ Error generating stack: `+l.message+`
     ["其他亲属","Relative"],
   ];
   const dfAssetIds=new Set(DF_ASSET_TYPES.map(x=>x[0]));
+  const dfCalendarIds=new Set(DF_CALENDARS.map(x=>x[0]));
+  const dfVitalIds=new Set(DF_VITAL_STATUS.map(x=>x[0]));
+  const dfReleaseIds=new Set(DF_RELEASE_TRIGGERS.map(x=>x[0]));
   function dfNormalizeName(name){
     return String(name||"").normalize("NFKC").trim().replace(/\s+/g," ").toLocaleLowerCase("en");
+  }
+  async function dfSha256Text(str){
+    const s=String(str||"");
+    if(!s)return "";
+    if(globalThis.crypto?.subtle)return ag(new TextEncoder().encode(s));
+    let h=2166136261;
+    for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);
+    return "fnv1a-"+(h>>>0).toString(16).padStart(8,"0");
   }
   async function dfPersonId(name){
     const norm=dfNormalizeName(name);
     if(!norm)return "";
-    if(globalThis.crypto?.subtle)return ag(new TextEncoder().encode(norm));
-    let h=2166136261;
-    for(let i=0;i<norm.length;i++)h=Math.imul(h^norm.charCodeAt(i),16777619);
-    return "fnv1a-"+(h>>>0).toString(16).padStart(8,"0");
+    return dfSha256Text(norm);
   }
   function dfSampleDefault(id){
     if(["sg54","sg14","sample2"].includes(id))return {verification:"confirmed",sensitivity:"public",source:id==="sg54"?"UN Photo/Teddy Chen":id==="sg14"?"The Straits Times archive":"Wikimedia Commons"};
@@ -403,13 +428,30 @@ Error generating stack: `+l.message+`
     const base=dfSampleDefault(id);
     const d=raw&&typeof raw==="object"?raw:{};
     const consent=d.consent&&typeof d.consent==="object"?d.consent:{};
+    const sp=d.sealPolicy&&typeof d.sealPolicy==="object"?d.sealPolicy:{};
+    const accounts=Array.isArray(d.accounts)
+      ? d.accounts.filter(a=>a&&typeof a.text==="string"&&a.text.trim()).map(a=>({
+          speaker:String(a.speaker||"").trim(),
+          text:String(a.text||"").trim(),
+          recordedAt:String(a.recordedAt||"").trim(),
+        }))
+      : [];
     return {
       verification:DF_VERIFICATIONS.includes(d.verification)?d.verification:base.verification,
       sensitivity:DF_SENSITIVITIES.includes(d.sensitivity)?d.sensitivity:base.sensitivity,
       assetType:dfAssetIds.has(d.assetType)?d.assetType:"photos",
+      calendar:dfCalendarIds.has(d.calendar)?d.calendar:"gregorian",
       source:typeof d.source==="string"?d.source:base.source,
       controlledReference:typeof d.controlledReference==="string"?d.controlledReference:"",
+      masterFileRef:typeof d.masterFileRef==="string"?d.masterFileRef:"",
+      masterSha256:typeof d.masterSha256==="string"?d.masterSha256:"",
       conflictNote:typeof d.conflictNote==="string"?d.conflictNote:"",
+      accounts,
+      sealPolicy:{
+        reason:typeof sp.reason==="string"?sp.reason:"",
+        releaseTrigger:dfReleaseIds.has(sp.releaseTrigger)?sp.releaseTrigger:"custodian_quorum",
+        embargoUntil:typeof sp.embargoUntil==="string"?sp.embargoUntil:"",
+      },
       oralStatus:["none","needs_review","approved"].includes(d.oralStatus)?d.oralStatus:"none",
       verifiedBy:typeof d.verifiedBy==="string"?d.verifiedBy:"",
       verifiedAt:typeof d.verifiedAt==="string"?d.verifiedAt:"",
@@ -432,6 +474,9 @@ Error generating stack: `+l.message+`
       key:String(key||p.key||p.displayName||"").trim(),
       displayName:String(p.displayName||key||"").trim(),
       birthYear:String(p.birthYear||"").trim(),
+      deathYear:String(p.deathYear||"").trim(),
+      birthPlace:String(p.birthPlace||"").trim(),
+      vitalStatus:dfVitalIds.has(p.vitalStatus)?p.vitalStatus:"unknown",
       zi:String(p.zi||"").trim(),
       hao:String(p.hao||"").trim(),
       aliases:splitTags(p.aliases),
@@ -443,6 +488,46 @@ Error generating stack: `+l.message+`
       relations:rels,
       sensitivity:DF_SENSITIVITIES.includes(p.sensitivity)?p.sensitivity:"family",
       bio:String(p.bio||"").trim(),
+    };
+  }
+  function normStewardship(raw){
+    const s=raw&&typeof raw==="object"?raw:{};
+    const coOwners=Array.isArray(s.coOwners)
+      ? s.coOwners.filter(c=>c&&(c.name||c.role||c.contact)).map(c=>({
+          name:String(c.name||"").trim(),
+          role:String(c.role||"").trim(),
+          contact:String(c.contact||"").trim(),
+        }))
+      : [];
+    const backupDrives=Array.isArray(s.backupDrives)
+      ? s.backupDrives.filter(b=>b&&(b.label||b.location||b.keyHint)).map(b=>({
+          label:String(b.label||"").trim(),
+          location:String(b.location||"").trim(),
+          keyHint:String(b.keyHint||"").trim(),
+          lastChecked:String(b.lastChecked||"").trim(),
+        }))
+      : [];
+    const drills=Array.isArray(s.drills)
+      ? s.drills.filter(d=>d&&d.at).slice(0,30).map(d=>({
+          at:String(d.at),
+          reviewer:String(d.reviewer||"").trim(),
+          fileName:String(d.fileName||"").trim(),
+          totalFiles:Number(d.totalFiles)||0,
+          passedFiles:Number(d.passedFiles)||0,
+          ok:!!d.ok,
+        }))
+      : [];
+    return {
+      id:"stewardship",
+      familyName:String(s.familyName||"").trim(),
+      primaryCustodian:String(s.primaryCustodian||"").trim(),
+      coOwners,
+      legalContact:String(s.legalContact||"").trim(),
+      masterArchiveRoot:String(s.masterArchiveRoot||"").trim(),
+      backupDrives,
+      drills,
+      sealPinHash:String(s.sealPinHash||"").trim(),
+      updatedAt:String(s.updatedAt||"").trim(),
     };
   }
   const dfCrcTable=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let b=0;b<8;b++)c=(c>>>1)^(c&1?0xedb88320:0);t[i]=c>>>0;}return t;})();
@@ -473,19 +558,167 @@ Error generating stack: `+l.message+`
     end.view.setUint32(0,0x06054b50,true);end.view.setUint16(8,files.length,true);end.view.setUint16(10,files.length,true);end.view.setUint32(12,dirSize,true);end.view.setUint32(16,offset,true);
     return new Blob([...parts,...directory,end.bytes],{type:"application/zip"});
   }
+  async function dfReadZipBlob(fileOrBlob){
+    const buf=await fileOrBlob.arrayBuffer();
+    const bytes=new Uint8Array(buf);
+    const view=new DataView(buf);
+    const dec=new TextDecoder();
+    let eocd=-1;
+    const minPos=Math.max(0,bytes.length-65557);
+    for(let i=bytes.length-22;i>=minPos;i--){
+      if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}
+    }
+    if(eocd<0)throw Error("Invalid ZIP archive (missing EOCD)");
+    const entryCount=view.getUint16(eocd+10,true);
+    let pos=view.getUint32(eocd+16,true);
+    const map=new Map();
+    for(let i=0;i<entryCount;i++){
+      if(pos+46>bytes.length||view.getUint32(pos,true)!==0x02014b50)throw Error("Corrupt ZIP central directory");
+      const method=view.getUint16(pos+10,true);
+      const expectedCrc=view.getUint32(pos+16,true);
+      const compSize=view.getUint32(pos+20,true);
+      const uncompSize=view.getUint32(pos+24,true);
+      const nameLen=view.getUint16(pos+28,true);
+      const extraLen=view.getUint16(pos+30,true);
+      const commentLen=view.getUint16(pos+32,true);
+      const localOff=view.getUint32(pos+42,true);
+      const path=dec.decode(bytes.subarray(pos+46,pos+46+nameLen));
+      pos+=46+nameLen+extraLen+commentLen;
+      if(path.endsWith("/"))continue;
+      if(method!==0)throw Error("Unsupported ZIP compression method ("+method+") for "+path+"; DeepFamily uses ZIP Store (method 0).");
+      if(localOff+30>bytes.length||view.getUint32(localOff,true)!==0x04034b50)throw Error("Corrupt local header for "+path);
+      const lNameLen=view.getUint16(localOff+26,true);
+      const lExtraLen=view.getUint16(localOff+28,true);
+      const dataStart=localOff+30+lNameLen+lExtraLen;
+      if(dataStart+compSize>bytes.length)throw Error("Truncated ZIP entry: "+path);
+      const payload=bytes.slice(dataStart,dataStart+compSize);
+      if(payload.length!==uncompSize||dfCrc32(payload)!==expectedCrc)throw Error("CRC-32 mismatch for "+path);
+      map.set(path,payload);
+    }
+    return map;
+  }
+  async function dfVerifyHandoverZip(fileOrBlob){
+    const map=await dfReadZipBlob(fileOrBlob);
+    const dec=new TextDecoder();
+    const manifestBytes=map.get("manifest.json");
+    if(!manifestBytes)throw Error("manifest.json not found in ZIP");
+    const manifest=JSON.parse(dec.decode(manifestBytes));
+    const list=Array.isArray(manifest.files)?manifest.files:[];
+    const missingFiles=[],mismatches=[];
+    let passedFiles=0;
+    for(const entry of list){
+      const payload=map.get(entry.path);
+      if(!payload){missingFiles.push(entry.path);continue;}
+      if(typeof entry.bytes==="number"&&payload.length!==entry.bytes){
+        mismatches.push({path:entry.path,reason:"byte-length",expected:entry.bytes,actual:payload.length});
+        continue;
+      }
+      if(entry.sha256&&globalThis.crypto?.subtle){
+        const actual=await ag(payload);
+        if(actual!==entry.sha256){
+          mismatches.push({path:entry.path,reason:"sha256",expected:entry.sha256,actual});
+          continue;
+        }
+      }
+      passedFiles++;
+    }
+    return {
+      ok:missingFiles.length===0&&mismatches.length===0&&list.length>0,
+      totalFiles:list.length,
+      passedFiles,
+      missingFiles,
+      mismatches,
+      manifest,
+      fileCount:map.size,
+    };
+  }
+  function dfMimeFromPath(path){
+    const p=String(path||"").toLowerCase();
+    if(p.endsWith(".png"))return "image/png";
+    if(p.endsWith(".webp"))return "image/webp";
+    if(p.endsWith(".jpg")||p.endsWith(".jpeg"))return "image/jpeg";
+    if(p.endsWith(".m4a")||p.endsWith(".mp4"))return "audio/mp4";
+    if(p.endsWith(".ogg"))return "audio/ogg";
+    if(p.endsWith(".wav"))return "audio/wav";
+    if(p.endsWith(".webm"))return "audio/webm";
+    return "application/octet-stream";
+  }
+  function dfAudioExt(mime){
+    const m=String(mime||"").toLowerCase();
+    if(m.includes("mp4")||m.includes("m4a"))return "m4a";
+    if(m.includes("ogg"))return "ogg";
+    if(m.includes("wav"))return "wav";
+    return "webm";
+  }
   function dfDownloadBlob(blob,filename){
     const url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download=filename;document.body.appendChild(a);
     try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4);}
   }
-  function dfCanViewRecord(sens,role,includeSealed){
+  function dfCanViewRecord(sens,role,includeSealed,consent){
     if(sens==="sealed")return role==="owner"&&includeSealed===true;
-    if(role==="public")return sens==="public";
+    if(role==="public")return sens==="public"&&(!consent||consent.publicDisplay===true);
     return true;
   }
-  async function dfBuildExportData({role="owner",includeSealed=false,includePhotos=true,peopleMap=new Map(),en=false}={}){
+  function dfBuildOpenThisFirst({stewardship,role,includeSealed,nowIso,readiness}){
+    const st=normStewardship(stewardship);
+    const family=st.familyName||"Family Archive / 家族档案";
+    const coList=role==="public"
+      ? "(Omitted in public bundle / 公开包已隐去个人联系方式)"
+      : (st.coOwners.length?st.coOwners.map(c=>`  - ${c.name}${c.role?" ("+c.role+")":""}${c.contact?" — "+c.contact:""}`).join("\n"):"  - (Not yet recorded / 尚未填写)");
+    const driveList=role==="public"
+      ? "(Omitted in public bundle / 公开包已隐去离线介质位置)"
+      : (st.backupDrives.length?st.backupDrives.map(b=>`  - ${b.label||"Drive"} | ${b.location||"Location TBD"}${b.keyHint?" | Key hint: "+b.keyHint:""}${b.lastChecked?" | Checked: "+b.lastChecked:""}`).join("\n"):"  - (Not yet recorded / 尚未登记)");
+    return [
+      "====================================================================",
+      `OPEN THIS FIRST — ${family}`,
+      "致后人与档案保管人（2026–2126 百年离线开启指南）",
+      "====================================================================",
+      "",
+      `Exported at / 导出时间: ${nowIso}`,
+      `Bundle role / 导出角色: ${role} | Sealed vault included / 含封存区: ${role==="owner"&&includeSealed?"YES":"NO"}`,
+      `Totals / 统计: ${readiness.totalPhotos} photos (${readiness.confirmed} confirmed, ${readiness.conflict} conflict, ${readiness.unverified} unverified, ${readiness.sealed} sealed) · ${readiness.audioFiles} oral audio files · ${readiness.people} people`,
+      "",
+      "1. STEWARDSHIP & CUSTODIANS / 保管人与继任者",
+      `Primary Custodian / 主保管人: ${role==="public"?"(Omitted in public bundle)":(st.primaryCustodian||"(Not set)")}`,
+      "Co-Owners & Successors / 共管人与继任者:",
+      coList,
+      `Family Office / Legal Contact / 家办或法律联系人: ${role==="public"?"(Omitted)":(st.legalContact||"(Not set)")}`,
+      `Offline Lossless Master Root / 离线母版路径 (TIFF/WAV): ${role==="public"?"(Omitted)":(st.masterArchiveRoot||"(Not set)")}`,
+      "",
+      "2. 3-2-1 OFFLINE BACKUP MEDIA / 异地冷备份介质登记",
+      driveList,
+      "",
+      "3. HOW TO READ THIS ARCHIVE WITHOUT ANY PROPRIETARY SOFTWARE",
+      "   无需任何专用软件，未来 50–100 年内直接打开本档案的方法：",
+      "- Every file is stored uncompressed (ZIP Store) in standard UTF-8 JSON / JSONL / JPEG / PNG / WebP / M4A / WebM.",
+      "- photos/                  : Everyday non-sealed photographs (front & back).",
+      "- audio/                   : Everyday non-sealed elder oral history audio recordings.",
+      "- album_records.json       : Photo catalog, stories, multi-elder accounts, calendar type, pins & master refs.",
+      "- people.json              : People directory with NFKC SHA-256 personId, zi/hao, aliases, dialect/English names & kinship.",
+      "- facts_and_assertions.json: Evidence-linked facts with verification status (unverified / confirmed / conflict).",
+      "- rag_chunks.jsonl         : Local AI/RAG chunks (sealed & unconsented records are strictly excluded from indexing).",
+      "- stewardship_registry.json: Custodian registry & recovery drill log.",
+      "- sealed_vault/            : Present ONLY in owner full-sealed bundles; keep isolated and verify release conditions before opening.",
+      "- manifest.json            : SHA-256 checksums for every payload file.",
+      "",
+      "4. HOW TO VERIFY INTEGRITY (SHA-256) / 如何离线校验档案未被篡改或损坏",
+      "- Re-open this ZIP in DeepFamily InputDemo -> Stewardship -> Handover ZIP Verifier, OR",
+      "- Run in any terminal (macOS/Linux): shasum -a 256 <file>",
+      "- Run in Windows PowerShell:         Get-FileHash -Algorithm SHA256 <file>",
+      "  Compare against the sha256 values recorded in manifest.json.",
+      "",
+      "5. GOVERNANCE BOUNDARY / 治理与核验边界",
+      "- Records not marked 'confirmed' remain unverified; conflicting elder accounts are preserved side-by-side.",
+      "- Absence of a consent flag does NOT mean permission has been granted.",
+      "- This ZIP Store archive is unencrypted; store owner/sealed copies on encrypted drives or in a safe.",
+      "",
+    ].join("\n");
+  }
+  async function dfBuildExportData({role="owner",includeSealed=false,includePhotos=true,includeAudio=true,peopleMap=new Map(),stewardship=null,en=false}={}){
     const db=await(tg??=HI());
     const rows=await og(db);
+    const stRec=stewardship?normStewardship(stewardship):await dfLoadStewardship();
     const enc=new TextEncoder();
     const nowIso=new Date().toISOString();
     const personIdCache=new Map();
@@ -496,11 +729,14 @@ Error generating stack: `+l.message+`
     for(const key of [...allKeys].sort()){
       const rec=normPerson(peopleMap.get(key),key);
       const id=await getPid(key);
-      const visible=dfCanViewRecord(rec.sensitivity,role,includeSealed);
+      const visible=dfCanViewRecord(rec.sensitivity,role,includeSealed,null);
       peopleOut.push(visible?{
         id,
         displayName:rec.displayName||key,
         birthYear:rec.birthYear||null,
+        deathYear:rec.deathYear||null,
+        birthPlace:rec.birthPlace||null,
+        vitalStatus:rec.vitalStatus||"unknown",
         zi:rec.zi||null,
         hao:rec.hao||null,
         aliases:rec.aliases,
@@ -514,40 +750,49 @@ Error generating stack: `+l.message+`
         sensitivity:rec.sensitivity,
       }:{id,sensitivity:rec.sensitivity,redacted:true,text:DF_SEALED});
     }
-    const facts=[],albumRecords=[],ragChunks=[],binaryFiles=[];
-    let confirmedCount=0,unverifiedCount=0,conflictCount=0,sealedCount=0,redactedCount=0;
+    const facts=[],albumRecords=[],sealedRecords=[],ragChunks=[],binaryFiles=[];
+    let confirmedCount=0,unverifiedCount=0,conflictCount=0,sealedCount=0,redactedCount=0,audioCount=0;
     for(const item of rows){
       const d=normDf(item.df,item.id);
       if(d.verification==="confirmed")confirmedCount++;
       else if(d.verification==="conflict")conflictCount++;
       else unverifiedCount++;
       if(d.sensitivity==="sealed")sealedCount++;
-      const visible=dfCanViewRecord(d.sensitivity,role,includeSealed);
+      const visible=dfCanViewRecord(d.sensitivity,role,includeSealed,d.consent);
       const pIds=[];
       for(const n of item.people||[])pIds.push(await getPid(n));
       const evidenceRef="photo:"+item.id;
       const itemPins=pins(item);
       if(!visible){
         redactedCount++;
-        albumRecords.push({id:item.id,sensitivity:d.sensitivity,redacted:true,text:DF_SEALED});
+        albumRecords.push({id:item.id,sensitivity:d.sensitivity,redacted:true,sealPolicy:d.sensitivity==="sealed"?d.sealPolicy:undefined,text:DF_SEALED});
         facts.push({id:"fact-"+item.id,evidenceRef,status:d.verification,sensitivity:d.sensitivity,redacted:true,text:DF_SEALED});
         continue;
       }
-      let frontPath=null,backPath=null;
+      const isSealedVault=d.sensitivity==="sealed"&&role==="owner"&&includeSealed===true;
+      const prefix=isSealedVault?"sealed_vault/":"";
+      let frontPath=null,backPath=null,audioPath=null,audioMime=null;
       if(includePhotos&&item.front?.original){
         const ext=item.front.original.type==="image/png"?"png":item.front.original.type==="image/webp"?"webp":"jpg";
-        frontPath="photos/"+item.id+"_front."+ext;
+        frontPath=prefix+"photos/"+item.id+"_front."+ext;
         binaryFiles.push({path:frontPath,bytes:new Uint8Array(await item.front.original.arrayBuffer())});
       }
       if(includePhotos&&item.back?.original){
         const ext=item.back.original.type==="image/png"?"png":item.back.original.type==="image/webp"?"webp":"jpg";
-        backPath="photos/"+item.id+"_back."+ext;
+        backPath=prefix+"photos/"+item.id+"_back."+ext;
         binaryFiles.push({path:backPath,bytes:new Uint8Array(await item.back.original.arrayBuffer())});
       }
-      albumRecords.push({
+      if(includeAudio&&item.audio){
+        audioMime=item.audio.type||"audio/webm";
+        audioPath=prefix+"audio/"+item.id+"_oral."+dfAudioExt(audioMime);
+        binaryFiles.push({path:audioPath,bytes:new Uint8Array(await item.audio.arrayBuffer())});
+        audioCount++;
+      }
+      const recordObj={
         id:item.id,
         title:item.title,
         taken:item.taken,
+        calendar:d.calendar,
         place:item.place,
         people:item.people,
         personIds:pIds,
@@ -559,16 +804,29 @@ Error generating stack: `+l.message+`
         sensitivity:d.sensitivity,
         source:d.source,
         controlledReference:d.controlledReference||null,
+        masterFileRef:d.masterFileRef||null,
+        masterSha256:d.masterSha256||null,
         conflictNote:d.conflictNote||"",
+        accounts:d.accounts,
+        sealPolicy:d.sensitivity==="sealed"?d.sealPolicy:null,
         oralStatus:d.oralStatus,
         hasAudio:!!item.audio,
+        audioFile:audioPath,
+        audioMime,
         verifiedBy:d.verifiedBy||null,
         verifiedAt:d.verifiedAt||null,
         consent:d.consent,
         frontFile:frontPath,
         backFile:backPath,
-      });
-      const summaryText=[item.title,item.taken?"["+item.taken+"]":"",item.place?"@ "+item.place:"",item.people?.length?"People: "+item.people.join(", "):"",item.story].filter(Boolean).join(" · ");
+      };
+      if(isSealedVault){
+        sealedRecords.push(recordObj);
+        albumRecords.push({id:item.id,sensitivity:"sealed",redacted:true,sealedVaultRef:"sealed_vault/sealed_records.json",sealPolicy:d.sealPolicy,text:DF_SEALED});
+        facts.push({id:"fact-"+item.id,evidenceRef,status:d.verification,sensitivity:"sealed",redacted:true,sealedVaultRef:"sealed_vault/sealed_records.json",text:DF_SEALED});
+        continue;
+      }
+      albumRecords.push(recordObj);
+      const summaryText=[item.title,item.taken?"["+item.taken+(d.calendar!=="gregorian"?" "+d.calendar:"")+"]":"",item.place?"@ "+item.place:"",item.people?.length?"People: "+item.people.join(", "):"",item.story].filter(Boolean).join(" · ");
       facts.push({
         id:"fact-"+item.id,
         taskId:"WU-06",
@@ -577,14 +835,16 @@ Error generating stack: `+l.message+`
         source:d.source||item.memo||"inputdemo-local",
         evidenceRef,
         controlledReference:d.controlledReference||null,
+        masterFileRef:d.masterFileRef||null,
         note:d.conflictNote||item.memo||"",
+        accounts:d.accounts,
         updatedAt:d.verifiedAt||nowIso,
         personIds:pIds,
         consent:d.consent,
         sensitivity:d.sensitivity,
       });
-      const conflictGroup=d.conflictNote?.trim()||d.verification==="conflict"?"cg-"+item.id:null;
-      const ragAllowed=d.verification==="confirmed"&&(d.oralStatus!=="needs_review")&&d.consent.aiProcessing!==false;
+      const conflictGroup=d.conflictNote?.trim()||d.accounts.length||d.verification==="conflict"?"cg-"+item.id:null;
+      const ragAllowed=d.verification==="confirmed"&&d.oralStatus!=="needs_review"&&d.consent.aiProcessing===true&&d.sensitivity!=="sealed";
       ragChunks.push({
         chunk_id:"chunk-"+item.id+"-main",
         source:d.controlledReference||evidenceRef,
@@ -592,7 +852,7 @@ Error generating stack: `+l.message+`
         conflict_group:conflictGroup,
         verification:d.verification,
         oral_status:d.oralStatus,
-        indexable:d.verification==="confirmed"&&d.oralStatus!=="needs_review",
+        indexable:ragAllowed,
         ai_consent_recorded:!!d.consent.aiProcessing,
         sensitivity:d.sensitivity,
         person_ids:pIds,
@@ -613,7 +873,21 @@ Error generating stack: `+l.message+`
           evidence_ref:evidenceRef+"#conflict",
         });
       }
-      void ragAllowed;
+      d.accounts.forEach((acc,idx)=>{
+        ragChunks.push({
+          chunk_id:"chunk-"+item.id+"-acc-"+(idx+1),
+          source:(d.controlledReference||evidenceRef)+"#account:"+(idx+1),
+          text:(acc.speaker?acc.speaker+": ":"")+acc.text,
+          conflict_group:conflictGroup,
+          verification:"conflict",
+          oral_status:d.oralStatus,
+          indexable:false,
+          ai_consent_recorded:!!d.consent.aiProcessing,
+          sensitivity:d.sensitivity,
+          person_ids:pIds,
+          evidence_ref:evidenceRef+"#account:"+(idx+1),
+        });
+      });
     }
     const readiness={
       totalPhotos:rows.length,
@@ -621,23 +895,33 @@ Error generating stack: `+l.message+`
       unverified:unverifiedCount,
       conflict:conflictCount,
       sealed:sealedCount,
+      sealedVaultRecords:sealedRecords.length,
       redactedInExport:redactedCount,
+      audioFiles:audioCount,
       people:peopleOut.length,
       facts:facts.length,
       ragChunks:ragChunks.length,
       ragIndexableChunks:ragChunks.filter(c=>c.indexable).length,
     };
     const boundary={
-      zh:"本交付包由浏览器本地 DeepFamily 采集工作台（inputdemo）生成。未标记为 confirmed 的记录均视为待核实；缺失授权记录不代表已获授权；ZIP Store 不含加密，请妥善保管。",
-      en:"Generated locally in browser by DeepFamily capture workspace (inputdemo). Records not marked confirmed remain unverified; absence of consent is not permission; ZIP Store is unencrypted.",
+      zh:"本交付包由浏览器本地 DeepFamily 采集工作台（inputdemo）生成。未标记为 confirmed 的记录均视为待核实；缺失授权记录不代表已获授权；已封存条目不会进入 RAG 索引，且在完整保管包中隔离于 sealed_vault/；ZIP Store 不含加密，请使用加密硬盘或保险箱妥善保管。",
+      en:"Generated locally in browser by DeepFamily capture workspace (inputdemo). Records not marked confirmed remain unverified; absence of consent is not permission; sealed items are excluded from RAG indexing and isolated in sealed_vault/ when exported by owner; ZIP Store is unencrypted.",
     };
+    const safeStewardship=role==="public"
+      ? {schemaVersion:"1.0.0",familyName:stRec.familyName,redactedForRole:"public"}
+      : {schemaVersion:"1.0.0",familyName:stRec.familyName,primaryCustodian:stRec.primaryCustodian,coOwners:stRec.coOwners,legalContact:stRec.legalContact,masterArchiveRoot:stRec.masterArchiveRoot,backupDrives:stRec.backupDrives,drills:stRec.drills,pinProtected:!!stRec.sealPinHash,updatedAt:stRec.updatedAt};
     const textFiles=[
+      {path:"OPEN_THIS_FIRST.txt",content:dfBuildOpenThisFirst({stewardship:stRec,role,includeSealed,nowIso,readiness})},
+      {path:"stewardship_registry.json",content:JSON.stringify(safeStewardship,null,2)},
       {path:"people.json",content:JSON.stringify({schemaVersion:"1.0.0",people:peopleOut},null,2)},
       {path:"facts_and_assertions.json",content:JSON.stringify({schemaVersion:"1.0.0",facts,verification:"Unverified unless explicitly confirmed by family review."},null,2)},
       {path:"album_records.json",content:JSON.stringify({schemaVersion:"1.0.0",records:albumRecords},null,2)},
       {path:"rag_chunks.jsonl",content:ragChunks.map(c=>JSON.stringify(c)).join("\n")+(ragChunks.length?"\n":"")},
-      {path:"README_HANDOVER.md",content:`# DeepFamily Phase 1 Handover Bundle (inputdemo)\n\n${boundary.zh}\n\n${boundary.en}\n\n- Schema: 1.0.0\n- Project: wu-family\n- Role: ${role}\n- Include sealed originals: ${role==="owner"&&includeSealed}\n- Include original photos: ${includePhotos}\n- Exported at: ${nowIso}\n\n## Files\n- \`people.json\`: Normalized person identities (NFKC SHA-256 IDs), zi/hao, aliases, dialect/English names, old places, generation/branch, and relations.\n- \`facts_and_assertions.json\`: Photo-backed assertions with verification status (\`unverified | confirmed | conflict\`), \`evidenceRef\`, \`controlledReference\`, consent, and sensitivity.\n- \`album_records.json\`: Archival photo catalog with normalized pin coordinates and relative media paths.\n- \`rag_chunks.jsonl\`: Isolated household RAG chunks aligned with \`luoxisg/deepfamily\` (preserving \`conflict_group\` and \`indexable\` review gate).\n- \`manifest.json\`: SHA-256 integrity manifest covering every payload file.\n`},
+      {path:"README_HANDOVER.md",content:`# DeepFamily Phase 1 Handover Bundle (inputdemo)\n\n${boundary.zh}\n\n${boundary.en}\n\n- Schema: 1.0.0\n- Project: wu-family\n- Role: ${role}\n- Include sealed originals (isolated in sealed_vault/): ${role==="owner"&&includeSealed}\n- Include original photos: ${includePhotos}\n- Include oral audio binaries: ${includeAudio} (${audioCount} files)\n- Exported at: ${nowIso}\n\n## Files\n- \`OPEN_THIS_FIRST.txt\`: Plain-text 50–100 year guide for heirs & custodians (readable with zero proprietary software).\n- \`stewardship_registry.json\`: Custodians, successors, 3-2-1 backup media registry, offline master root, and recovery drill logs.\n- \`people.json\`: Normalized person identities (NFKC SHA-256 IDs), vital status, zi/hao, aliases, dialect/English names, old places, generation/branch, and relations.\n- \`facts_and_assertions.json\`: Photo-backed assertions with verification status (\`unverified | confirmed | conflict\`), \`evidenceRef\`, \`controlledReference\`, \`masterFileRef\`, consent, and sensitivity.\n- \`album_records.json\`: Everyday archival photo catalog with pin coordinates, calendar type, multi-elder accounts, and relative media/audio paths.\n- \`sealed_vault/\`: Isolated sealed records and media (included ONLY when owner explicitly enables sealed export).\n- \`rag_chunks.jsonl\`: Isolated household RAG chunks (\`indexable\` requires \`confirmed\` + oral reviewed + \`aiProcessing\` consent; \`sealed\` excluded).\n- \`manifest.json\`: SHA-256 integrity manifest covering every payload file (including audio).\n`},
     ];
+    if(sealedRecords.length){
+      textFiles.push({path:"sealed_vault/sealed_records.json",content:JSON.stringify({schemaVersion:"1.0.0",warning:"SEALED FAMILY VAULT — verify release policy before opening.",records:sealedRecords},null,2)});
+    }
     const allPayload=[...textFiles,...binaryFiles];
     const manifestFiles=[];
     for(const f of allPayload){
@@ -653,13 +937,14 @@ Error generating stack: `+l.message+`
       role,
       includeSealed:role==="owner"&&includeSealed===true,
       includePhotos:!!includePhotos,
+      includeAudio:!!includeAudio,
       boundary,
       readiness,
       integrity:{algorithm:"SHA-256",manifestSelfHash:"excluded-to-avoid-circularity"},
       files:manifestFiles,
     };
     const finalFiles=[...allPayload,{path:"manifest.json",content:JSON.stringify(manifest,null,2)}];
-    return {finalFiles,ragChunks,albumRecords,peopleOut,manifest,rows};
+    return {finalFiles,ragChunks,albumRecords,sealedRecords,peopleOut,manifest,rows};
   }
   async function dfExportHandoverZip(opts){
     const {finalFiles,manifest}=await dfBuildExportData(opts);
@@ -669,41 +954,95 @@ Error generating stack: `+l.message+`
     return manifest.readiness;
   }
   async function dfExportRagJsonl(opts){
-    const {ragChunks,manifest}=await dfBuildExportData({...opts,includePhotos:false});
+    const {ragChunks,manifest}=await dfBuildExportData({...opts,includePhotos:false,includeAudio:false});
     const text=ragChunks.map(c=>JSON.stringify(c)).join("\n")+(ragChunks.length?"\n":"");
     const stamp=new Date().toISOString().slice(0,10);
     dfDownloadBlob(new Blob([text],{type:"application/x-ndjson;charset=utf-8"}),`deepfamily-rag-chunks-${opts.role||"owner"}-${stamp}.jsonl`);
     return manifest.readiness;
   }
   function dfEsc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-  async function dfExportStorybookHtml({role="elder",includeSealed=false,peopleMap=new Map(),en=false}={}){
+  function dfBuildKinshipSvg(peopleMap,role,includeSealed,en){
+    const nodes=[],edges=[],nodeIdx=new Map();
+    for(const [key,raw] of peopleMap.entries()){
+      const rec=normPerson(raw,key);
+      if(!dfCanViewRecord(rec.sensitivity,role,includeSealed,null))continue;
+      if(!rec.relations.length)continue;
+      const addNode=(k,label,sub)=>{
+        if(!nodeIdx.has(k)){nodeIdx.set(k,nodes.length);nodes.push({k,label,sub});}
+        return nodeIdx.get(k);
+      };
+      const from=addNode(key,rec.displayName||key,[rec.birthYear,rec.generation].filter(Boolean).join(" · "));
+      for(const rel of rec.relations){
+        const tk=personKey(rel.name);
+        const tRec=peopleMap.get(tk)?normPerson(peopleMap.get(tk),tk):null;
+        if(tRec&&!dfCanViewRecord(tRec.sensitivity,role,includeSealed,null))continue;
+        const to=addNode(tk,tRec?.displayName||rel.name,[tRec?.birthYear,tRec?.generation].filter(Boolean).join(" · "));
+        const pair=DF_REL_ROLES.find(([zh,enL])=>zh===rel.role||enL===rel.role);
+        edges.push({from,to,label:pair?(en?pair[1]:pair[0]):rel.role});
+      }
+    }
+    if(!nodes.length)return "";
+    const cols=Math.min(4,Math.max(2,Math.ceil(Math.sqrt(nodes.length))));
+    const cellW=210,cellH=108,padX=24,padY=24;
+    const rows=Math.ceil(nodes.length/cols);
+    const width=cols*cellW+padX*2,height=rows*cellH+padY*2;
+    nodes.forEach((n,i)=>{
+      const col=i%cols,row=Math.floor(i/cols);
+      n.x=padX+col*cellW+cellW/2;
+      n.y=padY+row*cellH+cellH/2;
+    });
+    const edgeSvg=edges.map(e=>{
+      const a=nodes[e.from],b=nodes[e.to];
+      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2-10;
+      return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#89a89d" stroke-width="2" /><text x="${mx}" y="${my}" text-anchor="middle" font-size="11" fill="#206651">${dfEsc(e.label)}</text>`;
+    }).join("");
+    const nodeSvg=nodes.map(n=>`<g transform="translate(${n.x-78},${n.y-26})"><rect width="156" height="52" rx="10" fill="#ffffff" stroke="#206651" stroke-width="1.6" /><text x="78" y="23" text-anchor="middle" font-size="14" font-weight="700" fill="#1d322c">${dfEsc(n.label)}</text>${n.sub?`<text x="78" y="40" text-anchor="middle" font-size="11" fill="#5e6e68">${dfEsc(n.sub)}</text>`:""}</g>`).join("");
+    return `<section class="kinship"><h2>${en?"Family Kinship Map (Offline SVG)":"家族亲属关系图谱（纯离线 SVG）"}</h2><svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Kinship map">${edgeSvg}${nodeSvg}</svg></section>`;
+  }
+  async function dfExportStorybookHtml({role="elder",includeSealed=false,includeAudio=true,peopleMap=new Map(),stewardship=null,en=false}={}){
     const db=await(tg??=HI());
     const rows=await og(db);
-    const cards=[];
+    const st=stewardship?normStewardship(stewardship):await dfLoadStewardship();
+    const cards=[],decades=new Set();
     for(const item of rows){
       const d=normDf(item.df,item.id);
-      const visible=dfCanViewRecord(d.sensitivity,role,includeSealed);
+      const visible=dfCanViewRecord(d.sensitivity,role,includeSealed,d.consent);
       if(!visible)continue;
       const shown=ql(item,en);
       const imgData=item.front?.thumb?"data:image/jpeg;base64,"+await PI(item.front.thumb):"";
+      let audioData="";
+      if(includeAudio&&item.audio&&d.sensitivity!=="sealed"&&item.audio.size<=5*1024*1024){
+        audioData=`data:${item.audio.type||"audio/webm"};base64,`+await PI(item.audio);
+      }
       const pts=pins(item);
+      const yr=String(item.taken||"").match(/[0-9]{4}/)?.[0];
+      const decKey=yr?yr.slice(0,3)+"0":"unknown";
+      const isNewDec=!decades.has(decKey);
+      decades.add(decKey);
       const vLabel=d.verification==="confirmed"?(en?"Confirmed":"已核实"):d.verification==="conflict"?(en?"Conflict":"有冲突"):(en?"Unverified":"待核实");
       const sLabel=d.sensitivity==="public"?(en?"Public":"公开"):d.sensitivity==="sealed"?(en?"Sealed":"已封存"):(en?"Family":"家庭内");
-      cards.push(`<article class="entry"><div class="media">${imgData?`<img src="${imgData}" alt="${dfEsc(shown.title)}" />`:""}</div><div class="body"><div class="meta"><span class="tag v-${d.verification}">${dfEsc(vLabel)}</span><span class="tag">${dfEsc(sLabel)}</span>${d.controlledReference?`<span class="tag">${dfEsc(d.controlledReference)}</span>`:""}</div><h2>${dfEsc(shown.title||item.id)}</h2><p class="sub">${dfEsc([shown.taken||(en?"Date unknown":"时间待确认"),shown.place].filter(Boolean).join(" · "))}</p>${shown.people?.length?`<p class="ppl"><strong>${en?"People":"人物"}:</strong> ${shown.people.map((p,i)=>pts.some(pt=>pt[0]===item.people[i])?`(${i+1}) ${dfEsc(p)}`:dfEsc(p)).join(" · ")}</p>`:""}${shown.story?`<p class="story">${dfEsc(shown.story)}</p>`:""}${d.conflictNote?`<blockquote class="conflict"><strong>${en?"Conflicting / alternative account":"不同说法 / 冲突记录"}:</strong> ${dfEsc(d.conflictNote)}</blockquote>`:""}<p class="ref">${dfEsc("photo:"+item.id)}${d.source?" · "+dfEsc(d.source):""}</p></div></article>`);
+      const calPair=DF_CALENDARS.find(c=>c[0]===d.calendar);
+      const calLabel=d.calendar!=="gregorian"&&calPair?(en?calPair[2]:calPair[1]):"";
+      const accountsHtml=d.accounts.length?`<div class="accounts"><strong>${en?"Multi-elder accounts":"多方口述 / 家族并列记录"}:</strong><ul>${d.accounts.map(a=>`<li>${a.speaker?`<b>${dfEsc(a.speaker)}</b>: `:""}${dfEsc(a.text)}${a.recordedAt?` <small>(${dfEsc(a.recordedAt)})</small>`:""}</li>`).join("")}</ul></div>`:"";
+      cards.push(`<article class="entry"${isNewDec?` id="dec-${dfEsc(decKey)}"`:""}><div class="media">${imgData?`<img src="${imgData}" alt="${dfEsc(shown.title)}" />`:""}${audioData?`<audio controls src="${audioData}"></audio>`:""}</div><div class="body"><div class="meta"><span class="tag v-${dfEsc(d.verification)}">${dfEsc(vLabel)}</span><span class="tag">${dfEsc(sLabel)}</span>${calLabel?`<span class="tag">${dfEsc(calLabel)}</span>`:""}${d.controlledReference?`<span class="tag">${dfEsc(d.controlledReference)}</span>`:""}</div><h2>${dfEsc(shown.title||item.id)}</h2><p class="sub">${dfEsc([shown.taken||(en?"Date unknown":"时间待确认"),shown.place].filter(Boolean).join(" · "))}</p>${shown.people?.length?`<p class="ppl"><strong>${en?"People":"人物"}:</strong> ${shown.people.map((p,i)=>pts.some(pt=>pt[0]===item.people[i])?`(${i+1}) ${dfEsc(p)}`:dfEsc(p)).join(" · ")}</p>`:""}${shown.story?`<p class="story">${dfEsc(shown.story)}</p>`:""}${accountsHtml}${d.conflictNote?`<blockquote class="conflict"><strong>${en?"Conflicting / alternative account":"不同说法 / 冲突记录"}:</strong> ${dfEsc(d.conflictNote)}</blockquote>`:""}<p class="ref">${dfEsc("photo:"+item.id)}${d.source?" · "+dfEsc(d.source):""}${d.masterFileRef?" · Master: "+dfEsc(d.masterFileRef):""}</p></div></article>`);
     }
-    const html=`<!doctype html><html lang="${en?"en":"zh-CN"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${en?"DeepFamily Archive Review":"DeepFamily 家庭档案审阅册"}</title><style>body{font:17px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#223832;background:#f7f7f2;margin:0;padding:24px}main{max-width:960px;margin:auto}header{border-bottom:2px solid #206651;padding-bottom:14px;margin-bottom:24px}h1{margin:0 0 6px;color:#206651}.entry{display:grid;grid-template-columns:280px 1fr;gap:20px;background:#fff;border:1px solid #d8ded8;border-radius:14px;padding:18px;margin-bottom:18px;break-inside:avoid}.media img{width:100%;border-radius:10px;background:#e7e3d9;object-fit:contain;max-height:260px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tag{font-size:13px;padding:2px 9px;border-radius:999px;background:#e5f2eb;color:#206651;font-weight:600}.v-unverified{background:#fef3c7;color:#92400e}.v-conflict{background:#fee2e2;color:#991b1b}h2{margin:0 0 4px;font-size:21px}.sub,.ref{color:#5e6e68;font-size:14px;margin:4px 0}.conflict{margin:10px 0;padding:10px 14px;background:#fff5f5;border-left:4px solid #b91c1c;border-radius:6px;font-size:15px}@media(max-width:700px){.entry{grid-template-columns:1fr}}@media print{body{background:#fff;padding:0}.entry{box-shadow:none;border-color:#ccc}}</style></head><body><main><header><h1>${en?"DeepFamily Archive & Elder Review Sheet":"DeepFamily 家庭档案与长辈审阅册"}</h1><p>${en?`Exported ${new Date().toISOString().slice(0,10)} · Role: ${role} · ${cards.length} items · Unverified items require family review.`:`导出日期 ${new Date().toISOString().slice(0,10)} · 角色：${role} · 共 ${cards.length} 条 · 标注“待核实/有冲突”的条目需家人复核。`}</p></header>${cards.join("")||`<p>${en?"No items available for this role.":"当前角色下无可展示条目。"}</p>`}</main></body></html>`;
+    const tocHtml=decades.size>1?`<nav class="toc"><strong>${en?"Jump by decade:":"按年代跳转："}</strong>${[...decades].sort().map(dk=>`<a href="#dec-${dfEsc(dk)}">${dk==="unknown"?(en?"Undated":"时间待确认"):dfEsc(dk+(en?"s":"年代"))}</a>`).join("")}</nav>`:"";
+    const kinshipSvg=dfBuildKinshipSvg(peopleMap,role,includeSealed,en);
+    const familyTitle=st.familyName||(en?"DeepFamily Heritage Keepsake & Review Book":"DeepFamily 百年家族离线纪念与审阅册");
+    const custodianLine=role==="public"?"":(st.primaryCustodian?`<p class="cust">${en?"Custodian: ":"主保管人："}${dfEsc(st.primaryCustodian)}${st.coOwners.length?` · ${en?"Co-owners: ":"共管人："}${st.coOwners.map(c=>dfEsc(c.name)).join(", ")}`:""}</p>`:"");
+    const html=`<!doctype html><html lang="${en?"en":"zh-CN"}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src data:"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${dfEsc(familyTitle)}</title><style>body{font:17px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#223832;background:#f7f6f0;margin:0;padding:24px}main{max-width:980px;margin:auto}header.cover{border-bottom:3px solid #206651;padding-bottom:16px;margin-bottom:22px}h1{margin:0 0 6px;color:#206651;font-size:30px}.cust{margin:4px 0;color:#206651;font-weight:600}.toc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px}.toc a{padding:4px 12px;border-radius:999px;background:#e5f2eb;color:#206651;text-decoration:none;font-size:14px;font-weight:600}.kinship{background:#fff;border:1px solid #d8ded8;border-radius:14px;padding:18px;margin-bottom:22px;break-inside:avoid}.kinship h2{margin:0 0 10px;font-size:19px;color:#206651}.entry{display:grid;grid-template-columns:280px 1fr;gap:20px;background:#fff;border:1px solid #d8ded8;border-radius:14px;padding:18px;margin-bottom:18px;break-inside:avoid}.media img{width:100%;border-radius:10px;background:#e7e3d9;object-fit:contain;max-height:260px}.media audio{width:100%;margin-top:10px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tag{font-size:13px;padding:2px 9px;border-radius:999px;background:#e5f2eb;color:#206651;font-weight:600}.v-unverified{background:#fef3c7;color:#92400e}.v-conflict{background:#fee2e2;color:#991b1b}h2{margin:0 0 4px;font-size:21px}.sub,.ref{color:#5e6e68;font-size:14px;margin:4px 0}.accounts{margin:10px 0;padding:10px 14px;background:#f4f8f5;border-radius:8px;font-size:15px}.accounts ul{margin:6px 0 0;padding-left:18px}.conflict{margin:10px 0;padding:10px 14px;background:#fff5f5;border-left:4px solid #b91c1c;border-radius:6px;font-size:15px}footer.colophon{margin-top:28px;padding-top:14px;border-top:1px solid #d8ded8;color:#5e6e68;font-size:13px}@media(max-width:700px){.entry{grid-template-columns:1fr}}@media print{body{background:#fff;padding:0}.toc{display:none}.entry,.kinship{box-shadow:none;border-color:#ccc}}</style></head><body><main><header class="cover"><h1>${dfEsc(familyTitle)}</h1>${custodianLine}<p>${en?`Exported ${new Date().toISOString().slice(0,10)} · Role: ${dfEsc(role)} · ${cards.length} items · Offline single-file HTML (zero external dependencies).`:`导出日期 ${new Date().toISOString().slice(0,10)} · 角色：${dfEsc(role)} · 共 ${cards.length} 条 · 纯离线单文件 HTML（无外链、可打印装订、50–100 年可直接打开）。`}</p></header>${tocHtml}${kinshipSvg}${cards.join("")||`<p>${en?"No items available for this role.":"当前角色下无可展示条目（公开导出需同时勾选“对外展示”授权）。"}</p>`}<footer class="colophon">${en?"Generated locally by DeepFamily InputDemo. Unverified items require family review; absence of consent is not permission.":"由 DeepFamily InputDemo 在本地浏览器生成。未标记为“已核实”的条目均待家人复核；未勾选授权不代表已获授权。"}</footer></main></body></html>`;
     const stamp=new Date().toISOString().slice(0,10);
-    dfDownloadBlob(new Blob([html],{type:"text/html;charset=utf-8"}),`deepfamily-review-${role}-${stamp}.html`);
+    dfDownloadBlob(new Blob([html],{type:"text/html;charset=utf-8"}),`deepfamily-keepsake-${role}-${stamp}.html`);
     return cards.length;
   }
-  function ug(e){return JSON.stringify([...ol.slice(0,7).map(a=>e[a]),e.front.original.size,e.back?.original.size,e.order])}async function zI(e){let a=new Map;for(let l of ALBUM_SAMPLES){let u=await e.get("album",l.id);if(!u||u.title===l.title)continue;let o=async d=>d?await ag(await d.original.arrayBuffer())+".jpg":null,f=[u.id,await o(u.front),await o(u.back),...ol.slice(1,7).map(d=>u[d])];LEGACY[l.id]?.includes(await ag(new TextEncoder().encode(JSON.stringify(f))))&&a.set(u.id,ug(u))}let t=ALBUM_SAMPLES.filter(l=>a.has(l.id));t.length&&await Si(e,t,!1,a)}async function Si(e,a,t=!1,l=null,onlyMissing=false){if(!Array.isArray(a)||!a.length||new Set(a.map(d=>d.id)).size!==a.length)throw Error("invalid records");let u=[];for(let d of a){lg(d);let r=Object.fromEntries(ol.slice(0,7).map(s=>[s,d[s]]));if(d.pins)r.pins=pins(d);if(d.profiles)r.profiles=readProfiles(d);if(d.df)r.df=normDf(d.df,d.id);for(let s of["front","back"])r[s]=s==="back"&&!d.back?null:await gi(new Blob([UI(d[s])]));u.push(r)}let o=e.transaction("album","readwrite");if(t&&await o.store.count())return;let f=Date.now();for(let[d,r]of u.entries()){let s=await o.store.get(r.id);if(onlyMissing&&s)continue;l&&(!s||l.get(r.id)!==ug(s))||await o.store.put({...r,order:s?.order??f+d/u.length})}return await o.done,u.length}async function HI(){let e=await Wh("inputdemo-family-album",2,{upgrade(a){a.objectStoreNames.contains("album")||a.createObjectStore("album",{keyPath:"id"});a.objectStoreNames.contains("people")||a.createObjectStore("people",{keyPath:"key"});}});if(await e.count("album")){
+  function ug(e){return JSON.stringify([...ol.slice(0,7).map(a=>e[a]),e.front.original.size,e.back?.original.size,e.order])}async function zI(e){let a=new Map;for(let l of ALBUM_SAMPLES){let u=await e.get("album",l.id);if(!u||u.title===l.title)continue;let o=async d=>d?await ag(await d.original.arrayBuffer())+".jpg":null,f=[u.id,await o(u.front),await o(u.back),...ol.slice(1,7).map(d=>u[d])];LEGACY[l.id]?.includes(await ag(new TextEncoder().encode(JSON.stringify(f))))&&a.set(u.id,ug(u))}let t=ALBUM_SAMPLES.filter(l=>a.has(l.id));t.length&&await Si(e,t,!1,a)}async function Si(e,a,t=!1,l=null,onlyMissing=false,mergeMode="replace"){if(!Array.isArray(a)||!a.length||new Set(a.map(d=>d.id)).size!==a.length)throw Error("invalid records");let u=[];for(let d of a){lg(d);let r=Object.fromEntries(ol.slice(0,7).map(s=>[s,d[s]]));if(d.pins)r.pins=pins(d);if(d.profiles)r.profiles=readProfiles(d);if(d.df)r.df=normDf(d.df,d.id);for(let s of["front","back"])r[s]=s==="back"&&!d.back?null:await gi(new Blob([UI(d[s])]));u.push(r)}let o=e.transaction("album","readwrite");if(t&&await o.store.count())return;let f=Date.now();for(let[d,r]of u.entries()){let s=await o.store.get(r.id);if(onlyMissing&&s)continue;if(l&&(!s||l.get(r.id)!==ug(s)))continue;if(s&&mergeMode==="merge"){const merged={...s,...r,title:s.title||r.title,taken:s.taken||r.taken,place:s.place||r.place,story:s.story||r.story,memo:s.memo||r.memo,people:[...new Set([...(s.people||[]),...(r.people||[])])],audio:s.audio||r.audio||null,df:normDf({...normDf(s.df,r.id),...normDf(r.df,r.id)},r.id),order:s.order??f+d/u.length};await o.store.put(merged);}else{await o.store.put({...r,audio:r.audio??s?.audio??null,order:s?.order??f+d/u.length})}}return await o.done,u.length}async function HI(){let e=await Wh("inputdemo-family-album",3,{upgrade(a){a.objectStoreNames.contains("album")||a.createObjectStore("album",{keyPath:"id"});a.objectStoreNames.contains("people")||a.createObjectStore("people",{keyPath:"key"});a.objectStoreNames.contains("meta")||a.createObjectStore("meta",{keyPath:"id"});}});if(await e.count("album")){
   try {
     const keys=new Set(await e.getAllKeys("album"));
     const missing=ALBUM_SAMPLES.filter(item=>(["sg54","sg14"].includes(item.id)||item.id.startsWith("pg_"))&&!keys.has(item.id));
     if(missing.length)await Si(e,missing,false,null,true);
   } catch { console.warn("Historical samples could not be added."); }
 }
-return await e.count("album")?globalThis.crypto?.subtle&&await zI(e).catch(()=>console.warn("Sample update skipped.")):await Si(e,ALBUM_SAMPLES,!0),e}function _I(e){let a=xi.default.parse(e,{header:!0,skipEmptyLines:!0});if(a.errors.length)throw Error("csv");return a.data.map(t=>{for(let l of ol)t[l]=t[l].replace(/^'/,"");return t.people=JSON.parse(t.people),t})}async function og(e){return(await e.getAll("album")).sort((a,t)=>a.order-t.order)}async function dfLoadPeople(){let l=await(tg??=HI());return await l.getAll("people")}async function dfSavePerson(rec){let l=await(tg??=HI());let clean=normPerson(rec,rec.key);clean.id=await dfPersonId(clean.key);await l.put("people",clean);return clean}async function dfImportPeopleList(list){let count=0;for(const p of list||[]){if(!p||p.redacted)continue;const name=String(p.displayName||p.key||"").trim();if(!name)continue;const key=personKey(name);await dfSavePerson({...p,key,displayName:name,bio:p.bio||p.responsibility||""});count++;}return count}async function fg(e,a,t){let l=await(tg??=HI());if(e==="restore"){let r=t.get("file"),s=await r.text();let parsed=/\.csv$/i.test(r.name)?_I(s):JSON.parse(s);if(parsed&&!Array.isArray(parsed)){if(Array.isArray(parsed.files)){const pf=parsed.files.find(x=>x?.path==="people.json"&&typeof x.content==="string");if(pf){const pData=JSON.parse(pf.content);return dfImportPeopleList(pData.people)}}if(Array.isArray(parsed.people)&&!Array.isArray(parsed.records)){return dfImportPeopleList(parsed.people)}if(Array.isArray(parsed.records)){if(Array.isArray(parsed.people))await dfImportPeopleList(parsed.people);return Si(l,parsed.records)}}return Si(l,parsed)}if(a==="GET"){let r=await og(l);for(let s of Vo.values())URL.revokeObjectURL(s);return Vo.clear(),r.reverse().map(({order:s,...L})=>{for(let x of["front","back"])if(L[x]){let c=L.id+":"+x;Vo.set(c,URL.createObjectURL(L[x].original)),Vo.set(c+"-thumb",URL.createObjectURL(L[x].thumb)),L[x]=c}if(L.audio){let c=L.id+":audio";Vo.set(c,URL.createObjectURL(L.audio));L.audio=c}L.df=normDf(L.df,L.id);return L})}if(e==="photos"){let r=[];for(let x of t.getAll("files"))r.push({id:crypto.randomUUID(),title:x.name.replace(/\.[^.]+$/,""),taken:"",place:"",people:[],story:"",memo:"",front:await gi(x),back:null,df:normDf(null)});let s=l.transaction("album","readwrite"),L=Date.now();return r.forEach((x,c)=>s.store.add({...x,order:L-c/r.length})),await s.done,r.map(x=>x.id)}let parts=e.split("/"),u=parts[1],sub=parts[2];if(a==="DELETE"){let f=l.transaction("album","readwrite");await f.store.delete(u);await f.done;return {deleted:u}}if(sub==="audio"){let f=l.transaction("album","readwrite"),d=await f.store.get(u);if(!d)throw Error("not found");let blob=t?.get?.("file")||null;d.audio=blob;d.df=normDf(d.df,u);if(blob)d.df.oralStatus="needs_review";else if(d.df.oralStatus==="needs_review")d.df.oralStatus="none";await f.store.put(d);await f.done;return {ok:true}}let o=a==="POST"?await gi(t.get("file")):null,f=l.transaction("album","readwrite"),d=await f.store.get(u);if(o)d.back=o;else{let r=JSON.parse(t);lg(r);for(let s of ol.slice(1,7))d[s]=r[s];d.pins=pins(r);d.df=normDf(r.df,u)}await f.store.put(d),await f.done}var dg=(e,a)=>Vo.get(e+(a?"-thumb":""));async function PI(e){let a=new Uint8Array(await e.arrayBuffer()),t="";for(let l=0;l<a.length;l+=24576)t+=btoa(String.fromCharCode(...a.subarray(l,l+24576)));return t}async function rg(e){let a=await og(await tg);for(let u of a){delete u.order;delete u.audio;for(let o of["front","back"])u[o]&&(u[o]=await PI(u[o].original));if(e==="csv"){u.people=JSON.stringify(u.people);for(let o of ol)/^[=+\-@'\t\r\n]/.test(u[o])&&(u[o]="'"+u[o])}}let t=e==="csv"?"\uFEFF"+xi.default.unparse(a,{columns:ol,quotes:!0}):JSON.stringify(a),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([t],{type:"application/octet-stream"})),l.download="album-"+new Date().toISOString().slice(0,10)+"."+e,l.click(),setTimeout(()=>URL.revokeObjectURL(l.href),6e4)}async function sg(e,a,t,l,u){let o=window.SpeechRecognition||window.webkitSpeechRecognition;if(!o||!("processLocally"in o.prototype)||!o.available)throw Error("unsupported");let f={langs:[e?"en-US":"zh-CN"],processLocally:!0},d=await o.available(f);if(d!=="available"&&(d!=="downloadable"||!o.install||!confirm(e?"Download the browser offline English language pack?":"\u4E0B\u8F7D\u6D4F\u89C8\u5668\u7684\u79BB\u7EBF\u4E2D\u6587\u8BED\u97F3\u5305\uFF1F")||!await o.install(f)))throw Error("no language pack");let r=new o;if(r.lang=f.langs[0],r.processLocally=!0,r.processLocally!==!0)throw Error("offline only");r.continuous=!0,r.onresult=L=>{for(let x=L.resultIndex;x<L.results.length;x++)L.results[x].isFinal&&l(L.results[x][0].transcript)},r.onerror=u,r.onend=()=>{clearTimeout(s),t(!1)},a.current=r,r.start();let s=setTimeout(()=>r.stop(),6e4);t(!0)}var ar={
+return await e.count("album")?globalThis.crypto?.subtle&&await zI(e).catch(()=>console.warn("Sample update skipped.")):await Si(e,ALBUM_SAMPLES,!0),e}function _I(e){let a=xi.default.parse(e,{header:!0,skipEmptyLines:!0});if(a.errors.length)throw Error("csv");return a.data.map(t=>{for(let l of ol)t[l]=t[l].replace(/^'/,"");return t.people=JSON.parse(t.people),t})}async function og(e){return(await e.getAll("album")).sort((a,t)=>a.order-t.order)}async function dfLoadPeople(){let l=await(tg??=HI());return await l.getAll("people")}async function dfSavePerson(rec){let l=await(tg??=HI());let clean=normPerson(rec,rec.key);clean.id=await dfPersonId(clean.key);await l.put("people",clean);return clean}async function dfImportPeopleList(list){let count=0;for(const p of list||[]){if(!p||p.redacted)continue;const name=String(p.displayName||p.key||"").trim();if(!name)continue;const key=personKey(name);await dfSavePerson({...p,key,displayName:name,bio:p.bio||p.responsibility||""});count++;}return count}async function dfLoadStewardship(){let l=await(tg??=HI());if(!l.objectStoreNames.contains("meta"))return normStewardship(null);const rec=await l.get("meta","stewardship");return normStewardship(rec)}async function dfSaveStewardship(rec){let l=await(tg??=HI());const clean=normStewardship({...rec,updatedAt:new Date().toISOString()});if(l.objectStoreNames.contains("meta"))await l.put("meta",clean);return clean}async function dfRestoreFromZip(db,file,mergeMode="merge"){const map=await dfReadZipBlob(file);const dec=new TextDecoder();const parseJson=p=>map.has(p)?JSON.parse(dec.decode(map.get(p))):null;const albumDoc=parseJson("album_records.json");const sealedDoc=parseJson("sealed_vault/sealed_records.json");const peopleDoc=parseJson("people.json");const stewDoc=parseJson("stewardship_registry.json");if(peopleDoc&&Array.isArray(peopleDoc.people))await dfImportPeopleList(peopleDoc.people);if(stewDoc&&!stewDoc.redactedForRole){const prev=await dfLoadStewardship();const next=mergeMode==="merge"?{...prev,...stewDoc,familyName:prev.familyName||stewDoc.familyName,primaryCustodian:prev.primaryCustodian||stewDoc.primaryCustodian,legalContact:prev.legalContact||stewDoc.legalContact,masterArchiveRoot:prev.masterArchiveRoot||stewDoc.masterArchiveRoot,coOwners:prev.coOwners.length?prev.coOwners:stewDoc.coOwners,backupDrives:prev.backupDrives.length?prev.backupDrives:stewDoc.backupDrives,drills:prev.drills.length?prev.drills:stewDoc.drills,sealPinHash:prev.sealPinHash}:{...stewDoc,sealPinHash:prev.sealPinHash};await dfSaveStewardship(next);}const rawList=[...(Array.isArray(albumDoc?.records)?albumDoc.records.filter(r=>r&&!r.redacted):[]),...(Array.isArray(sealedDoc?.records)?sealedDoc.records:[])];let restored=0;const tx=db.transaction("album","readwrite");const now=Date.now();for(const [idx,rec] of rawList.entries()){if(!rec?.id)continue;const existing=await tx.store.get(rec.id);const frontBytes=rec.frontFile&&map.get(rec.frontFile);const backBytes=rec.backFile&&map.get(rec.backFile);const audioBytes=rec.audioFile&&map.get(rec.audioFile);const frontObj=frontBytes?await gi(new Blob([frontBytes],{type:dfMimeFromPath(rec.frontFile)})):existing?.front||null;if(!frontObj)continue;const backObj=backBytes?await gi(new Blob([backBytes],{type:dfMimeFromPath(rec.backFile)})):(mergeMode==="merge"?existing?.back||null:null);const audioBlob=audioBytes?new Blob([audioBytes],{type:rec.audioMime||dfMimeFromPath(rec.audioFile)}):(mergeMode==="merge"?existing?.audio||null:null);const incomingDf=normDf(rec,rec.id);const itemPins=Array.isArray(rec.pins)?rec.pins.filter(p=>p&&p.name&&Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>[p.name,p.x,p.y]):[];const nextRec=existing&&mergeMode==="merge"?{...existing,title:existing.title||rec.title||"",taken:existing.taken||rec.taken||"",place:existing.place||rec.place||"",story:existing.story||rec.story||"",memo:existing.memo||rec.memo||"",people:[...new Set([...(existing.people||[]),...(rec.people||[])])],pins:existing.pins?.length?existing.pins:itemPins,front:frontObj,back:backObj,audio:audioBlob,df:normDf({...normDf(existing.df,rec.id),...incomingDf,accounts:[...(normDf(existing.df,rec.id).accounts||[]),...(incomingDf.accounts||[]).filter(a=>!(normDf(existing.df,rec.id).accounts||[]).some(b=>b.speaker===a.speaker&&b.text===a.text))]},rec.id)}:{id:rec.id,title:rec.title||"",taken:rec.taken||"",place:rec.place||"",people:Array.isArray(rec.people)?rec.people:[],story:rec.story||"",memo:rec.memo||"",pins:itemPins,front:frontObj,back:backObj,audio:audioBlob,df:incomingDf,order:existing?.order??now+idx/Math.max(1,rawList.length)};await tx.store.put(nextRec);restored++;}await tx.done;return restored}async function fg(e,a,t){let l=await(tg??=HI());if(e==="restore"){let r=t.get("file"),mergeMode=t.get("mergeMode")||"merge";if(/\.zip$/i.test(r.name)||r.type==="application/zip")return dfRestoreFromZip(l,r,mergeMode);let s=await r.text();let parsed=/\.csv$/i.test(r.name)?_I(s):JSON.parse(s);if(parsed&&!Array.isArray(parsed)){if(Array.isArray(parsed.files)){const pf=parsed.files.find(x=>x?.path==="people.json"&&typeof x.content==="string");if(pf){const pData=JSON.parse(pf.content);return dfImportPeopleList(pData.people)}}if(Array.isArray(parsed.people)&&!Array.isArray(parsed.records)){return dfImportPeopleList(parsed.people)}if(Array.isArray(parsed.records)){if(Array.isArray(parsed.people))await dfImportPeopleList(parsed.people);return Si(l,parsed.records,false,null,false,mergeMode)}}return Si(l,parsed,false,null,false,mergeMode)}if(a==="GET"){let r=await og(l);for(let s of Vo.values())URL.revokeObjectURL(s);return Vo.clear(),r.reverse().map(({order:s,...L})=>{for(let x of["front","back"])if(L[x]){let c=L.id+":"+x;Vo.set(c,URL.createObjectURL(L[x].original)),Vo.set(c+"-thumb",URL.createObjectURL(L[x].thumb)),L[x]=c}if(L.audio){let c=L.id+":audio";Vo.set(c,URL.createObjectURL(L.audio));L.audio=c}L.df=normDf(L.df,L.id);return L})}if(e==="photos"){let r=[];for(let x of t.getAll("files"))r.push({id:crypto.randomUUID(),title:x.name.replace(/\.[^.]+$/,""),taken:"",place:"",people:[],story:"",memo:"",front:await gi(x),back:null,df:normDf(null)});let s=l.transaction("album","readwrite"),L=Date.now();return r.forEach((x,c)=>s.store.add({...x,order:L-c/r.length})),await s.done,r.map(x=>x.id)}let parts=e.split("/"),u=parts[1],sub=parts[2];if(a==="DELETE"){let f=l.transaction("album","readwrite");await f.store.delete(u);await f.done;return {deleted:u}}if(sub==="audio"){let f=l.transaction("album","readwrite"),d=await f.store.get(u);if(!d)throw Error("not found");let blob=t?.get?.("file")||null;d.audio=blob;d.df=normDf(d.df,u);if(blob)d.df.oralStatus="needs_review";else if(d.df.oralStatus==="needs_review")d.df.oralStatus="none";await f.store.put(d);await f.done;return {ok:true}}let o=a==="POST"?await gi(t.get("file")):null,f=l.transaction("album","readwrite"),d=await f.store.get(u);if(o)d.back=o;else{let r=JSON.parse(t);lg(r);for(let s of ol.slice(1,7))d[s]=r[s];d.pins=pins(r);d.df=normDf(r.df,u)}await f.store.put(d),await f.done}var dg=(e,a)=>Vo.get(e+(a?"-thumb":""));async function PI(e){let a=new Uint8Array(await e.arrayBuffer()),t="";for(let l=0;l<a.length;l+=24576)t+=btoa(String.fromCharCode(...a.subarray(l,l+24576)));return t}async function rg(e){let a=await og(await tg);for(let u of a){delete u.order;delete u.audio;for(let o of["front","back"])u[o]&&(u[o]=await PI(u[o].original));if(e==="csv"){u.people=JSON.stringify(u.people);for(let o of ol)/^[=+\-@'\t\r\n]/.test(u[o])&&(u[o]="'"+u[o])}}let t=e==="csv"?"\uFEFF"+xi.default.unparse(a,{columns:ol,quotes:!0}):JSON.stringify(a),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([t],{type:"application/octet-stream"})),l.download="album-"+new Date().toISOString().slice(0,10)+"."+e,l.click(),setTimeout(()=>URL.revokeObjectURL(l.href),6e4)}async function sg(e,a,t,l,u){let o=window.SpeechRecognition||window.webkitSpeechRecognition;if(!o||!("processLocally"in o.prototype)||!o.available)throw Error("unsupported");let f={langs:[e?"en-US":"zh-CN"],processLocally:!0},d=await o.available(f);if(d!=="available"&&(d!=="downloadable"||!o.install||!confirm(e?"Download the browser offline English language pack?":"\u4E0B\u8F7D\u6D4F\u89C8\u5668\u7684\u79BB\u7EBF\u4E2D\u6587\u8BED\u97F3\u5305\uFF1F")||!await o.install(f)))throw Error("no language pack");let r=new o;if(r.lang=f.langs[0],r.processLocally=!0,r.processLocally!==!0)throw Error("offline only");r.continuous=!0,r.onresult=L=>{for(let x=L.resultIndex;x<L.results.length;x++)L.results[x].isFinal&&l(L.results[x][0].transcript)},r.onerror=u,r.onend=()=>{clearTimeout(s),t(!1)},a.current=r,r.start();let s=setTimeout(()=>r.stop(),6e4);t(!0)}var ar={
 "sg54": {"title": "李光耀一行与吴丹合影", "place": "纽约联合国总部", "people": ["阿都拉欣·伊萨", "李光耀", "吴丹", "拉惹勒南", "黄麟根"], "story": "新加坡总理李光耀访问联合国总部。左起为阿都拉欣·伊萨、李光耀、联合国秘书长吴丹、拉惹勒南和黄麟根。", "memo": "联合国档案照片 · UN Photo/Teddy Chen"}, "sg14": {"title": "两岁的李光耀与父亲", "place": "新加坡尼路", "people": ["李光耀", "李进坤"], "story": "两岁的李光耀与父亲李进坤在新加坡尼路家中合影。", "memo": "李光耀提供，经《海峡时报》刊载。摄影者不详。"},
 sample0:{title:"\u65B0\u52A0\u5761\u6CB3\u7684\u65E7\u65F6\u5149",place:"\u514B\u62C9\u7801\u5934",people:[],story:"\u7EA6 1900 \u5E74\u7684\u660E\u4FE1\u7247\u3002\u6CB3\u9762\u4E0A\u505C\u6EE1\u4E86\u9A73\u8239\uFF0C\u8FDC\u5904\u53EF\u89C1\u798F\u5EB7\u5B81\u5C71\u548C\u65E7\u91CC\u5FB7\u6865\u3002",memo:"North Boat Quay \xB7 Singapore River, c. 1900. Wikimedia Commons \xB7 Singapore Boat Quay ca. 1900.jpg\u3002\u80CC\u9762\u9898\u8BB0\u4E3A AI \u793A\u610F\u3002"},sample1:{title:"\u4E00\u5BB6\u4E09\u53E3\u7684\u5408\u5F71",place:"\u65B0\u52A0\u5761",people:["\u5BB6\u4EBA","\u5B69\u5B50"],story:"\u7EA6 1900 \u5E74\uFF0C\u4E00\u5BB6\u4E09\u53E3\u5728\u65B0\u52A0\u5761\u5408\u5F71\u3002\u5B69\u5B50\u5750\u5728\u4E2D\u95F4\uFF0C\u4E24\u4F4D\u5927\u4EBA\u4ECE\u4E24\u4FA7\u671B\u5411\u5B69\u5B50\u3002",memo:"Family portrait, Singapore, c. 1900 \xB7 G. R. Lambert & Co. \xB7 Leiden University Libraries, KITLV 50187."},sample2:{title:"\u8001\u8857\u4E0A\u7684\u884C\u4EBA",place:"\u65B0\u52A0\u5761\u5E02\u4E2D\u5FC3",people:["\u884C\u4EBA"],story:"1967 \u5E74 8 \u6708 26 \u65E5\uFF0C\u884C\u4EBA\u4ECE\u5E97\u5C4B\u524D\u8D70\u8FC7\u3002\u8857\u8FB9\u6302\u7740\u4E2D\u6587\u62DB\u724C\uFF0C\u6C7D\u8F66\u9A76\u8FC7\u8DEF\u53E3\u3002",memo:"Downtown Singapore \xB7 AaronPogs \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Street_Scene_of_downtown_Singapore,_1967.jpg"},sample3:{title:"\u6C99\u7239\u644A\u524D\u7684\u70DF\u706B",place:"\u65B0\u52A0\u5761",people:["\u644A\u4E3B","\u98DF\u5BA2"],story:"\u644A\u4E3B\u7528\u6247\u5B50\u6247\u7740\u70AD\u706B\uFF0C\u70E4\u67B6\u4E0A\u6392\u6EE1\u6C99\u7239\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\uFF0C\u5177\u4F53\u5E74\u4EFD\u672A\u8BE6\u3002",memo:"Satay, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Satay-1973-74-WUS08150.jpg"},sample4:{title:"\u719F\u98DF\u4E2D\u5FC3\u7684\u5348\u540E",place:"\u65B0\u52A0\u5761",people:["\u98DF\u5BA2"],story:"\u51E0\u4F4D\u98DF\u5BA2\u5750\u5728\u719F\u98DF\u4E2D\u5FC3\u7684\u5706\u684C\u65C1\uFF0C\u8EAB\u540E\u662F\u996E\u6599\u644A\u548C\u624B\u5199\u83DC\u5355\u3002\u7167\u7247\u62CD\u4E8E 1973 \u81F3 1974 \u5E74\u95F4\u3002",memo:"Hawker Centre, Singapore, 1973\u201374 \xB7 Rainer Halama \xB7 CC BY-SA 4.0 \xB7 https://creativecommons.org/licenses/by-sa/4.0/ \xB7 https://commons.wikimedia.org/wiki/File:Singapore-Hawker_Centre-1973-74-WUS08221.jpg"}};var Ci={
 "sg54": {"title": "Lee Kuan Yew and the Singapore delegation with U Thant", "place": "United Nations Headquarters, New York", "people": ["Abdul Rahim Ishak", "Lee Kuan Yew", "U Thant", "S. Rajaratnam", "Wong Lin Ken"], "story": "The Singapore prime minister visited UN Headquarters. From left: Abdul Rahim Ishak, Lee Kuan Yew, Secretary-General U Thant, S. Rajaratnam and Wong Lin Ken.", "memo": "UN archive · UN Photo/Teddy Chen", "zhMemo": "联合国档案照片 · UN Photo/Teddy Chen", "credit": ["UN Photo/Teddy Chen", "UN Photo/Teddy Chen"], "file": "Singapore%E2%80%99s_Lee_Kuan_Yew%2C_S._Rajaratnam%2C_Abdul_Rahim_Ishak%2C_Wong_Lin_Ken_with_U_Thant_at_the_UN_in_1967.jpg"}, "sg14": {"title": "Lee Kuan Yew at two with his father", "place": "Neil Road, Singapore", "people": ["Lee Kuan Yew", "Lee Chin Koon"], "story": "Two-year-old Lee Kuan Yew with his father Lee Chin Koon at their home on Neil Road.", "memo": "Courtesy of Lee Kuan Yew via The Straits Times. Photographer unknown.", "zhMemo": "李光耀提供，经《海峡时报》刊载。摄影者不详。", "credit": ["摄影者不详", "Unknown photographer"], "file": "Lee_Chin_Koon_and_Lee_Kuan_Yew%2C_1925.jpg"},
@@ -1259,15 +1598,33 @@ function GI() {
   const [pending, setPending] = C.useState(false);
   const [dfFilter, setDfFilter] = C.useState("");
   const [peopleStore, setPeopleStore] = C.useState([]);
+  const [stewardship, setStewardship] = C.useState(() => normStewardship(null));
+  const [sealedUnlocked, setSealedUnlocked] = C.useState(false);
+  const [elderMode, setElderMode] = C.useState(false);
   const [exportRole, setExportRole] = C.useState("owner");
   const [exportSealed, setExportSealed] = C.useState(false);
   const [exportPhotos, setExportPhotos] = C.useState(true);
+  const [exportAudio, setExportAudio] = C.useState(true);
+  const [restoreMode, setRestoreMode] = C.useState("merge");
   const [storageInfo, setStorageInfo] = C.useState(null);
+  const [storagePersisted, setStoragePersisted] = C.useState(null);
   const [recordingMemo, setRecordingMemo] = C.useState(false);
+  const [memoElapsed, setMemoElapsed] = C.useState(0);
   const memoRecRef = C.useRef(null);
   const [relRole, setRelRole] = C.useState("父亲");
   const [relName, setRelName] = C.useState("");
   const [curPersonHash, setCurPersonHash] = C.useState("");
+  const [accSpeaker, setAccSpeaker] = C.useState("");
+  const [accText, setAccText] = C.useState("");
+  const [zipVerifyResult, setZipVerifyResult] = C.useState(null);
+  const [zipVerifyFile, setZipVerifyFile] = C.useState("");
+  const [coName, setCoName] = C.useState("");
+  const [coRole, setCoRole] = C.useState("");
+  const [coContact, setCoContact] = C.useState("");
+  const [driveLabel, setDriveLabel] = C.useState("");
+  const [driveLoc, setDriveLoc] = C.useState("");
+  const [driveKeyHint, setDriveKeyHint] = C.useState("");
+  const [pinDraft, setPinDraft] = C.useState("");
   const [draft, setDraft] = C.useState(null);
   const [failed, setFailed] = C.useState(false);
   const draftKey = "inputdemo.draft." + o?.id;
@@ -1275,6 +1632,22 @@ function GI() {
   const incomplete = (y) =>
     !y.taken || !y.people.length || !y.place || !y.story;
   const [viewer, inspect] = C.useState(false);
+  const fmtTimer = (sec) =>
+    String(Math.floor(sec / 60)).padStart(2, "0") +
+    ":" +
+    String(sec % 60).padStart(2, "0");
+  C.useEffect(() => {
+    if (!recordingMemo) { setMemoElapsed(0); return; }
+    const iv = setInterval(() => setMemoElapsed((n) => n + 1), 1000);
+    return () => clearInterval(iv);
+  }, [recordingMemo]);
+  C.useEffect(() => {
+    if (!navigator.storage) return;
+    navigator.storage.persisted?.().then((ok) => {
+      if (ok) { setStoragePersisted(true); return; }
+      navigator.storage.persist?.().then((granted) => setStoragePersisted(!!granted)).catch(() => {});
+    }).catch(() => {});
+  }, []);
   C.useEffect(() => {
     if (!viewer) return;
     const escape = (ev) => {
@@ -1283,10 +1656,6 @@ function GI() {
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [viewer]);
-  C.useEffect(() => {
-    if (h !== "backup" || !navigator.storage?.estimate) return;
-    navigator.storage.estimate().then((est) => setStorageInfo(est)).catch(() => {});
-  }, [h]);
   function O() {
     ve || (history.pushState({ albumEditor: !0 }, ""), sa(!0));
   }
@@ -1433,20 +1802,26 @@ function GI() {
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream);
+      const candidates = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+      const supportedMime = typeof MediaRecorder.isTypeSupported === "function"
+        ? candidates.find((m) => MediaRecorder.isTypeSupported(m)) || ""
+        : "";
+      const rec = supportedMime ? new MediaRecorder(stream, { mimeType: supportedMime }) : new MediaRecorder(stream);
       const chunks = [];
       memoRecRef.current = rec;
       rec.ondataavailable = (ev) => ev.data?.size && chunks.push(ev.data);
-      const timer = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 180000);
+      const timer = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 900000);
       rec.onstop = async () => {
         clearTimeout(timer);
         stream.getTracks().forEach((tr) => tr.stop());
         setRecordingMemo(false);
         memoRecRef.current = null;
         if (!chunks.length) return;
-        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        const mime = rec.mimeType || supportedMime || "audio/webm";
+        const ext = dfAudioExt(mime);
+        const blob = new Blob(chunks, { type: mime });
         const fd = new FormData();
-        fd.append("file", blob, "oral-memo.webm");
+        fd.append("file", blob, "oral-memo." + ext);
         de(async () => {
           await mf("photos/" + o.id + "/audio", "POST", fd);
           await G(o.id);
@@ -1460,6 +1835,51 @@ function GI() {
       setRecordingMemo(false);
       ae(t("请允许麦克风权限以录制口述原声", "Allow microphone access to record oral history audio"));
     }
+  }
+  async function toggleSealedUnlock() {
+    if (sealedUnlocked) {
+      setSealedUnlocked(false);
+      ae(t("已重新锁定封存查阅", "Sealed viewing locked"));
+      return;
+    }
+    if (stewardship.sealPinHash) {
+      const entered = prompt(t("请输入本地封存口令以解锁查阅：", "Enter local sealed-vault PIN to unlock:"));
+      if (!entered) return;
+      const hash = await dfSha256Text(entered.trim());
+      if (hash !== stewardship.sealPinHash) {
+        ae(t("口令不匹配，封存条目保持锁定", "Incorrect PIN — sealed records remain locked"));
+        return;
+      }
+      setSealedUnlocked(true);
+      ae(t("封存查阅已在本会话解锁", "Sealed records unlocked for this session"));
+      return;
+    }
+    if (!confirm(t("解锁后将在当前浏览器会话显示“已封存”家族照片与文字。确认当前环境私密？", "Unlocking will reveal sealed family photos and stories in this session. Continue?"))) return;
+    setSealedUnlocked(true);
+    ae(t("封存查阅已在本会话解锁", "Sealed records unlocked for this session"));
+  }
+  function saveStewardshipPatch(patch, msg) {
+    const next = normStewardship({ ...stewardship, ...patch });
+    de(async () => {
+      const saved = await dfSaveStewardship(next);
+      setStewardship(saved);
+      if (msg) ae(msg);
+    });
+  }
+  async function handleVerifyZip(ev) {
+    const file = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!file) return;
+    setZipVerifyFile(file.name);
+    de(async () => {
+      const res = await dfVerifyHandoverZip(file);
+      setZipVerifyResult(res);
+      ae(
+        res.ok
+          ? t("校验通过：" + res.passedFiles + "/" + res.totalFiles + " 份文件 SHA-256 完整", "Verified: " + res.passedFiles + "/" + res.totalFiles + " files intact")
+          : t("发现损坏或缺失文件，请检查详情", "Integrity issues detected — inspect details"),
+      );
+    }, t("无法解析 ZIP 交付包（仅支持 DeepFamily ZIP Store）", "Could not verify ZIP bundle"));
   }
   function clearVoiceMemo() {
     if (!o || !confirm(t("删除这条口述原声录音？", "Delete this oral history audio recording?"))) return;
@@ -1546,7 +1966,10 @@ function GI() {
   }
   async function G(y) {
     let M = Xg(await mf("photos"));
-    if (Dt) setPeopleStore(await dfLoadPeople());
+    if (Dt) {
+      setPeopleStore(await dfLoadPeople());
+      setStewardship(await dfLoadStewardship());
+    }
     u(M);
     F(M.find(item => item.id === y) || M.find(item => item.people.some(name => personKey(name) === who)) || M[0] || null);
   }
@@ -1647,14 +2070,20 @@ function GI() {
     if (
       ie &&
       !confirm(
-        t(
-          "\u5907\u4EFD\u5C06\u8986\u76D6\u76F8\u540C ID \u7684\u8BB0\u5F55\uFF0C\u5176\u4ED6\u8BB0\u5F55\u4FDD\u7559\u3002\u7EE7\u7EED\uFF1F",
-          "Replace matching IDs and keep other records?",
-        ),
+        restoreMode === "merge"
+          ? t(
+              "将以增量合并模式导入：保留本地已有文字/录音，并补全缺失字段与新记录（支持 ZIP 交付包 / JSON / CSV）。继续？",
+              "Import in merge mode: keep existing local notes/audio and fill missing fields + new records (ZIP/JSON/CSV). Continue?",
+            )
+          : t(
+              "\u5907\u4EFD\u5C06\u8986\u76D6\u76F8\u540C ID \u7684\u8BB0\u5F55\uFF0C\u5176\u4ED6\u8BB0\u5F55\u4FDD\u7559\u3002\u7EE7\u7EED\uFF1F",
+              "Replace matching IDs and keep other records?",
+            ),
       )
     )
       return;
     let ea = new FormData();
+    if (ie) ea.append("mergeMode", restoreMode);
     (se.forEach((Na) => ea.append(ne ? "files" : "file", Na)),
       A(""),
       de(
@@ -1715,6 +2144,10 @@ function GI() {
     [missing, setMissing] = C.useState(""),
     [who, choose] = C.useState(initialPerson),
     [selected, pick] = C.useState([]);
+  C.useEffect(() => {
+    if ((h !== "backup" && view !== "stewardship") || !navigator.storage?.estimate) return;
+    navigator.storage.estimate().then((est) => setStorageInfo(est)).catch(() => {});
+  }, [h, view]);
   const labels = {
     taken: t("时间", "Date"),
     place: t("地点", "Place"),
@@ -1880,12 +2313,17 @@ function GI() {
       if (!who) return;
       if (rawValues.birth && !/^[0-9]{4}$/.test(rawValues.birth))
         return ae(t("出生年份请填 4 位数字", "Birth year must be 4 digits"));
+      if (rawValues.death && !/^[0-9]{4}$/.test(rawValues.death))
+        return ae(t("卒年请填 4 位数字", "Death year must be 4 digits"));
       const cur = peopleRecords.get(who) || normPerson({ displayName: names.get(who) || who }, who);
       const updated = normPerson(
         {
           ...cur,
           displayName: names.get(who) || who,
           birthYear: rawValues.birth || "",
+          deathYear: rawValues.death || "",
+          birthPlace: rawValues.birthPlace || "",
+          vitalStatus: rawValues.vitalStatus || cur.vitalStatus,
           zi: rawValues.zi || "",
           hao: rawValues.hao || "",
           aliases: splitTags(rawValues.aliases),
@@ -1999,23 +2437,25 @@ function GI() {
         O();
         if (withPins) inspect(true);
       };
+      const fDf = normDf(photo.df, photo.id);
+      const isSealedLocked = fDf.sensitivity === "sealed" && !sealedUnlocked;
       return el("article",{key:photo.id,className:"feature"},
         el("button",{className:"card",onClick:()=>open(false)},
           el("span",{className:"feature-frame"},
-            el("span",{className:"feature-photo"},
+            el("span",{className:isSealedLocked?"feature-photo df-sealed-blur":"feature-photo"},
               el("img",{src:lr(photo.front,true),alt:""}),
-              points.map(([name,x,y])=>el("span",{
+              !isSealedLocked && points.map(([name,x,y])=>el("span",{
                 key:name,className:"feature-pin",title:shown.people[photo.people.indexOf(name)],
                 style:{left:x+"%","--y":y+"%"},"aria-hidden":true
               },photo.people.indexOf(name)+1))
             )
           ),
           el("span",{className:"caption"},
-            el("strong",null,shown.title),
-            el("small",null,[shown.taken,shown.place].filter(Boolean).join(" · "))
+            el("strong",null,isSealedLocked?t("已封存家族记录","Sealed family record"):shown.title),
+            el("small",null,isSealedLocked?t("需解锁“封存查阅”后可见","Unlock sealed viewing to inspect"):[shown.taken,shown.place].filter(Boolean).join(" · "))
           )
         ),
-        el("button",{className:"feature-action",onClick:()=>open(true)},
+        !isSealedLocked && el("button",{className:"feature-action",onClick:()=>open(true)},
           t("查看人物标记","View pins")+" · "+points.length+" ↗")
       );
     }));
@@ -2032,6 +2472,7 @@ function GI() {
       ["profiles", t("人物档案", "Profiles")],
       ["time", t("时间轴", "Timeline")],
       ["batch", t("批量编辑", "Batch edit")],
+      ["stewardship", t("传承与保管", "Stewardship")],
     ];
     return el(
       "div",
@@ -2040,6 +2481,18 @@ function GI() {
         "div",
         { className: "actions" },
         nav.map(([key, title]) => action(title, () => mode(key), view === key)),
+        el(
+          "button",
+          {
+            className: "df-elder-launch",
+            onClick: () => {
+              if (!Re()) return;
+              if (!o && l.length) F(l[0]);
+              setElderMode(true);
+            },
+          },
+          t("陪长辈模式", "Elder mode"),
+        ),
         el(
           "button",
           {
@@ -2056,7 +2509,7 @@ function GI() {
         action("李光耀 · Lee Kuan Yew",()=>openCollection(leeName),who===leeName),
         action("吴一贤 · Patrick Goh",()=>openCollection(gohName),who===gohName)
       ),
-      featuredPhotos(),
+      view !== "stewardship" && featuredPhotos(),
       el(
         "div",
         { className: "meter" },
@@ -2116,7 +2569,376 @@ function GI() {
           },
           dfFilter === "sealed",
         ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: sealedUnlocked ? "df-seal-toggle unlocked" : "df-seal-toggle",
+            onClick: toggleSealedUnlock,
+          },
+          sealedUnlocked
+            ? t("封存查阅：已解锁（点击上锁）", "Sealed: Unlocked (Lock)")
+            : t("封存查阅：已锁定", "Sealed: Locked"),
+        ),
       ),
+      view === "stewardship" &&
+        el(
+          "div",
+          { className: "df-steward-wrap" },
+          el(
+            "form",
+            {
+              className: "tray df-steward-card",
+              key: "stew-" + (stewardship.updatedAt || "init"),
+              onSubmit: (ev) => {
+                ev.preventDefault();
+                const fd = new FormData(ev.currentTarget);
+                saveStewardshipPatch(
+                  {
+                    familyName: String(fd.get("familyName") || "").trim(),
+                    primaryCustodian: String(fd.get("primaryCustodian") || "").trim(),
+                    legalContact: String(fd.get("legalContact") || "").trim(),
+                    masterArchiveRoot: String(fd.get("masterArchiveRoot") || "").trim(),
+                  },
+                  t("家族传承与保管台账已保存", "Stewardship ledger saved"),
+                );
+              },
+            },
+            el(
+              "div",
+              { className: "df-steward-head" },
+              el("h2", null, t("家族百年传承与保管台账（50–100 年）", "Multi-Generational Stewardship Ledger (50–100y)")),
+              el(
+                "span",
+                { className: storagePersisted ? "df-pill v-confirmed" : "df-pill v-unverified" },
+                storagePersisted
+                  ? t("浏览器持久化存储已保护", "Persistent storage protected")
+                  : t("建议定期导出 ZIP 冷备份", "Export ZIP cold backups regularly"),
+              ),
+            ),
+            el(
+              "p",
+              { className: "df-steward-sub" },
+              t(
+                "此处信息将自动写入交付包的 OPEN_THIS_FIRST.txt（纯文本百年指南）与 stewardship_registry.json，确保后人在 50–100 年后无需依赖任何账号或厂商即可接管档案。",
+                "Saved into OPEN_THIS_FIRST.txt and stewardship_registry.json inside Handover ZIP bundles so heirs can open and verify this archive 50–100 years from now without vendor lock-in.",
+              ),
+            ),
+            el(
+              "div",
+              { className: "df-profile-grid" },
+              el("input", { name: "familyName", defaultValue: stewardship.familyName, placeholder: t("家族档案全称（如 某某家族百年影像志）", "Family archive title") }),
+              el("input", { name: "primaryCustodian", defaultValue: stewardship.primaryCustodian, placeholder: t("主保管人 / 掌舵人姓名", "Primary custodian / patriarch") }),
+              el("input", { name: "legalContact", defaultValue: stewardship.legalContact, placeholder: t("家族办公室 / 信托 / 法律联系人", "Family office / trust / legal contact") }),
+              el("input", { name: "masterArchiveRoot", defaultValue: stewardship.masterArchiveRoot, placeholder: t("离线母版目录（如 NAS/FamilyArchive_TIFF_WAV）", "Offline lossless master root (TIFF/WAV)") }),
+            ),
+            el(
+              "div",
+              { className: "df-steward-subsec" },
+              el("strong", null, t("共管人与继任者名单", "Co-owners & Successors")),
+              stewardship.coOwners.length
+                ? el(
+                    "div",
+                    { className: "df-list-rows" },
+                    stewardship.coOwners.map((co, idx) =>
+                      el(
+                        "div",
+                        { key: co.name + idx, className: "df-list-row" },
+                        el("span", null, [co.name, co.role && "(" + co.role + ")", co.contact].filter(Boolean).join(" · ")),
+                        el(
+                          "button",
+                          {
+                            type: "button",
+                            className: "link",
+                            onClick: () =>
+                              saveStewardshipPatch(
+                                { coOwners: stewardship.coOwners.filter((_, i) => i !== idx) },
+                                t("已移除共管人", "Co-owner removed"),
+                              ),
+                          },
+                          t("移除", "Remove"),
+                        ),
+                      ),
+                    ),
+                  )
+                : el("small", { className: "df-muted" }, t("尚未登记继任保管人，建议至少指定 2 位跨代共管人。", "No successors listed yet — recommend at least 2 cross-generational custodians.")),
+              el(
+                "div",
+                { className: "df-inline-add" },
+                el("input", { value: coName, onChange: (ev) => setCoName(ev.target.value), placeholder: t("姓名", "Name") }),
+                el("input", { value: coRole, onChange: (ev) => setCoRole(ev.target.value), placeholder: t("角色（如 二代主理/家办）", "Role (e.g. Successor)") }),
+                el("input", { value: coContact, onChange: (ev) => setCoContact(ev.target.value), placeholder: t("联系方式 / 备注", "Contact / note") }),
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      if (!coName.trim()) return;
+                      saveStewardshipPatch(
+                        { coOwners: [...stewardship.coOwners, { name: coName.trim(), role: coRole.trim(), contact: coContact.trim() }] },
+                        t("已添加共管人", "Co-owner added"),
+                      );
+                      setCoName(""); setCoRole(""); setCoContact("");
+                    },
+                  },
+                  t("+ 添加", "+ Add"),
+                ),
+              ),
+            ),
+            el(
+              "div",
+              { className: "df-steward-subsec" },
+              el("strong", null, t("3-2-1 异地冷备份介质与保险箱登记", "3-2-1 Offline Backup Media Registry")),
+              stewardship.backupDrives.length
+                ? el(
+                    "div",
+                    { className: "df-list-rows" },
+                    stewardship.backupDrives.map((dr, idx) =>
+                      el(
+                        "div",
+                        { key: dr.label + idx, className: "df-list-row" },
+                        el(
+                          "span",
+                          null,
+                          [
+                            dr.label || t("冷备份介质", "Drive"),
+                            dr.location,
+                            dr.keyHint && t("密钥线索：", "Key hint: ") + dr.keyHint,
+                            dr.lastChecked && t("上次巡检：", "Checked: ") + dr.lastChecked,
+                          ]
+                            .filter(Boolean)
+                            .join(" · "),
+                        ),
+                        el(
+                          "span",
+                          { className: "df-row-btns" },
+                          el(
+                            "button",
+                            {
+                              type: "button",
+                              className: "link",
+                              onClick: () => {
+                                const today = new Date().toISOString().slice(0, 10);
+                                saveStewardshipPatch(
+                                  {
+                                    backupDrives: stewardship.backupDrives.map((d, i) =>
+                                      i === idx ? { ...d, lastChecked: today } : d,
+                                    ),
+                                  },
+                                  t("已记录今日介质巡检", "Media check logged"),
+                                );
+                              },
+                            },
+                            t("标记今日已检", "Checked today"),
+                          ),
+                          el(
+                            "button",
+                            {
+                              type: "button",
+                              className: "link",
+                              onClick: () =>
+                                saveStewardshipPatch(
+                                  { backupDrives: stewardship.backupDrives.filter((_, i) => i !== idx) },
+                                  t("已移除备份介质记录", "Drive removed"),
+                                ),
+                            },
+                            t("移除", "Remove"),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : el("small", { className: "df-muted" }, t("建议登记：1) 家中主盘、2) 银行保险箱加密盘/M-DISC、3) 异地亲属副本。", "Recommended: 1) Home NAS/HDD, 2) Bank safe encrypted drive/M-DISC, 3) Offsite family copy.")),
+              el(
+                "div",
+                { className: "df-inline-add" },
+                el("input", { value: driveLabel, onChange: (ev) => setDriveLabel(ev.target.value), placeholder: t("介质编号（如 SSD-01 / M-DISC）", "Media label (e.g. SSD-01)") }),
+                el("input", { value: driveLoc, onChange: (ev) => setDriveLoc(ev.target.value), placeholder: t("存放地点（如 银行保险箱）", "Location (e.g. Bank safe)") }),
+                el("input", { value: driveKeyHint, onChange: (ev) => setDriveKeyHint(ev.target.value), placeholder: t("加密口令存放线索（勿写明文密码）", "Key location hint (not plaintext password)") }),
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      if (!driveLabel.trim() && !driveLoc.trim()) return;
+                      saveStewardshipPatch(
+                        {
+                          backupDrives: [
+                            ...stewardship.backupDrives,
+                            {
+                              label: driveLabel.trim() || "Drive",
+                              location: driveLoc.trim(),
+                              keyHint: driveKeyHint.trim(),
+                              lastChecked: new Date().toISOString().slice(0, 10),
+                            },
+                          ],
+                        },
+                        t("已登记离线备份介质", "Backup drive added"),
+                      );
+                      setDriveLabel(""); setDriveLoc(""); setDriveKeyHint("");
+                    },
+                  },
+                  t("+ 登记介质", "+ Add media"),
+                ),
+              ),
+            ),
+            el(
+              "div",
+              { className: "df-steward-subsec" },
+              el("strong", null, t("本机封存查阅口令（可选 · 仅存 SHA-256 摘要，不导出）", "Local Sealed-Vault PIN (optional · SHA-256 only, never exported)")),
+              el(
+                "div",
+                { className: "df-inline-add" },
+                el("input", {
+                  type: "password",
+                  value: pinDraft,
+                  onChange: (ev) => setPinDraft(ev.target.value),
+                  placeholder: stewardship.sealPinHash ? t("输入新口令以更新", "Enter new PIN to update") : t("设置 4 位以上本地封存口令", "Set local PIN (4+ chars)"),
+                }),
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: async () => {
+                      if (pinDraft.trim().length < 4) return ae(t("口令请至少 4 位", "Use at least 4 characters"));
+                      const hash = await dfSha256Text(pinDraft.trim());
+                      saveStewardshipPatch({ sealPinHash: hash }, t("已启用本地封存口令保护", "Local sealed PIN enabled"));
+                      setPinDraft("");
+                      setSealedUnlocked(false);
+                    },
+                  },
+                  stewardship.sealPinHash ? t("更新口令", "Update PIN") : t("启用口令", "Set PIN"),
+                ),
+                stewardship.sealPinHash &&
+                  el(
+                    "button",
+                    {
+                      type: "button",
+                      className: "link",
+                      onClick: () => saveStewardshipPatch({ sealPinHash: "" }, t("已清除本地封存口令", "Local PIN cleared")),
+                    },
+                    t("清除口令", "Clear PIN"),
+                  ),
+              ),
+            ),
+            el("button", { className: "primary" }, t("保存传承与保管台账", "Save stewardship ledger")),
+          ),
+          el(
+            "div",
+            { className: "tray df-steward-card" },
+            el("h3", null, t("交付包 SHA-256 离线演练验真器", "Handover ZIP SHA-256 Integrity Verifier")),
+            el(
+              "p",
+              { className: "df-steward-sub" },
+              t(
+                "每半年从冷备份盘选取一次导出的 deepfamily-handover-*.zip，在本地离线逐文件重算 SHA-256 并核对 manifest.json，确保存储介质无静默位翻转（bit-rot）且可完整恢复。",
+                "Pick any exported deepfamily-handover-*.zip from your cold storage drive to recompute SHA-256 on every file offline against manifest.json.",
+              ),
+            ),
+            el(
+              "div",
+              { className: "df-verify-bar" },
+              el(
+                "label",
+                { className: "df-file-btn" },
+                t("选择 Handover ZIP 开始离线验真", "Select Handover ZIP to verify"),
+                el("input", { type: "file", accept: ".zip", hidden: true, onChange: handleVerifyZip }),
+              ),
+              zipVerifyResult &&
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () =>
+                      saveStewardshipPatch(
+                        {
+                          drills: [
+                            {
+                              at: new Date().toISOString().slice(0, 10),
+                              reviewer: stewardship.primaryCustodian || t("家族保管人", "Custodian"),
+                              fileName: zipVerifyFile || "handover.zip",
+                              totalFiles: zipVerifyResult.totalFiles,
+                              passedFiles: zipVerifyResult.passedFiles,
+                              ok: zipVerifyResult.ok,
+                            },
+                            ...stewardship.drills,
+                          ],
+                        },
+                        t("已记入年度恢复演练日志", "Logged to recovery drill history"),
+                      ),
+                  },
+                  t("记入恢复演练日志", "Log recovery drill"),
+                ),
+            ),
+            zipVerifyResult &&
+              el(
+                "div",
+                { className: zipVerifyResult.ok ? "df-verify-res ok" : "df-verify-res fail" },
+                el(
+                  "strong",
+                  null,
+                  (zipVerifyResult.ok
+                    ? t("校验通过 · ", "VERIFIED OK · ")
+                    : t("校验发现异常 · ", "INTEGRITY FAILURE · ")) +
+                    zipVerifyResult.passedFiles +
+                    " / " +
+                    zipVerifyResult.totalFiles +
+                    t(" 份文件 SHA-256 匹配", " files matched SHA-256"),
+                ),
+                el(
+                  "small",
+                  null,
+                  [
+                    zipVerifyFile,
+                    zipVerifyResult.manifest?.role && t("角色：", "Role: ") + zipVerifyResult.manifest.role,
+                    zipVerifyResult.manifest?.exportedAt && zipVerifyResult.manifest.exportedAt.slice(0, 10),
+                    zipVerifyResult.manifest?.readiness?.audioFiles
+                      ? t("含口述原声：", "Audio files: ") + zipVerifyResult.manifest.readiness.audioFiles
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                ),
+                zipVerifyResult.missingFiles.length > 0 &&
+                  el("div", null, t("缺失文件：", "Missing: ") + zipVerifyResult.missingFiles.join(", ")),
+                zipVerifyResult.mismatches.length > 0 &&
+                  el("div", null, t("校验不一致：", "Mismatches: ") + zipVerifyResult.mismatches.map((m) => m.path + "(" + m.reason + ")").join(", ")),
+              ),
+            stewardship.drills.length > 0 &&
+              el(
+                "div",
+                { className: "df-steward-subsec" },
+                el("strong", null, t("历史恢复演练记录", "Recovery Drill Log")),
+                el(
+                  "div",
+                  { className: "df-list-rows" },
+                  stewardship.drills.slice(0, 8).map((dr, idx) =>
+                    el(
+                      "div",
+                      { key: dr.at + idx, className: "df-list-row" },
+                      el(
+                        "span",
+                        null,
+                        [
+                          dr.at,
+                          dr.fileName,
+                          dr.passedFiles + "/" + dr.totalFiles + " SHA-256",
+                          dr.reviewer,
+                        ]
+                          .filter(Boolean)
+                          .join(" · "),
+                      ),
+                      el(
+                        "span",
+                        { className: dr.ok ? "df-pill v-confirmed" : "df-pill v-conflict" },
+                        dr.ok ? t("通过", "PASS") : t("异常", "FAIL"),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ),
+        ),
       view === "profiles" &&
         el(
           "div",
@@ -2142,7 +2964,7 @@ function GI() {
             curRec &&
             el(
               "form",
-              { className: "tray df-profile-form", key: who + ":" + (curRec.bio || "") + ":" + curRec.relations.length, onSubmit: (ev) => bulk(ev, true) },
+              { className: "tray df-profile-form", key: who + ":" + (curRec.bio || "") + ":" + curRec.relations.length + ":" + (curRec.vitalStatus || ""), onSubmit: (ev) => bulk(ev, true) },
               el(
                 "div",
                 { className: "df-profile-head" },
@@ -2170,6 +2992,18 @@ function GI() {
                 "div",
                 { className: "df-profile-grid" },
                 el("input", { name: "birth", pattern: "[0-9]{4}", defaultValue: curRec.birthYear, placeholder: t("出生年份（如 1923）", "Birth year (e.g. 1923)") }),
+                el("input", { name: "death", pattern: "[0-9]{4}", defaultValue: curRec.deathYear, placeholder: t("卒年（选填，如 2015）", "Death year (optional)") }),
+                el(
+                  "select",
+                  {
+                    name: "vitalStatus",
+                    defaultValue: curRec.vitalStatus || "unknown",
+                    className: "df-select-full",
+                    "aria-label": t("在世状态（隐私与合规范畴）", "Vital status"),
+                  },
+                  DF_VITAL_STATUS.map(([id, zh, enL]) => el("option", { key: id, value: id }, t(zh, enL))),
+                ),
+                el("input", { name: "birthPlace", defaultValue: curRec.birthPlace, placeholder: t("出生地 / 籍贯", "Birthplace / ancestral home") }),
                 el("input", { name: "zi", defaultValue: curRec.zi, placeholder: t("字（选填）", "Courtesy name / Zi") }),
                 el("input", { name: "hao", defaultValue: curRec.hao, placeholder: t("号（选填）", "Art name / Hao") }),
                 el("input", { name: "generation", defaultValue: curRec.generation, placeholder: t("世代（如 第18世）", "Generation") }),
@@ -2410,7 +3244,7 @@ function GI() {
     C.default.createElement("input", {
       hidden: !0,
       type: "file",
-      accept: ".json,.csv",
+      accept: ".zip,.json,.csv",
       ref: S,
       onChange: (y) => V(y, "restore"),
     }),
@@ -2648,9 +3482,13 @@ function GI() {
                   C.default.createElement(
                     "span",
                     {
-                      className: ["sample1", "sg14"].includes(y.id)
-                        ? "pic portrait"
-                        : "pic",
+                      className:
+                        (["sample1", "sg14"].includes(y.id)
+                          ? "pic portrait"
+                          : "pic") +
+                        (yDf.sensitivity === "sealed" && !sealedUnlocked
+                          ? " df-sealed-blur"
+                          : ""),
                     },
                     C.default.createElement("img", {
                       src: lr(y.front, !0),
@@ -2668,7 +3506,7 @@ function GI() {
                       el(
                         "span",
                         { className: "df-corner-badge sealed" },
-                        t("已封存", "Sealed"),
+                        sealedUnlocked ? t("已封存·已解锁", "Sealed · Open") : t("已封存", "Sealed"),
                       ),
                     (view === "batch"
                       ? selected.includes(y.id)
@@ -2685,25 +3523,29 @@ function GI() {
                     C.default.createElement(
                       "strong",
                       null,
-                      y.title || t("\u672A\u547D\u540D", "Untitled"),
+                      yDf.sensitivity === "sealed" && !sealedUnlocked
+                        ? t("已封存家族记录", "Sealed family record")
+                        : y.title || t("\u672A\u547D\u540D", "Untitled"),
                     ),
                     C.default.createElement(
                       "small",
                       null,
-                      [
-                        who &&
-                        profiles.get(who)?.[0] &&
-                        +yearOf(y.taken) >= +profiles.get(who)[0]
-                          ? t("约", "~") +
-                            (+yearOf(y.taken) - profiles.get(who)[0]) +
-                            t("岁", " yrs")
-                          : "",
-                        displayDate(y) || t("时间待确认", "Date unknown"),
-                        y.place,
-                      ]
-                        .filter(Boolean)
-                        .join("  \xB7  ") ||
-                        t("\u5F85\u6807\u6CE8", "No details"),
+                      yDf.sensitivity === "sealed" && !sealedUnlocked
+                        ? t("需解锁“封存查阅”后可见", "Unlock sealed viewing to inspect")
+                        : [
+                            who &&
+                            profiles.get(who)?.[0] &&
+                            +yearOf(y.taken) >= +profiles.get(who)[0]
+                              ? t("约", "~") +
+                                (+yearOf(y.taken) - profiles.get(who)[0]) +
+                                t("岁", " yrs")
+                              : "",
+                            displayDate(y) || t("时间待确认", "Date unknown"),
+                            y.place,
+                          ]
+                            .filter(Boolean)
+                            .join("  \xB7  ") ||
+                            t("\u5F85\u6807\u6CE8", "No details"),
                     ),
                     el(
                       "span",
@@ -2797,7 +3639,44 @@ function GI() {
                 failed ? t("草稿失败", "Draft failed") : t("临时草稿", "Draft"),
               ),
           ),
-          C.default.createElement(
+          normDf(De?.df, o.id).sensitivity === "sealed" && !sealedUnlocked
+            ? (() => {
+                const sp = normDf(De?.df, o.id).sealPolicy;
+                const trigPair = DF_RELEASE_TRIGGERS.find((r) => r[0] === sp.releaseTrigger);
+                return el(
+                  "div",
+                  { className: "df-sealed-veil" },
+                  el("span", { className: "df-pill s-sealed" }, t("已封存家族条目 · 查阅已锁定", "Sealed Family Record · Locked")),
+                  el("h3", null, t("此照片及文字已封存", "This photograph and story are sealed")),
+                  el(
+                    "p",
+                    null,
+                    t(
+                      "默认状态下不显示原图、故事与录音，防止亲友浏览或投屏时误泄。仅保管人解锁“封存查阅”后可见。",
+                      "Image, story, and audio are hidden by default to prevent accidental exposure. Unlock sealed viewing to inspect.",
+                    ),
+                  ),
+                  el(
+                    "div",
+                    { className: "df-sealed-meta" },
+                    el("div", null, t("解封条件：", "Release trigger: ") + (trigPair ? t(trigPair[1], trigPair[2]) : sp.releaseTrigger)),
+                    sp.embargoUntil && el("div", null, t("解封年份/期限：", "Embargo until: ") + sp.embargoUntil),
+                    sp.reason && el("div", null, t("封存说明：", "Seal reason: ") + sp.reason),
+                    el("div", null, t("证据编号：", "Evidence ref: ") + "photo:" + o.id),
+                  ),
+                  el(
+                    "button",
+                    { type: "button", className: "primary", onClick: toggleSealedUnlock },
+                    stewardship.sealPinHash
+                      ? t("输入口令解锁查阅", "Enter PIN to unlock")
+                      : t("解锁查阅此封存条目", "Unlock sealed viewing"),
+                  ),
+                );
+              })()
+            : el(
+                C.default.Fragment,
+                null,
+                C.default.createElement(
             "div",
             { className: "pair" },
             el(
@@ -3011,8 +3890,8 @@ function GI() {
                   },
                   el(_u, { size: 16 }),
                   recordingMemo
-                    ? t("停止原声录音", "Stop recording")
-                    : t("录制口述原声", "Record oral audio"),
+                    ? t("停止原声录音 · ", "Stop recording · ") + fmtTimer(memoElapsed)
+                    : t("录制口述原声（最长 15 分钟）", "Record oral audio (up to 15m)"),
                 ),
                 curDf.oralStatus === "needs_review" &&
                   el(
@@ -3118,6 +3997,61 @@ function GI() {
                     ),
                   ),
                 ),
+                curDf.sensitivity === "sealed" &&
+                  el(
+                    "div",
+                    { className: "df-seal-policy-box" },
+                    el("strong", null, t("封存与代际解封条件（不进入 RAG，导出隔离至 sealed_vault/）", "Seal & Release Policy (excluded from RAG, isolated in sealed_vault/)")),
+                    el(
+                      "div",
+                      { className: "two df-compact" },
+                      el(
+                        "label",
+                        null,
+                        t("解封触发机制", "Release trigger"),
+                        el(
+                          "select",
+                          {
+                            className: "df-select-full",
+                            value: curDf.sealPolicy.releaseTrigger,
+                            onChange: (ev) =>
+                              setDf({
+                                sealPolicy: { ...curDf.sealPolicy, releaseTrigger: ev.target.value },
+                              }),
+                          },
+                          DF_RELEASE_TRIGGERS.map(([id, zh, enL]) =>
+                            el("option", { key: id, value: id }, t(zh, enL)),
+                          ),
+                        ),
+                      ),
+                      el(
+                        "label",
+                        null,
+                        t("解封年份 / 条件日期", "Embargo until"),
+                        el("input", {
+                          value: curDf.sealPolicy.embargoUntil,
+                          placeholder: t("如 2050 或 当事人过世后", "e.g. 2050 or Posthumous"),
+                          onChange: (ev) =>
+                            setDf({
+                              sealPolicy: { ...curDf.sealPolicy, embargoUntil: ev.target.value },
+                            }),
+                        }),
+                      ),
+                    ),
+                    el(
+                      "label",
+                      null,
+                      t("封存原因 / 致后人说明", "Seal reason / note to heirs"),
+                      el("input", {
+                        value: curDf.sealPolicy.reason,
+                        placeholder: t("如：涉及在世亲属隐私 / 家族内部协议", "e.g. Living relative privacy / family internal record"),
+                        onChange: (ev) =>
+                          setDf({
+                            sealPolicy: { ...curDf.sealPolicy, reason: ev.target.value },
+                          }),
+                      }),
+                    ),
+                  ),
                 el(
                   "div",
                   { className: "two df-compact" },
@@ -3140,6 +4074,26 @@ function GI() {
                   el(
                     "label",
                     null,
+                    t("日期历法", "Calendar"),
+                    el(
+                      "select",
+                      {
+                        className: "df-select-full",
+                        value: curDf.calendar,
+                        onChange: (ev) => setDf({ calendar: ev.target.value }),
+                      },
+                      DF_CALENDARS.map(([id, zh, enL]) =>
+                        el("option", { key: id, value: id }, t(zh, enL)),
+                      ),
+                    ),
+                  ),
+                ),
+                el(
+                  "div",
+                  { className: "two df-compact" },
+                  el(
+                    "label",
+                    null,
                     t("受控编号 / 族谱页码", "Controlled ref / Page"),
                     el("input", {
                       value: curDf.controlledReference,
@@ -3147,7 +4101,28 @@ function GI() {
                       onChange: (ev) => setDf({ controlledReference: ev.target.value }),
                     }),
                   ),
+                  el(
+                    "label",
+                    null,
+                    t("离线母版路径（TIFF/WAV）", "Offline master ref (TIFF/WAV)"),
+                    el("input", {
+                      value: curDf.masterFileRef,
+                      placeholder: t("如 /Masters/1967/SG54_600dpi.tif", "e.g. /Masters/1967/SG54_600dpi.tif"),
+                      onChange: (ev) => setDf({ masterFileRef: ev.target.value }),
+                    }),
+                  ),
                 ),
+                curDf.masterFileRef &&
+                  el(
+                    "label",
+                    null,
+                    t("离线母版 SHA-256（可选，用于百年核验）", "Offline master SHA-256 (optional)"),
+                    el("input", {
+                      value: curDf.masterSha256,
+                      placeholder: t("64 位十六进制校验码", "64-char hex digest"),
+                      onChange: (ev) => setDf({ masterSha256: ev.target.value }),
+                    }),
+                  ),
                 el(
                   "label",
                   null,
@@ -3159,9 +4134,78 @@ function GI() {
                   }),
                 ),
                 el(
+                  "div",
+                  { className: "df-accounts-box" },
+                  el("span", { className: "df-field-lbl" }, t("多方长辈口述 / 并列说法（逐人留痕，不互相覆盖）", "Multi-elder accounts (preserved side-by-side)")),
+                  curDf.accounts.length > 0 &&
+                    el(
+                      "div",
+                      { className: "df-acc-list" },
+                      curDf.accounts.map((acc, idx) =>
+                        el(
+                          "div",
+                          { key: idx, className: "df-acc-item" },
+                          el(
+                            "div",
+                            null,
+                            acc.speaker && el("strong", null, acc.speaker + "："),
+                            el("span", null, acc.text),
+                            acc.recordedAt && el("small", { className: "df-muted" }, " (" + acc.recordedAt + ")"),
+                          ),
+                          el(
+                            "button",
+                            {
+                              type: "button",
+                              className: "link",
+                              onClick: () =>
+                                setDf({ accounts: curDf.accounts.filter((_, i) => i !== idx) }),
+                            },
+                            "×",
+                          ),
+                        ),
+                      ),
+                    ),
+                  el(
+                    "div",
+                    { className: "df-acc-add" },
+                    el("input", {
+                      value: accSpeaker,
+                      onChange: (ev) => setAccSpeaker(ev.target.value),
+                      placeholder: t("讲述人（如 大伯/姑姑）", "Speaker (e.g. Uncle)"),
+                    }),
+                    el("input", {
+                      value: accText,
+                      onChange: (ev) => setAccText(ev.target.value),
+                      placeholder: t("记录该长辈的说法或回忆…", "Record this elder's account…"),
+                    }),
+                    el(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => {
+                          if (!accText.trim()) return;
+                          setDf({
+                            accounts: [
+                              ...curDf.accounts,
+                              {
+                                speaker: accSpeaker.trim(),
+                                text: accText.trim(),
+                                recordedAt: new Date().toISOString().slice(0, 10),
+                              },
+                            ],
+                          });
+                          setAccSpeaker("");
+                          setAccText("");
+                        },
+                      },
+                      t("+ 添加说法", "+ Add"),
+                    ),
+                  ),
+                ),
+                el(
                   "label",
                   { className: curDf.verification === "conflict" ? "df-conflict-field" : "" },
-                  t("不同说法 / 冲突记录（并列留存，不覆盖主故事）", "Conflicting / alternative accounts (preserved side-by-side)"),
+                  t("不同说法 / 冲突摘要（与 DFplan 双向同步）", "Conflict summary (synced with DFplan)"),
                   el("textarea", {
                     value: curDf.conflictNote,
                     placeholder: t("例如：大伯记作 1966 年，姑姑记作 1967 年…", "e.g. Uncle recalls 1966, aunt recalls 1967…"),
@@ -3195,7 +4239,7 @@ function GI() {
                 el(
                   "div",
                   { className: "df-consent-row" },
-                  el("span", { className: "df-field-lbl" }, t("授权记录（未勾选不代表已获授权）", "Consent (unchecked = not granted)")),
+                  el("span", { className: "df-field-lbl" }, t("授权记录（未勾选不代表已获授权；Public 导出需勾选“对外展示”）", "Consent (unchecked = not granted; Public export requires Public display)")),
                   el(
                     "div",
                     { className: "df-checks" },
@@ -3248,20 +4292,25 @@ function GI() {
                     "预览图 · 版权归原权利人",
                     "Preview · Rights retained by the owner",
                   )
-                : be.licensed
-                  ? C.default.createElement(
-                      "a",
-                      {
-                        href: "https://creativecommons.org/licenses/by-sa/4.0/",
-                        target: "_blank",
-                        rel: "noreferrer",
-                      },
-                      t(
-                        "\u7F72\u540D\uFF0D\u76F8\u540C\u65B9\u5F0F\u5171\u4EAB 4.0",
-                        "CC BY-SA 4.0",
-                      ),
+                : ["sg54", "sg14"].includes(o.id)
+                  ? t(
+                      "版权与授权以来源档案说明为准",
+                      "Rights per archival source credit",
                     )
-                  : t("\u516C\u6709\u9886\u57DF", "Public domain"),
+                  : be.licensed
+                    ? C.default.createElement(
+                        "a",
+                        {
+                          href: "https://creativecommons.org/licenses/by-sa/4.0/",
+                          target: "_blank",
+                          rel: "noreferrer",
+                        },
+                        t(
+                          "\u7F72\u540D\uFF0D\u76F8\u540C\u65B9\u5F0F\u5171\u4EAB 4.0",
+                          "CC BY-SA 4.0",
+                        ),
+                      )
+                    : t("\u516C\u6709\u9886\u57DF", "Public domain"),
             ),
           C.default.createElement(
             "div",
@@ -3294,6 +4343,7 @@ function GI() {
             { type: "button", className: "link df-danger-link", onClick: deleteCurrentPhoto },
             t("从本浏览器删除此照片", "Delete this photo locally"),
           ),
+              ),
         ),
     ),
     importing &&
@@ -3376,9 +4426,18 @@ function GI() {
                       el("option", { value: "owner" }, t("家族负责人 · Owner", "Owner")),
                       el("option", { value: "editor" }, t("整理协作者 · Editor（封存自动脱敏）", "Editor (redacts sealed)")),
                       el("option", { value: "elder" }, t("长辈审阅 · Elder（封存自动脱敏）", "Elder review (redacts sealed)")),
-                      el("option", { value: "public" }, t("外部展示 · Public（仅公开条目）", "Public (public items only)")),
+                      el("option", { value: "public" }, t("外部展示 · Public（需公开+对外展示授权）", "Public (public + display consent)")),
                     ),
                   ),
+                  exportRole === "public" &&
+                    el(
+                      "small",
+                      { className: "df-warn-note" },
+                      t(
+                        "合规保护：仅导出隐私级别为“公开”且明确勾选了“对外展示”授权的照片，其余自动脱敏。",
+                        "Compliance gate: exports only photos marked Public AND explicitly consented for Public display.",
+                      ),
+                    ),
                   el(
                     "div",
                     { className: "df-checks" },
@@ -3392,6 +4451,16 @@ function GI() {
                       }),
                       t("打包原图二进制（非 Base64）", "Include binary originals"),
                     ),
+                    el(
+                      "label",
+                      { className: "df-check" },
+                      el("input", {
+                        type: "checkbox",
+                        checked: exportAudio,
+                        onChange: (ev) => setExportAudio(ev.target.checked),
+                      }),
+                      t("打包口述原声二进制（并入 SHA-256）", "Include oral audio binaries (SHA-256 hashed)"),
+                    ),
                     exportRole === "owner" &&
                       el(
                         "label",
@@ -3401,7 +4470,7 @@ function GI() {
                           checked: exportSealed,
                           onChange: (ev) => setExportSealed(ev.target.checked),
                         }),
-                        t("包含已封存原件", "Include sealed originals"),
+                        t("包含已封存原件（隔离至 sealed_vault/）", "Include sealed originals (isolated in sealed_vault/)"),
                       ),
                   ),
                   el(
@@ -3414,7 +4483,9 @@ function GI() {
                             role: exportRole,
                             includeSealed: exportSealed,
                             includePhotos: exportPhotos,
+                            includeAudio: exportAudio,
                             peopleMap: peopleRecords,
+                            stewardship,
                             en: e,
                           });
                           ae(
@@ -3422,7 +4493,9 @@ function GI() {
                               rdy.totalPhotos +
                               t(" 条（已核实 ", " items (") +
                               rdy.confirmed +
-                              t("）", " verified)"),
+                              t("，含口述 ", " verified, ") +
+                              rdy.audioFiles +
+                              t(" 段）", " audio)"),
                           );
                         }, t("交付包导出失败", "Handover export failed")),
                     },
@@ -3436,8 +4509,9 @@ function GI() {
                         de(async () => {
                           const rdy = await dfExportRagJsonl({
                             role: exportRole,
-                            includeSealed: exportSealed,
+                            includeSealed: false,
                             peopleMap: peopleRecords,
+                            stewardship,
                             en: e,
                           });
                           ae(
@@ -3449,7 +4523,7 @@ function GI() {
                         }, t("RAG 切片导出失败", "RAG export failed")),
                     },
                     C.default.createElement(ef, null),
-                    t("导出本地 RAG 切片 · JSONL", "Export Local RAG Chunks · JSONL"),
+                    t("导出本地 RAG 切片 · JSONL（已排除封存）", "Export Local RAG Chunks · JSONL (excludes sealed)"),
                   ),
                   el(
                     "button",
@@ -3459,14 +4533,16 @@ function GI() {
                           const n = await dfExportStorybookHtml({
                             role: exportRole,
                             includeSealed: exportSealed,
+                            includeAudio: exportAudio,
                             peopleMap: peopleRecords,
+                            stewardship,
                             en: e,
                           });
-                          ae(t("已导出长辈审阅/故事书 · ", "Exported review book · ") + n + t(" 条", " items"));
-                        }, t("审阅册导出失败", "Review export failed")),
+                          ae(t("已导出百年离线家族纪念册 · ", "Exported Heritage Keepsake HTML · ") + n + t(" 条", " items"));
+                        }, t("纪念册导出失败", "Keepsake export failed")),
                     },
                     C.default.createElement(ef, null),
-                    t("导出长辈审阅 / 故事书 · HTML", "Export Elder Review / Storybook · HTML"),
+                    t("导出百年离线家族纪念册 · HTML", "Export Heritage Keepsake Book · HTML"),
                   ),
                 ),
                 el("hr", { className: "df-divider" }),
@@ -3474,8 +4550,8 @@ function GI() {
                   "p",
                   null,
                   t(
-                    "传统本机备份：包含所有正反面原图和已保存的标注。请妥善保管备份。",
-                    "Standard browser backup: includes originals and saved notes. Keep the file private.",
+                    "传统本机备份与恢复：推荐使用上方 ZIP 交付包（含口述原声、关系与 SHA-256）；传统 JSON/CSV 不含口述原声。",
+                    "Legacy backup & restore: use DeepFamily ZIP above for full 100-year archives with audio & SHA-256. Legacy JSON/CSV excludes oral audio.",
                   ),
                 ),
                 storageInfo &&
@@ -3487,6 +4563,9 @@ function GI() {
                       " MB" +
                       (storageInfo.quota
                         ? " / " + (storageInfo.quota / 1048576).toFixed(0) + " MB"
+                        : "") +
+                      (storagePersisted === true
+                        ? t(" · 持久化已保护", " · Persistent storage active")
                         : ""),
                   ),
                 ["json", "csv"].map((y) =>
@@ -3508,20 +4587,39 @@ function GI() {
                     },
                     C.default.createElement(ef, null),
                     (y === "json"
-                      ? t("完整备份", "Full backup")
+                      ? t("兼容备份（不含音频）", "Legacy backup (no audio)")
                       : t(
-                          "表格（不含标记与档案）",
-                          "Table without pins or profiles",
+                          "表格（不含标记、档案与音频）",
+                          "Table without pins, profiles or audio",
                         )) +
                       " · " +
                       y.toUpperCase(),
                   ),
                 ),
-                C.default.createElement(
-                  "button",
-                  { onClick: () => S.current.click() },
-                  C.default.createElement(Pu, null),
-                  t("\u4ECE\u5907\u4EFD\u6062\u590D", "Restore backup"),
+                el(
+                  "div",
+                  { className: "df-restore-box" },
+                  el(
+                    "label",
+                    { className: "df-role-row" },
+                    el("span", null, t("恢复策略", "Restore mode")),
+                    el(
+                      "select",
+                      {
+                        className: "df-inline-select",
+                        value: restoreMode,
+                        onChange: (ev) => setRestoreMode(ev.target.value),
+                      },
+                      el("option", { value: "merge" }, t("增量合并（保留本地资料并补全，推荐）", "Incremental merge (recommended)")),
+                      el("option", { value: "replace" }, t("覆盖同 ID 记录", "Overwrite matching IDs")),
+                    ),
+                  ),
+                  C.default.createElement(
+                    "button",
+                    { onClick: () => S.current.click() },
+                    C.default.createElement(Pu, null),
+                    t("从备份恢复（支持 ZIP / JSON / CSV）", "Restore backup (ZIP / JSON / CSV)"),
+                  ),
                 ),
               )
             : C.default.createElement(
@@ -3571,6 +4669,119 @@ function GI() {
           ),
         ),
       ),
+    elderMode &&
+      (() => {
+        const elderList = Za.length ? Za : l;
+        const curPhoto = o || elderList[0];
+        if (!curPhoto) return null;
+        const ePos = elderList.findIndex((item) => item.id === curPhoto.id);
+        const curDf = normDf(curPhoto.df, curPhoto.id);
+        const isLockedSealed = curDf.sensitivity === "sealed" && !sealedUnlocked;
+        const shown = ql(curPhoto, e);
+        const audioUrl = curPhoto.audio ? lr(curPhoto.audio) : "";
+        const stepElder = (delta) => {
+          const next = elderList[ePos + delta];
+          if (next) F(l.find((item) => item.id === next.id) || next);
+        };
+        return el(
+          "div",
+          { className: "df-elder-overlay", role: "dialog", "aria-label": t("陪长辈模式", "Elder mode") },
+          el(
+            "div",
+            { className: "df-elder-bar" },
+            el(
+              "div",
+              { className: "df-elder-brand" },
+              el("strong", null, stewardship.familyName || t("陪长辈看老照片", "Family Memories · Elder Mode")),
+              el("span", null, (ePos >= 0 ? ePos + 1 : 1) + " / " + elderList.length),
+            ),
+            el(
+              "div",
+              { className: "df-elder-top-acts" },
+              el("button", { type: "button", onClick: pe }, t("English", "中文")),
+              el(
+                "button",
+                {
+                  type: "button",
+                  className: "primary",
+                  onClick: () => {
+                    if (recordingMemo && memoRecRef.current) memoRecRef.current.stop();
+                    setElderMode(false);
+                  },
+                },
+                t("退出陪长辈模式", "Exit Elder Mode"),
+              ),
+            ),
+          ),
+          el(
+            "div",
+            { className: "df-elder-stage" },
+            isLockedSealed
+              ? el(
+                  "div",
+                  { className: "df-elder-locked" },
+                  el("h2", null, t("此照片已封存", "This photo is sealed")),
+                  el("p", null, t("为保护家族隐私，陪长辈模式下默认隐藏已封存照片。", "Sealed family photos remain hidden in Elder Mode.")),
+                )
+              : el(
+                  C.default.Fragment,
+                  null,
+                  el(
+                    "div",
+                    { className: "df-elder-photo" },
+                    el("img", { src: lr(curPhoto.front, false), alt: shown.title || "" }),
+                  ),
+                  el(
+                    "div",
+                    { className: "df-elder-info" },
+                    el("h2", null, shown.title || t("老照片", "Family photograph")),
+                    el(
+                      "p",
+                      { className: "df-elder-meta" },
+                      [shown.taken || t("年份待确认", "Date unknown"), shown.place].filter(Boolean).join(" · "),
+                    ),
+                    shown.people?.length > 0 &&
+                      el("p", { className: "df-elder-people" }, t("照片里的人：", "People: ") + shown.people.join(" · ")),
+                    shown.story && el("p", { className: "df-elder-story" }, shown.story),
+                    audioUrl &&
+                      el(
+                        "div",
+                        { className: "df-elder-audio" },
+                        el("span", null, t("已录制的长辈原声：", "Recorded elder story:")),
+                        el("audio", { controls: true, src: audioUrl }),
+                      ),
+                  ),
+                ),
+          ),
+          el(
+            "div",
+            { className: "df-elder-controls" },
+            el(
+              "button",
+              { type: "button", className: "df-elder-btn", disabled: ePos <= 0, onClick: () => stepElder(-1) },
+              t("← 上一张", "← Previous"),
+            ),
+            el(
+              "button",
+              {
+                type: "button",
+                className: recordingMemo ? "df-elder-btn df-elder-rec recording" : "df-elder-btn df-elder-rec",
+                disabled: isLockedSealed,
+                onClick: toggleVoiceMemo,
+              },
+              el(_u, { size: 24 }),
+              recordingMemo
+                ? t("点击停止保存 · ", "Tap to stop & save · ") + fmtTimer(memoElapsed)
+                : t("点击录制长辈口述故事", "Tap to record elder's story"),
+            ),
+            el(
+              "button",
+              { type: "button", className: "df-elder-btn", disabled: ePos < 0 || ePos >= elderList.length - 1, onClick: () => stepElder(1) },
+              t("下一张 →", "Next →"),
+            ),
+          ),
+        );
+      })(),
     b && C.default.createElement("div", { role: "status" }, b),
     p &&
       C.default.createElement(

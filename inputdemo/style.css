@@ -1103,3 +1103,80 @@ body:has(.proof){overflow:hidden}
 }
 .df-plan-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 14px;border-radius:10px;border:1px solid #b9d1c5;background:#eef6f0;color:var(--green);font-weight:600;text-decoration:none;white-space:nowrap}
 .df-plan-link:hover{background:#dfeee4;border-color:var(--green)}
+
+/* ===== Patriarch upgrade: sealed shield ===== */
+.df-sealed-blur img{filter:blur(18px) grayscale(.6);transform:scale(1.08)}
+.df-sealed-blur{overflow:hidden}
+.df-seal-toggle{border-color:#7f1d1d;color:#7f1d1d;background:#fff5f5}
+.df-seal-toggle.unlocked{background:#7f1d1d;color:white}
+.df-pill.s-sealed{background:#7f1d1d;color:white}
+.df-sealed-veil{margin-top:14px;padding:22px;border-radius:14px;background:linear-gradient(160deg,#2b1414,#4a1d1d);color:#fbeaea;display:flex;flex-direction:column;gap:10px}
+.df-sealed-veil h3{margin:4px 0 0;font-size:22px;color:white}
+.df-sealed-veil p{margin:0;line-height:1.55;color:#f3d4d4}
+.df-sealed-meta{display:grid;gap:4px;font-size:14.5px;padding:10px 12px;border-radius:10px;background:#ffffff14}
+.df-sealed-veil button.primary{align-self:flex-start}
+.df-seal-policy-box{margin-top:12px;padding:12px;border-radius:10px;background:#fff5f5;border:1px solid #f1c4c4}
+.df-seal-policy-box>strong{display:block;font-size:14.5px;color:#7f1d1d}
+/* ===== Multi-elder accounts ===== */
+.df-accounts-box{margin-top:12px;padding:10px 12px;border-radius:10px;background:white;border:1px solid #d5e2d8}
+.df-acc-list{display:grid;gap:6px;margin-bottom:8px}
+.df-acc-item{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:8px;background:#f4f8f5;font-size:15px;line-height:1.45}
+.df-acc-item .link{min-height:28px;padding:0 8px}
+.df-acc-add{display:flex;flex-wrap:wrap;gap:6px}
+.df-acc-add input{flex:1 1 120px;min-height:40px}
+.df-acc-add input:nth-child(2){flex:3 1 200px}
+.df-acc-add button{min-height:40px;font-size:15px}
+.df-muted{color:#64776f}
+/* ===== Stewardship ledger ===== */
+.df-steward-wrap{display:grid;gap:14px;margin-top:12px}
+.df-steward-card{display:flex;flex-direction:column;gap:10px}
+.df-steward-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.df-steward-head h2,.df-steward-card h3{margin:0;color:var(--green)}
+.df-steward-sub{margin:0;color:#4b6259;line-height:1.55;font-size:15px}
+.df-steward-subsec{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px dashed #d5e2d8}
+.df-list-rows{display:grid;gap:6px}
+.df-list-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#f4f8f5;font-size:15px}
+.df-row-btns{display:flex;gap:4px;flex-wrap:wrap}
+.df-inline-add{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.df-inline-add input{flex:1 1 150px;min-height:42px}
+.df-inline-add button{min-height:42px}
+.df-verify-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.df-file-btn{display:inline-flex;align-items:center;min-height:46px;padding:0 16px;margin:0;border-radius:10px;background:var(--green);color:white;font-weight:600;cursor:pointer}
+.df-verify-res{padding:12px;border-radius:10px;display:grid;gap:4px;font-size:15px;word-break:break-all}
+.df-verify-res.ok{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+.df-verify-res.fail{background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5}
+.df-warn-note{display:block;white-space:normal;margin:6px 0;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#78350f;line-height:1.45}
+.df-restore-box{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.df-role-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+/* ===== Elder mode ===== */
+.df-elder-launch{background:#fff7e6;border-color:#d97706;color:#92400e;font-weight:650}
+.df-elder-overlay{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#fbf7ef;color:#2b2a26;font-size:22px}
+.df-elder-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid #e8dfcc;background:#fffdf8}
+.df-elder-brand{display:flex;flex-direction:column}
+.df-elder-brand strong{font-size:24px;color:#6b4a12}
+.df-elder-brand span{font-size:17px;color:#8a7552}
+.df-elder-top-acts{display:flex;gap:10px}
+.df-elder-top-acts button{min-height:52px;font-size:19px;padding:0 18px}
+.df-elder-stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,3fr) minmax(280px,2fr);gap:24px;padding:20px 26px;overflow:auto}
+.df-elder-photo{display:flex;align-items:center;justify-content:center;min-height:0;background:#efe7d6;border-radius:18px;padding:10px}
+.df-elder-photo img{max-width:100%;max-height:62dvh;object-fit:contain;border-radius:10px}
+.df-elder-info h2{margin:0 0 8px;font-size:32px;line-height:1.25}
+.df-elder-meta{margin:0 0 10px;font-size:22px;color:#6b5d44}
+.df-elder-people{font-size:21px;margin:0 0 10px}
+.df-elder-story{font-size:22px;line-height:1.7;margin:0 0 12px}
+.df-elder-audio{display:flex;flex-direction:column;gap:8px;font-size:19px}
+.df-elder-audio audio{width:100%}
+.df-elder-locked{grid-column:1/-1;align-self:center;text-align:center;padding:40px;border-radius:18px;background:#3b1d1d;color:#fbeaea}
+.df-elder-controls{display:grid;grid-template-columns:1fr 2fr 1fr;gap:14px;padding:16px 22px calc(16px + env(safe-area-inset-bottom));border-top:1px solid #e8dfcc;background:#fffdf8}
+.df-elder-btn{min-height:78px;font-size:23px;font-weight:650;border-radius:16px}
+.df-elder-rec{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#b45309;border-color:#b45309;color:white}
+.df-elder-rec:hover{background:#92400e;color:white}
+.df-elder-rec.recording{background:#b91c1c;border-color:#b91c1c;animation:dfPulse 1.4s ease-in-out infinite}
+@keyframes dfPulse{50%{box-shadow:0 0 0 10px #b91c1c33}}
+@media(max-width:820px){
+ .df-elder-stage{grid-template-columns:1fr;padding:14px}
+ .df-elder-photo img{max-height:42dvh}
+ .df-elder-controls{grid-template-columns:1fr 1fr}
+ .df-elder-rec{grid-column:1/-1;order:-1}
+ .df-elder-btn{min-height:64px;font-size:20px}
+}
