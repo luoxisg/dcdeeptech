@@ -1180,3 +1180,4 @@ body:has(.proof){overflow:hidden}
  .df-elder-rec{grid-column:1/-1;order:-1}
  .df-elder-btn{min-height:64px;font-size:20px}
 }
+@media (max-width:780px){.bar .df-plan-link{grid-column:1/-1;grid-row:1}}
