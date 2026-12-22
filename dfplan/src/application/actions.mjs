@@ -6,7 +6,9 @@ import {
   nextTaskId,
   changeAssertion,
   addAssertion,
+  mergeAssertions,
 } from "../domain/project-commands.mjs";
+import { normalizePersonName } from "../domain/people-model.mjs";
 import {
   canEditUnitPricing,
   unitRateKeys,
@@ -368,5 +370,56 @@ export function installCommands() {
   commands.register("revoke-invite", async ({ id }) => {
     await port.api.revokeInvite(id);
     await commands.run("load-account");
+  });
+  commands.register("sync-inputdemo-facts", async ({ taskId = "WU-06", items = [] }) => {
+    const state = store.getState();
+    const target = state.project.tasks.some((t) => t.id === taskId)
+      ? taskId
+      : state.project.tasks[0]?.id;
+    if (!target) throw Error("No target task found.");
+    const result = mergeAssertions(state.project, target, items);
+    if (!result.added) {
+      store.update({
+        message:
+          state.language === "en"
+            ? `No new photo assertions to sync (${result.skipped} skipped or sealed).`
+            : `暂无可新增的照片事实（已跳过 ${result.skipped} 条重复或已封存记录）。`,
+      });
+      return result;
+    }
+    const zh = `从老照片工作台同步 ${result.added} 条照片事实到 ${target}${result.truncated ? `（受任务字段上限，另有 ${result.truncated} 条保留在相册中）` : ""}`;
+    const en = `Synced ${result.added} photo assertions from inputdemo into ${target}${result.truncated ? ` (${result.truncated} kept in album due to task note limit)` : ""}`;
+    await commitProject(result.project, zh, en);
+    store.update({ message: state.language === "en" ? en : zh });
+    return result;
+  });
+  commands.register("sync-inputdemo-people", async ({ items = [] }) => {
+    if (!canManagePeople()) throw Error("Directory permission required.");
+    const state = store.getState();
+    const existing = new Set(
+      (state.people || []).map((p) => normalizePersonName(p.displayName)),
+    );
+    let added = 0;
+    for (const p of items) {
+      const name = String(p?.displayName || "").trim();
+      const norm = normalizePersonName(name);
+      if (!norm || existing.has(norm)) continue;
+      await port.addPerson(name, String(p?.responsibility || "").slice(0, 120));
+      existing.add(norm);
+      added++;
+    }
+    const people = await port.loadPeople();
+    store.update({
+      people,
+      message:
+        state.language === "en"
+          ? added
+            ? `Synced ${added} people from inputdemo.`
+            : "All inputdemo people are already in the directory."
+          : added
+            ? `已从老照片工作台同步 ${added} 位人物到名单。`
+            : "老照片工作台中的人物均已在名单中。",
+    });
+    return { added };
   });
 }

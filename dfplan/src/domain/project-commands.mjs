@@ -112,3 +112,61 @@ export function addAssertion(project, taskId, text, source, note) {
     ),
   });
 }
+export function mergeAssertions(project, taskId, incoming = []) {
+  const task = project.tasks.find((t) => t.id === taskId);
+  if (!task) throw Error("Task not found.");
+  const parsed = readAssertions(task.outcomes || "");
+  const existing = [...parsed.assertions];
+  const seenRefs = new Set();
+  for (const item of existing) {
+    const match = String(item.source || "").match(/\bphoto:[a-zA-Z0-9_-]{1,64}\b/);
+    if (match) seenRefs.add(match[0]);
+    seenRefs.add(String(item.text || "").trim());
+  }
+  const nextAssertions = [...existing];
+  let added = 0,
+    skipped = 0,
+    truncated = 0;
+  for (const row of incoming) {
+    if (!row || row.sensitivity === "sealed") {
+      skipped++;
+      continue;
+    }
+    const text = String(row.text || "").trim();
+    const source = String(row.source || "").trim();
+    const ref = String(row.evidenceRef || "").trim();
+    if (!text || (ref && seenRefs.has(ref)) || seenRefs.has(text)) {
+      skipped++;
+      continue;
+    }
+    const candidate = {
+      id: crypto.randomUUID(),
+      text,
+      source,
+      note: String(row.note || "").trim(),
+      status: ["unverified", "confirmed", "conflict"].includes(row.status)
+        ? row.status
+        : "unverified",
+      updatedAt: new Date().toISOString(),
+    };
+    try {
+      writeAssertions(parsed.text, [...nextAssertions, candidate]);
+      nextAssertions.push(candidate);
+      if (ref) seenRefs.add(ref);
+      seenRefs.add(text);
+      added++;
+    } catch {
+      truncated++;
+    }
+  }
+  if (!added) return { project, added: 0, skipped, truncated };
+  const nextProject = validateProject({
+    ...project,
+    tasks: project.tasks.map((t) =>
+      t.id === taskId
+        ? { ...t, outcomes: writeAssertions(parsed.text, nextAssertions) }
+        : t,
+    ),
+  });
+  return { project: nextProject, added, skipped, truncated };
+}

@@ -1,5 +1,6 @@
 import { backendConfig } from "../../adapters/backend-config.mjs";
 import { store } from "../../application/store.mjs";
+import { commands } from "../../application/command-bus.mjs";
 import {
   currentHandoverRole,
   handoverSnapshot,
@@ -16,8 +17,13 @@ import {
   finalizeHandoverFiles,
   downloadBlob,
 } from "../../adapters/zip-writer.mjs";
+import {
+  readInputdemoSnapshot,
+  summarizeInputdemo,
+  inputdemoUrl,
+} from "../../adapters/inputdemo-bridge.mjs";
 import { html, mount as mountHTML, disabled } from "../html.mjs";
-import { t, money } from "../i18n.mjs";
+import { t, s, money } from "../i18n.mjs";
 import { pageTitle } from "../components.mjs";
 let phase = "idle",
   unsubscribe = null;
@@ -80,6 +86,9 @@ export function render() {
       <p>${t("handoverEstimate")}</p>
       <p>${t("handoverSession")}</p>
     </section>
+    ${!restricted && !elder
+      ? html`<section class="panel stack" data-handover-inputdemo></section>`
+      : ""}
     <section class="panel stack">
       <h2>
         ${t(restricted || elder ? "handoverMappingsRestricted" : "handoverMappings")}
@@ -130,6 +139,52 @@ export function render() {
       <p>${t("handoverPrivacy")}</p>
     </section>`;
 }
+function refreshInputdemoPanel() {
+  const host = document.querySelector("[data-handover-inputdemo]");
+  if (!host) return;
+  void readInputdemoSnapshot().then((snap) => {
+    const target = document.querySelector("[data-handover-inputdemo]");
+    if (!target) return;
+    const state = store.getState(),
+      sum = summarizeInputdemo(snap);
+    mountHTML(
+      target,
+      html`<h2>${s("老照片工作台（inputdemo）联动交付", "Photo Studio (inputdemo) Companion Bundle")}</h2>
+        <p>
+          ${sum.exists
+            ? s(
+                `同浏览器相册当前有 ${sum.totalPhotos} 张照片（已核实 ${sum.confirmed} · 待核实 ${sum.unverified} · 有冲突 ${sum.conflict} · 已封存 ${sum.sealed} · 口述原声 ${sum.withAudio}），与本计划共享 NFKC SHA-256 人物编号与 photo:<id> 证据引用。`,
+                `Same-browser Photo Studio holds ${sum.totalPhotos} photos (${sum.confirmed} verified · ${sum.unverified} unverified · ${sum.conflict} conflict · ${sum.sealed} sealed · ${sum.withAudio} audio clips), sharing NFKC SHA-256 person IDs and photo:<id> references.`,
+              )
+            : s(
+                "本计划导出治理与任务交付包；原始照片二进制、人脸打点与本地 RAG 切片在老照片工作台（inputdemo）导出，两者通过同一套人物 ID 与证据编号衔接。",
+                "DFplan exports stewardship, tasks and oral drafts; binary photo originals, pins and local RAG chunks are exported from Photo Studio (inputdemo) with shared person IDs and evidence refs.",
+              )}
+        </p>
+        <div class="handover-secondary">
+          ${sum.assertions.length
+            ? html`<button class="btn" type="button" data-handover-sync-photos>
+                ${s("先同步照片事实到 WU-06", "Sync photo facts to WU-06 first")}
+              </button>`
+            : ""}
+          <a class="btn" href="${inputdemoUrl({ lang: state.language })}">
+            ${s("前往老照片工作台导出原图 ZIP / RAG ↗", "Open Photo Studio for photo ZIP / RAG ↗")}
+          </a>
+        </div>`,
+    );
+    target
+      .querySelector("[data-handover-sync-photos]")
+      ?.addEventListener("click", () => {
+        void commands
+          .run("sync-inputdemo-facts", {
+            taskId: "WU-06",
+            items: sum.assertions,
+          })
+          .then(() => update())
+          .catch((err) => store.update({ error: String(err.message || err) }));
+      });
+  });
+}
 export function update() {
   const root = document.querySelector("[data-handover-readiness]");
   if (!root) return;
@@ -174,6 +229,7 @@ export function mount() {
   });
   unsubscribe = subscribeHandover(update);
   update();
+  refreshInputdemoPanel();
 }
 export function unmount() {
   unsubscribe?.();
