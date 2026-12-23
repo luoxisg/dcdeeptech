@@ -1181,3 +1181,34 @@ body:has(.proof){overflow:hidden}
  .df-elder-btn{min-height:64px;font-size:20px}
 }
 @media (max-width:780px){.bar .df-plan-link{grid-column:1/-1;grid-row:1}}
+
+/* Delivery, Gov/Compliance, Developer Diagnostics & WCAG 2.1 AA */
+.df-skip-link{position:fixed;left:-9999px;top:8px;z-index:200;background:#163d31;color:#fff;padding:10px 16px;border-radius:10px;font-weight:650;text-decoration:none}
+.df-skip-link:focus{left:12px;outline:3px solid #f59e0b}
+html[data-a11y="large"]{font-size:118%}
+html[data-a11y="large"] body{line-height:1.65;color:#111}
+html[data-a11y="large"] button,html[data-a11y="large"] input,html[data-a11y="large"] select,html[data-a11y="large"] textarea{font-size:1.04rem}
+html[data-a11y="large"] :focus-visible{outline:3px solid #b45309;outline-offset:2px}
+.df-a11y-on{background:#1d4ed8!important;color:#fff!important;border-color:#1d4ed8!important}
+.df-backup-due{position:relative;border-color:#d97706!important}
+.df-dirty-dot{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-left:4px;border-radius:999px;background:#b45309;color:#fff;font-size:11px;font-weight:700}
+.df-check-row{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#206651;cursor:pointer;margin:6px 0}
+.df-check-row input{width:17px;height:17px;margin:0}
+.df-timecodes{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f3f7f4;border:1px solid #d5e3db}
+.df-tc-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.df-tc-chip{font-size:12px;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid #206651;color:#206651;cursor:pointer}
+.df-tc-chip:hover{background:#206651;color:#fff}
+.df-trash-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:8px 0;border-radius:10px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:13px}
+.df-pdpa-alert{padding:9px 12px;margin:6px 0;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:13px;line-height:1.5;font-weight:500}
+.df-consent-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.df-consent-meta input{min-width:0;font-size:13px;padding:6px 8px}
+.df-revoked-note{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12.5px;font-weight:600}
+.df-revoke-btn{margin-top:6px;color:#b91c1c!important;font-size:13px;text-align:left;padding:2px 0!important}
+.df-merge-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:8px 0;border-radius:10px;background:#f4f7f5;border:1px dashed #9fb8ad;font-size:13px}
+.df-diag-pills{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.df-dev-diag summary{cursor:pointer;font-weight:650;color:#206651;font-size:15px}
+.df-diag-body{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.df-diag-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.df-diag-grid>div{padding:8px 10px;border-radius:10px;background:#f5f8f6;border:1px solid #dce6e0;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.df-diag-grid strong{font-size:12px;color:#4f665e}
+@media(max-width:680px){.df-consent-meta{grid-template-columns:1fr}}
