@@ -2,6 +2,7 @@ import { store } from "../../application/store.mjs";
 import { html } from "../html.mjs";
 import { t, s } from "../i18n.mjs";
 import {
+  albumShortcut,
   pageTitle,
   taskProgress,
   formalAcceptance,
@@ -12,7 +13,8 @@ export function render() {
   const state = store.getState(),
     progress = taskProgress(state.project.tasks),
     next = state.project.tasks.find((task) => task.status !== "已完成");
-  return html`${pageTitle(s("一家人的记忆，一起守护。", "Our family memories, in caring hands."), s("慢慢来，一次做好一件事。", "One small step at a time."))}
+  return html`${albumShortcut()}
+    ${pageTitle(s("一家人的记忆，一起守护。", "Our family memories, in caring hands."), s("慢慢来，一次做好一件事。", "One small step at a time."))}
     <section class="hero-panel">
       <img src="./assets/heritage-tree.svg" alt="" width="500" height="260" />
       <h2>${t("progress")}</h2>

@@ -4,3 +4,38 @@
 @import url("./components.css") layer(components);
 @import url("./layout.css") layer(layout);
 @import url("./a11y.css") layer(a11y);
+
+@layer components {
+  .album-shortcut {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 14px;
+    padding: 18px;
+    background: var(--green);
+    color: white;
+    text-decoration: none;
+    border-radius: var(--radius);
+    text-align: left;
+  }
+  .album-shortcut:hover { background: #14382b; }
+  .album-shortcut:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .album-symbol {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    background: #f9e4b7;
+    color: var(--green);
+    border-radius: 12px;
+    transform: rotate(-6deg);
+  }
+  .album-symbol .icon { width: 32px; height: 32px; }
+  .album-label { display: block; color: #f9e4b7; font-size: .9em; font-weight: 600; }
+  .album-shortcut strong { font-size: var(--fs-title); }
+  .album-action { grid-column: 1 / -1; grid-row: 2; font-size: .9em; }
+  @media (min-width: 900px) {
+    .album-shortcut { grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto; }
+    .album-action { grid-column: 3; grid-row: 1; }
+  }
+}

@@ -1,3 +1,4 @@
+import { inputdemoUrl } from "../adapters/inputdemo-bridge.mjs";
 import { matchesDashboardTask } from "../domain/dashboard-model.mjs";
 import { store } from "../application/store.mjs";
 import { statuses, statusEn, targetDate } from "../domain/task-schema.mjs";
@@ -9,6 +10,18 @@ export function statusLabel(status) {
   return store.getState().language === "en"
     ? statusEn[statuses.indexOf(status)] || status
     : status;
+}
+export function albumShortcut() {
+  const { language } = store.getState();
+  return html`<a class="album-shortcut" href="${inputdemoUrl({ lang: language })}">
+    <span class="album-symbol">${icon("capture")}</span>
+    <span>
+      <span class="album-label">${t("digitization")} · InputDemo</span>
+      <strong>${s("打开家庭相册", "Open family album")}</strong>
+    </span>
+    <span class="album-action">${s("添加照片、标注人物、记录故事", "Add photos, tag people and record stories")}</span>
+    ${icon("arrow")}
+  </a>`;
 }
 export function pageTitle(title, note = "") {
   return html`<header class="page-heading">

@@ -1,12 +1,13 @@
 import { store } from "../../application/store.mjs";
 import { html, disabled } from "../html.mjs";
 import { t, s } from "../i18n.mjs";
-import { pageTitle } from "../components.mjs";
+import { albumShortcut, pageTitle } from "../components.mjs";
 export function render() {
   const state = store.getState(),
     session = state.session,
     busy = ["connecting", "checking", "reading"].includes(session.phase);
   return html`${pageTitle(session.invite ? s("Patrick，欢迎回家", "Welcome home, Patrick") : s("登录家族工作台", "Sign in to the family workspace"))}
+    ${albumShortcut()}
     <section class="panel login-card">
       <p>
         ${busy ? t("loading") : s("资料仅向获授权的家族成员开放。", "Family records are available only to authorized members.")}
@@ -15,7 +16,8 @@ export function render() {
         class="btn full"
         href="?demo=1"
         >${s("免登录体验演示版", "Try the public demo without sign-in")}</a
-      ><button class="btn full" data-cmd="refresh">
+      >
+      <button class="btn full" data-cmd="refresh">
         ${s("重新连接", "Reconnect")}
       </button>
       <details>
