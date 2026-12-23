@@ -1,3 +1,4 @@
+import { projectKey,ensureWorkspace } from "./workspace.mjs";
 // Run in the user's own Google Cloud Shell. Credentials stay inside that session.
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -12,7 +13,7 @@ import {
   inspectOwner,
   initializeRecords,
   enableAnonymousAuth,
-  createPatrickInvitation,
+  createGuestInvitation,
   parseAssigneeUpdates,
   mergeAssignees,
   syncPeopleFromTasks,
@@ -59,7 +60,7 @@ async function main() {
   const settings = validateInputs({
     projectId: option("--project"),
     ownerEmail: option("--owner-email"),
-    displayName: option("--display-name") || "luoxi",
+    displayName: option("--display-name") || "owner",
     activeAccount,
   });
   const { projectId, email, displayName } = settings;
@@ -118,8 +119,9 @@ async function main() {
   });
   try {
     await inspectOwner(db, email);
+    await ensureWorkspace(db);
     const initialDirectory = initialPeople.length
-      ? await db.collection("dfplanProjects/wu-family/people").get() : null;
+      ? await db.collection(`dfplanProjects/${projectKey()}/people`).get() : null;
     const template = await readFile(
         new URL("../firestore.rules", import.meta.url),
         "utf8",
@@ -140,10 +142,10 @@ async function main() {
       source,
     );
     console.log("Security rules verified: " + policy.sha256.slice(0, 16));
-    if (args.includes("--enable-patrick")) {
+    if (args.includes("--enable-guest")) {
       await enableAnonymousAuth({ projectId, getAccessToken });
       console.log(
-        "Patrick passwordless authentication enabled. Google sign-in preserved.",
+        "Guest passwordless authentication enabled. Google sign-in preserved.",
       );
     }
     const taskSource = await readFile(
@@ -187,8 +189,8 @@ async function main() {
         }) : null;
     const [owner, project, tasks] = await Promise.all([
       db.doc("dfplanAdmins/" + email).get(),
-      db.doc("dfplanProjects/wu-family").get(),
-      db.collection("dfplanProjects/wu-family/tasks").get(),
+      db.doc(`dfplanProjects/${projectKey()}`).get(),
+      db.collection(`dfplanProjects/${projectKey()}/tasks`).get(),
     ]);
     if (
       !owner.exists ||
@@ -220,14 +222,14 @@ async function main() {
     if (assignmentUpdate) console.log("DFPLAN_ASSIGNEES_UPDATED");
     if (peopleUpdate) console.log("DFPLAN_PEOPLE_READY");
     if (directoryVerification) console.log("DFPLAN_DIRECTORY_VERIFIED");
-    if (args.includes("--enable-patrick")) {
-      const link = await createPatrickInvitation(db, {
+    if (args.includes("--enable-guest")) {
+      const link = await createGuestInvitation(db, {
         serverTimestamp: () => FieldValue.serverTimestamp(),
         expiresAt: Timestamp.fromMillis(Date.now() + 6 * 86400000),
       });
-      console.log("PATRICK_LINK_READY");
+      console.log("GUEST_LINK_READY");
       console.log(
-        "以下专属链接请只发给 Patrick，无需发到聊天。须在6天内首次启用：",
+        "以下专属链接请只发给 Guest，无需发到聊天。须在6天内首次启用：",
       );
       console.log(link);
     } else

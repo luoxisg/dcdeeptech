@@ -1,7 +1,7 @@
-// Planning template adapted from the original Wu Family project. No live private records.
+// Generic planning template. No live private records.
 export const seedTasks = [
   {
-    id: "WU-01",
+    id: "TK-01",
     title: "家族目标与联系人",
     titleEn: "Agree on family goals and contacts",
     priority: "P0",
@@ -29,7 +29,7 @@ export const seedTasks = [
     updatedAt: "",
   },
   {
-    id: "WU-02",
+    id: "TK-02",
     title: "现有资产盘点",
     titleEn: "Take stock of existing assets",
     priority: "P0",
@@ -45,8 +45,8 @@ export const seedTasks = [
     deliverable: "资产清单，标记已收到、待提供、需核实及缺失",
     deliverableEn:
       "Asset register identifying received, pending, unverified and missing items.",
-    dependency: "WU-01",
-    dependencyEn: "WU-01",
+    dependency: "TK-01",
+    dependencyEn: "TK-01",
     weekStart: 1,
     weekEnd: 2,
     status: "待核实",
@@ -58,7 +58,7 @@ export const seedTasks = [
     updatedAt: "",
   },
   {
-    id: "WU-03",
+    id: "TK-03",
     title: "数字资料保全",
     titleEn: "Safeguard digital records",
     priority: "P0",
@@ -73,8 +73,8 @@ export const seedTasks = [
     deliverable: "备份、导出记录；关键账户明确保管人。不在工作台记录密码",
     deliverableEn:
       "Readable backup and export log, with a named custodian for key accounts. Never record passwords here.",
-    dependency: "可与WU-02同步",
-    dependencyEn: "Can run alongside WU-02",
+    dependency: "可与TK-02同步",
+    dependencyEn: "Can run alongside TK-02",
     weekStart: 1,
     weekEnd: 2,
     status: "待核实",
@@ -86,7 +86,7 @@ export const seedTasks = [
     updatedAt: "",
   },
   {
-    id: "WU-04",
+    id: "TK-04",
     title: "授权及隐私边界",
     titleEn: "Agree on consent and privacy",
     priority: "P0",
@@ -102,8 +102,8 @@ export const seedTasks = [
     deliverable: "授权记录、访问权限表、敏感资料清单",
     deliverableEn:
       "Consent records, access matrix and sensitive-material register.",
-    dependency: "WU-01；采集前落实相应授权",
-    dependencyEn: "WU-01; relevant consent before collection",
+    dependency: "TK-01；采集前落实相应授权",
+    dependencyEn: "TK-01; relevant consent before collection",
     weekStart: 1,
     weekEnd: 2,
     status: "待核实",
@@ -115,7 +115,7 @@ export const seedTasks = [
     updatedAt: "",
   },
   {
-    id: "WU-05",
+    id: "TK-05",
     title: "优先记录长辈记忆",
     titleEn: "Record elders’ memories first",
     priority: "P1",
@@ -130,8 +130,8 @@ export const seedTasks = [
     deliverable: "原始录音录像、时间索引、待核实问题清单",
     deliverableEn:
       "Original audio/video, time index and questions awaiting verification.",
-    dependency: "WU-04；长辈时间确认",
-    dependencyEn: "WU-04; confirm elders’ availability",
+    dependency: "TK-04；长辈时间确认",
+    dependencyEn: "TK-04; confirm elders’ availability",
     weekStart: 2,
     weekEnd: 4,
     status: "待核实",
@@ -143,7 +143,7 @@ export const seedTasks = [
     updatedAt: "",
   },
   {
-    id: "WU-06",
+    id: "TK-06",
     title: "整理及补采核心资料",
     titleEn: "Organize and collect core records",
     priority: "P1",
@@ -158,8 +158,8 @@ export const seedTasks = [
     deliverable: "编号目录、清晰母版、来源说明、原件归还记录",
     deliverableEn:
       "Numbered catalogue, clear master files, source notes and return log.",
-    dependency: "WU-02、WU-04；试采集通过",
-    dependencyEn: "WU-02, WU-04; collection pilot accepted",
+    dependency: "TK-02、TK-04；试采集通过",
+    dependencyEn: "TK-02, TK-04; collection pilot accepted",
     weekStart: 3,
     weekEnd: 6,
     status: "待核实",
@@ -171,7 +171,7 @@ export const seedTasks = [
     updatedAt: "",
   },
   {
-    id: "WU-07",
+    id: "TK-07",
     title: "人物关系及事实核对",
     titleEn: "Verify people, relationships and facts",
     priority: "P1",
@@ -186,8 +186,8 @@ export const seedTasks = [
     deliverable: "经核对的人物表、关系表、事件表及争议记录",
     deliverableEn:
       "Reviewed person, relationship and event tables, plus an unresolved-claims register.",
-    dependency: "WU-05／WU-06分批提供资料",
-    dependencyEn: "Materials from WU-05 / WU-06, in batches",
+    dependency: "TK-05／TK-06分批提供资料",
+    dependencyEn: "Materials from / TK-06, in batches",
     weekStart: 4,
     weekEnd: 7,
     status: "待核实",
@@ -199,7 +199,7 @@ export const seedTasks = [
     updatedAt: "",
   },
   {
-    id: "WU-08",
+    id: "TK-08",
     title: "完善Wu App基础功能",
     titleEn: "Improve the family app",
     priority: "P1",
@@ -214,8 +214,8 @@ export const seedTasks = [
     deliverable: "问题清单逐项关闭；家族实际使用测试通过",
     deliverableEn:
       "Issue log resolved item by item; practical family testing passed.",
-    dependency: "WU-02、WU-03、WU-04；内容分批就绪",
-    dependencyEn: "WU-02, WU-03, WU-04; content available in batches",
+    dependency: "TK-02、TK-03、TK-04；内容分批就绪",
+    dependencyEn: "TK-02, TK-03, TK-04; content available in batches",
     weekStart: 5,
     weekEnd: 8,
     status: "待核实",
@@ -227,7 +227,7 @@ export const seedTasks = [
     updatedAt: "",
   },
   {
-    id: "WU-09",
+    id: "TK-09",
     title: "家族审阅与修改",
     titleEn: "Review together as a family",
     priority: "P2",
@@ -242,8 +242,8 @@ export const seedTasks = [
     deliverable: "审阅意见与处理记录；未解决事项明确负责人及期限",
     deliverableEn:
       "Review log with resolutions; owners and deadlines for outstanding issues.",
-    dependency: "WU-07、WU-08",
-    dependencyEn: "WU-07, WU-08",
+    dependency: "TK-07、TK-08",
+    dependencyEn: "TK-07, TK-08",
     weekStart: 8,
     weekEnd: 10,
     status: "待核实",
@@ -255,7 +255,7 @@ export const seedTasks = [
     updatedAt: "",
   },
   {
-    id: "WU-10",
+    id: "TK-10",
     title: "交付及维护安排",
     titleEn: "Hand over and plan maintenance",
     priority: "P2",
@@ -270,8 +270,8 @@ export const seedTasks = [
     deliverable: "验收文件、完整导出包、恢复记录、年度维护安排",
     deliverableEn:
       "Acceptance record, full export, recovery log and annual maintenance plan.",
-    dependency: "WU-09；核心问题关闭",
-    dependencyEn: "WU-09; core issues resolved",
+    dependency: "TK-09；核心问题关闭",
+    dependencyEn: "TK-09; core issues resolved",
     weekStart: 10,
     weekEnd: 12,
     status: "待核实",

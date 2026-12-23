@@ -1,3 +1,4 @@
+import { taskCode } from "../../domain/workspace.mjs";
 import { html } from "../html.mjs";
 import { t, s } from "../i18n.mjs";
 import { pageTitle } from "../components.mjs";
@@ -42,7 +43,7 @@ export function render() {
       <p>
         ${s("资料批次编号、类型、相对目录；硬盘编号、保管人、存放区域、加密状态；备份日期、恢复验证、授权依据、风险和交接记录。不要记录密码、密钥或精确住址。", "Record batch/type/relative path, drive ID, custodian, storage area and encryption status, backup dates, recovery results, permission references, risks and handover. Exclude passwords, keys and exact home addresses.")}
       </p>
-      <button class="btn btn-primary" data-cmd="editor" data-id="WU-03">
+      <button class="btn btn-primary" data-cmd="editor" data-id="${taskCode(3)}">
         ${s("打开数字资料保全任务", "Open the safeguarding action")}
       </button>
     </section>`;

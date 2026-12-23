@@ -1,3 +1,4 @@
+import {userMessage} from "../../application/messages.mjs";
 import { store } from "../../application/store.mjs";
 import { canManagePeople } from "../../application/actions.mjs";
 import { commands } from "../../application/command-bus.mjs";
@@ -13,7 +14,7 @@ import { pageTitle } from "../components.mjs";
 export function render() {
   const state = store.getState(),
     manage = canManagePeople() && state.peopleReady;
-  return html`${pageTitle(t("people"), s("人员分工与网站访问权限分别管理。", "The people directory does not grant website access."))}${state.mode === "demo" ? html`<button class="btn" data-cmd="demo-patrick" aria-pressed="${state.demoPatrick}">${state.demoPatrick ? s("退出 Patrick 权限体验", "Leave Patrick preview") : s("体验 Patrick 权限", "Try Patrick permissions")}</button>` : ""}${state.peopleError ? html`<p class="notice error" role="alert">${state.peopleError}</p>` : ""}${manage ? html`<button class="btn btn-primary" data-cmd="person-dialog">${s("增加一位人员", "Add a person")}</button>` : ""}
+  return html`${pageTitle(t("people"), s("人员分工与网站访问权限分别管理。", "The people directory does not grant website access."))}${state.mode === "demo" ? html`<button class="btn" data-cmd="demo-guest" aria-pressed="${state.demoGuest}">${state.demoGuest ? s("退出访客权限体验", "Leave Guest preview") : s("体验访客权限", "Try Guest permissions")}</button>` : ""}${state.peopleError ? html`<p class="notice error" role="alert">${state.peopleError}</p>` : ""}${manage ? html`<button class="btn btn-primary" data-cmd="person-dialog">${s("增加一位人员", "Add a person")}</button>` : ""}
     <section class="panel stack" data-inputdemo-people-sync></section>
     <div class="stack">
       ${(state.peopleReady ? state.people : []).map(
@@ -87,7 +88,7 @@ export function mount() {
     );
     target.querySelector("[data-sync-people]")?.addEventListener("click", () => {
       void commands.run("sync-inputdemo-people", { items: missing }).catch((err) =>
-        store.update({ error: String(err.message || err) }),
+        store.update({ error: userMessage(err) }),
       );
     });
   });

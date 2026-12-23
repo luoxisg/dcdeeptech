@@ -1,13 +1,12 @@
 import { store } from "../../application/store.mjs";
 import { html, disabled } from "../html.mjs";
 import { t, s } from "../i18n.mjs";
-import { albumShortcut, pageTitle } from "../components.mjs";
+import { pageTitle } from "../components.mjs";
 export function render() {
   const state = store.getState(),
     session = state.session,
     busy = ["connecting", "checking", "reading"].includes(session.phase);
-  return html`${pageTitle(session.invite ? s("Patrick，欢迎回家", "Welcome home, Patrick") : s("登录家族工作台", "Sign in to the family workspace"))}
-    ${albumShortcut()}
+  return html`${pageTitle(session.invite ? s("欢迎回家", "Welcome home") : s("登录家族工作台", "Sign in to the family workspace"))}
     <section class="panel login-card">
       <p>
         ${busy ? t("loading") : s("资料仅向获授权的家族成员开放。", "Family records are available only to authorized members.")}
@@ -17,13 +16,11 @@ export function render() {
         href="?demo=1"
         >${s("免登录体验演示版", "Try the public demo without sign-in")}</a
       >
-      <button class="btn full" data-cmd="refresh">
-        ${s("重新连接", "Reconnect")}
-      </button>
+      <a class="btn full" href="">${s("重新连接", "Reconnect")}</a>
       <details>
         <summary>${s("遇到登录问题？", "Trouble signing in?")}</summary>
         <p>
-          ${s("微信内请从右上角菜单改用 Samsung Internet、Chrome 或 Safari。核对获授权的 Google 邮箱；人员分工不等于访问授权。Patrick 请使用原专属链接并保管好链接。", "From WeChat, use its menu to open Samsung Internet, Chrome or Safari. Check your authorized Google email; a directory entry is not an access grant. Patrick should use and protect his original personal link.")}
+          ${s("微信内请从右上角菜单改用 Samsung Internet、Chrome 或 Safari。核对获授权的 Google 邮箱；人员分工不等于访问授权。访客请使用原专属链接并保管好链接。", "From WeChat, use its menu to open Samsung Internet, Chrome or Safari. Check your authorized Google email; a directory entry is not an access grant. Guests should use and protect their original personal link.")}
         </p>
         <button class="btn" data-cmd="copy-login-url">
           ${s("复制普通登录网址", "Copy the general sign-in URL")}</button

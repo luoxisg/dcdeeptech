@@ -1,3 +1,4 @@
+import { projectKey } from "./workspace.mjs";
 // Updates only the Rules release. Never writes application, auth or invitation data.
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -19,7 +20,7 @@ function canonical(value) {
 
 export async function snapshotRecords(db) {
   const collections = ["dfplanAdmins", "dfplanInvites", "dfplanGuests", "dfplanProjects",
-    ...["tasks", "people", "history"].map(key => "dfplanProjects/wu-family/" + key)];
+    ...["tasks", "people", "history"].map(key => `dfplanProjects/${projectKey()}/` + key)];
   const result = {};
   for (const name of collections) {
     const rows = await db.collection(name).get();
@@ -37,7 +38,7 @@ export async function deployWithPreservationCheck({ db, api, projectId, source, 
     text.replaceAll("\r\n", "\n") === files[0].content.replaceAll("\r\n", "\n")))
     throw Error("Live rules differ from the reviewed baseline; no deployment performed.");
   const before = await snapshotRecords(db);
-  if (!before["dfplanProjects/wu-family/tasks"].count || !before.dfplanAdmins.count)
+  if (!before[`dfplanProjects/${projectKey()}/tasks`].count || !before.dfplanAdmins.count)
     throw Error("Existing plan and administrators must be present. Initialization is forbidden here.");
   const policy = await deployRules(api, projectId, source);
   const after = await snapshotRecords(db);

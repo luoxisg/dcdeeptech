@@ -50,16 +50,16 @@ test("one import map covers every source module and source imports have no versi
   for (const path of sourceFiles) {
     const source = await readFile(path, "utf8");
     assert.doesNotMatch(source, /(?:from\s*|import\s*\(?)["'][^"']*\?v=/);
-    const key = "./" + path.slice(root.length + 1);
+    const key = "./" + path.slice(root.length + 1).replaceAll("\\","/");
     assert.ok(map[key], key);
     assert.match(map[key], /\?v=/);
-    const layer = path.split("/src/")[1].split("/")[0];
+    const layer = path.replaceAll("\\","/").split("/src/")[1].split("/")[0];
     for (const match of source.matchAll(
       /(?:from\s*|import\s*\()["'](\.[^"']+)["']/g,
     )) {
-      const target = resolve(dirname(path), match[1]);
+      const target = resolve(dirname(path), match[1]).replaceAll("\\","/");
       if (layer === "domain")
-        assert.ok(target.startsWith(root + "/src/domain/"));
+        assert.ok(target.startsWith(root.replaceAll("\\","/") + "/src/domain/"));
       if (layer === "application")
         assert.ok(/\/src\/(domain|application)\//.test(target));
       if (layer === "adapters") assert.ok(!target.includes("/src/ui/"));
@@ -117,7 +117,7 @@ test("assertions preserve legacy outcomes and task acceptance; JSON/CSV retain m
   const original = structuredClone(initial.tasks[0]);
   const next = addAssertion(
     initial,
-    "WU-01",
+    "TK-01",
     "日期尚待核实",
     "REF-01",
     "保留原始叙述",
@@ -125,7 +125,7 @@ test("assertions preserve legacy outcomes and task acceptance; JSON/CSV retain m
   const parsed = readAssertions(next.tasks[0].outcomes);
   assert.equal(parsed.text, original.outcomes);
   assert.equal(parsed.assertions.length, 1);
-  const confirmed = changeAssertion(next, "WU-01", parsed.assertions[0].id, {
+  const confirmed = changeAssertion(next, "TK-01", parsed.assertions[0].id, {
     status: "confirmed",
   });
   assert.equal(confirmed.tasks[0].accepted, original.accepted);
@@ -161,8 +161,8 @@ test("demo storage is isolated and history is never truncated by local saves", a
   }));
   const saved = await port.save(next, "edit", "edit");
   assert.equal(saved.project.history.length, 5000);
-  await assert.rejects(port.save(saved.project, "one more", "one more"));
-  assert.equal(JSON.parse(values.get(port.key)).history.length, 5000);
+  await port.save(saved.project, "one more", "one more");
+  assert.equal(JSON.parse(values.get(port.key)).history.length, 5001);
   assert.equal(values.get("deepfamily.dfplan.v1"), "LIVE");
   assert.equal((await port.loadPeople()).length, 5);
 });

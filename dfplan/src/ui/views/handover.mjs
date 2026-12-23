@@ -1,4 +1,6 @@
-import { backendConfig } from "../../adapters/backend-config.mjs";
+import {userMessage} from "../../application/messages.mjs";
+import { taskCode } from "../../domain/workspace.mjs";
+import { workspaceId } from "../../domain/workspace.mjs";
 import { store } from "../../application/store.mjs";
 import { commands } from "../../application/command-bus.mjs";
 import {
@@ -40,7 +42,7 @@ function status(next) {
     store.update({ message: t(statusKeys[next] || "handoverError") });
 }
 function cards() {
-  const state = handoverSnapshot(backendConfig.projectKey),
+  const state = handoverSnapshot(workspaceId),
     role = currentHandoverRole(),
     r = summarizeHandoverReadiness(state, role),
     restricted = role === "vendor" || role === "elder";
@@ -164,7 +166,7 @@ function refreshInputdemoPanel() {
         <div class="handover-secondary">
           ${sum.assertions.length
             ? html`<button class="btn" type="button" data-handover-sync-photos>
-                ${s("先同步照片事实到 WU-06", "Sync photo facts to WU-06 first")}
+                ${s("先同步照片事实到采集任务", "Sync photo facts to the capture task first")}
               </button>`
             : ""}
           <a class="btn" href="${inputdemoUrl({ lang: state.language })}">
@@ -177,11 +179,11 @@ function refreshInputdemoPanel() {
       ?.addEventListener("click", () => {
         void commands
           .run("sync-inputdemo-facts", {
-            taskId: "WU-06",
+            taskId: taskCode(6),
             items: sum.assertions,
           })
           .then(() => update())
-          .catch((err) => store.update({ error: String(err.message || err) }));
+          .catch((err) => store.update({ error: userMessage(err) }));
       });
   });
 }
@@ -191,7 +193,7 @@ export function update() {
   mountHTML(root, cards());
   const role = currentHandoverRole(),
     r = summarizeHandoverReadiness(
-      handoverSnapshot(backendConfig.projectKey),
+      handoverSnapshot(workspaceId),
       role,
     );
   const label = /** @type {HTMLElement} */ (
@@ -221,7 +223,7 @@ export function update() {
 }
 export function mount() {
   installHandoverCommands({
-    projectId: backendConfig.projectKey,
+    projectId: workspaceId,
     zip: createZipBlob,
     finalize: finalizeHandoverFiles,
     download: downloadBlob,

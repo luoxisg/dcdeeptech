@@ -1,3 +1,4 @@
+import { taskCode } from "../domain/workspace.mjs";
 // @ts-check
 import {
   csvCell,
@@ -187,7 +188,7 @@ export function summarizeHandoverReadiness(state, role = "owner") {
     role === "elder"
       ? []
       : array(state.project?.tasks).filter(
-          (task) => role !== "vendor" || ["WU-02", "WU-03"].includes(task.id),
+          (task) => role !== "vendor" || [taskCode(2), taskCode(3)].includes(task.id),
         );
   const rates = ratesFor(state);
   const result = estimateCatalogue(state.capture || {}, rates, state.team || 4);
@@ -360,7 +361,7 @@ export function buildHandoverFiles(
     ]);
     add("audit_and_tasks.json", {
       tasks: tasks
-        .filter((t) => role !== "vendor" || ["WU-02", "WU-03"].includes(t.id))
+        .filter((t) => role !== "vendor" || [taskCode(2), taskCode(3)].includes(t.id))
         .map((task) => {
           if (role === "vendor")
             return {
@@ -506,7 +507,7 @@ export function buildHandoverFiles(
             );
       add(
         `oral_histories/${id}/draft.md`,
-        `# [待核实 / UNVERIFIED] ${hidden ? "Oral history" : String(row.source === "scripted-sample" ? "脚本示例 / SCRIPTED SAMPLE" : "口述初稿 / Oral-history draft")}\n\n${draft}\n\n## 原始文字 / Original transcript\n\n${transcript}\n\n${handoverBoundary.zh}\n\n${handoverBoundary.en}\n`,
+        `# [待核实 / UNVERIFIED] ${hidden ? "Oral history" : "口述初稿 / Oral-history draft"}\n\n${draft}\n\n## 原始文字 / Original transcript\n\n${transcript}\n\n${handoverBoundary.zh}\n\n${handoverBoundary.en}\n`,
       );
     });
   }
@@ -520,8 +521,8 @@ export function buildHandoverFiles(
           ],
           [
             "audit_and_tasks.json",
-            "仅 WU-02 / WU-03 状态与计划周数，不含人员、凭据或变更原文。",
-            "Only WU-02 / WU-03 status and planned weeks; no identities, evidence or history text.",
+            "仅 采集任务 状态与计划周数，不含人员、凭据或变更原文。",
+            "Only capture task status and planned weeks; no identities, evidence or history text.",
           ],
         ]
       : role === "elder"

@@ -50,6 +50,7 @@ export async function checkTranscription(page) {
   const reset = async () => {
     await page.locator('[data-recording="reset"]').click();
     await page.locator('[data-recording="confirm-reset"]').click();
+  await page.locator('[data-recording="confirm-reset"]').waitFor({state:"detached"});
   };
   const begin = async () => {
     await page.locator("[data-recording-consent]").check();

@@ -1,3 +1,5 @@
+import {userMessage} from "./messages.mjs";
+import {configureWorkspace} from "../domain/workspace.mjs";
 import { store } from "./store.mjs";
 import { setStoragePort, getStoragePort } from "./actions.mjs";
 const routes = new Set([
@@ -37,13 +39,15 @@ export async function startApplication(env, factories) {
       preferences.readPreference("deepfamily.dfplan.largeText", "true") !==
       "false",
     view,
-    demoPatrick: demo && env.url.searchParams.get("role") === "patrick",
+    demoGuest: demo && env.url.searchParams.get("role") === "guest",
     session: { phase: mode === "formal" ? "connecting" : "local" },
   });
   if (mode !== "formal") {
     setStoragePort(preferences);
     try {
       const project = await preferences.load();
+      const prior=project.tasks.find(t=>/^[A-Za-z0-9_]{1,40}-01$/.test(t.id));
+      configureWorkspace(prior?{taskPrefix:prior.id.slice(0,-3)}:{});
       store.update({ project, ready: true });
     } catch (error) {
       store.update({
@@ -60,7 +64,7 @@ export async function startApplication(env, factories) {
         peopleReady: true,
       });
     } catch (error) {
-      store.update({ peopleError: String(error.message || error) });
+      store.update({ peopleError: userMessage(error) });
     }
     return;
   }
@@ -92,14 +96,15 @@ export async function startApplication(env, factories) {
         onProject(data) {
           store.update({
             project: data.project,
-            revision: data.revision,
+            revision: data.revision, taskVersions:data.taskVersions,moreHistory:data.moreHistory,
             ready: true,
             session: { ...store.getState().session, phase: "ready" },
             error: "",
           });
         },
         onError(error) {
-          store.update({ error: String(error.message || error) });
+          if(error.code==="dfplan/not-initialized"){store.update({ready:false,session:{...store.getState().session,phase:"not-initialized"}});return}
+          store.update({ error: userMessage(error) });
         },
         onPeople(people) {
           store.update({ people, peopleReady: true, peopleError: "" });
@@ -107,7 +112,7 @@ export async function startApplication(env, factories) {
         onPeopleError(error) {
           store.update({
             peopleReady: false,
-            peopleError: String(error.message || error),
+            peopleError: userMessage(error),
           });
         },
       },
@@ -119,7 +124,7 @@ export async function startApplication(env, factories) {
     store.update({
       ready: false,
       session: { phase: "error" },
-      error: String(error.message || error),
+      error: userMessage(error),
     });
   }
 }
@@ -133,7 +138,7 @@ export async function receiveStorageEvent(key) {
         people: await port.loadPeople(),
       });
     } catch (error) {
-      store.update({ error: String(error.message || error) });
+      store.update({ error: userMessage(error) });
     }
   }
 }

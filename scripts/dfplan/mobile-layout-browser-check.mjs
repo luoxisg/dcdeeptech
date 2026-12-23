@@ -136,24 +136,15 @@ export async function checkMobileLayout(page) {
     );
     await page.locator('[data-recording="reset"]').click();
     await page.locator('[data-recording="confirm-reset"]').click();
+  await page.locator('[data-recording="confirm-reset"]').waitFor({state:"detached"});
     await page.locator('[data-recording="close"]').click();
     await navigate("digitization");
     await page.locator("[data-capture-budget]").waitFor();
     const budget = page.locator("[data-capture-budget]");
-    for (const top of [0, 900, 999999]) {
-      await page
-        .locator('[data-slot="viewport"]')
-        .evaluate((el, top) => (el.scrollTop = top), top);
-      await page.waitForTimeout(40);
-      const rect = await budget.boundingBox(),
-        bar = await page.locator('[data-slot="mobile-tabbar"]').boundingBox();
-      assert.ok(
-        rect.y >= header.height &&
-          rect.y + rect.height <= bar.y + 1 &&
-          bar.y - (rect.y + rect.height) <= 32,
-        JSON.stringify({ rect, bar }),
-      );
-    }
+    assert.equal(await budget.evaluate(el=>getComputedStyle(el).position),"static");
+    const review=page.getByText("核实照片信息",{exact:true});
+    await review.scrollIntoViewIfNeeded();
+    await review.click({trial:true});
     await page
       .locator('[data-slot="viewport"]')
       .evaluate((el) => (el.scrollTop = 0));
@@ -193,6 +184,6 @@ export async function checkMobileLayout(page) {
     before,
   );
   console.log(
-    "PASS: 56px header, four-entry drawer, microphone tab, consent reachability, idle/recording controls, live sticky budget and unchanged project storage.",
+    "PASS: 56px header, four-entry drawer, microphone tab, consent reachability, idle/recording controls, in-flow budget and unchanged project storage.",
   );
 }

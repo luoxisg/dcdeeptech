@@ -337,9 +337,7 @@
 }
 @media (max-width: 767px) {
   .capture-budget {
-    position: sticky;
-    bottom: 0;
-    z-index: 3;
+    position: static;
     box-shadow: 0 4px 16px #213a3033;
     font-size: 0.9em;
   }

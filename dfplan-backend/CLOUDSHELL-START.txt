@@ -1,9 +1,11 @@
 DFplan 免费后端部署
 
+部署前先在私密环境设置 DFPLAN_PROJECT_KEY 为现有 dfplanProjects 文档 ID，DFPLAN_TASK_PREFIX 为现有任务编号中连字符前的部分。不要把实际值提交到仓库。详见 dfplan-backend/WORKSPACE.md。
+
 请确认 Google 账号为预先约定的初始管理员。
 在仓库根目录运行下面的命令，并把 YOUR_GOOGLE_EMAIL 替换为已确认的 Google 邮箱：
 
-bash dfplan-backend/scripts/deploy-cloudshell.sh --project deepfamily-dfplan --owner-email YOUR_GOOGLE_EMAIL --display-name luoxi
+bash dfplan-backend/scripts/deploy-cloudshell.sh --project deepfamily-dfplan --owner-email YOUR_GOOGLE_EMAIL --display-name owner
 
 Google Cloud Shell 需要授权时，请在其 Google 界面点击 Authorize。
 看到 DFPLAN_BACKEND_READY 后，回聊天回复“后端已部署”。

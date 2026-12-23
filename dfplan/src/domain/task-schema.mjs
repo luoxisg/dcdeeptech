@@ -41,8 +41,7 @@ export function validateProject(p) {
     !validDate(p.startDate) ||
     !Array.isArray(p.tasks) ||
     p.tasks.length > 300 ||
-    !Array.isArray(p.history) ||
-    p.history.length > 5000
+    !Array.isArray(p.history)
   )
     throw Error("format");
   const ids = new Set();

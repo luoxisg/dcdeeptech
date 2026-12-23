@@ -1,3 +1,4 @@
+process.env.DFPLAN_PROJECT_KEY="demo-project";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deployWithPreservationCheck } from "../scripts/deploy-rules-only.mjs";

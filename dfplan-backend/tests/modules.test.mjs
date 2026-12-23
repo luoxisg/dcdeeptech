@@ -9,7 +9,7 @@ test("stewardship coverage measures recorded tasks and escapes controlled refere
     { reviewer: "Reviewer", claimedOn: "2026-11-17", recovery: "R-001" },
     {},
   ]), { reviewer: 1, backup: 1, claimed: 1, outcomes: 1, recovery: 1 });
-  const html = stewardshipEditor({ id: "WU-05", reviewer: '<img src=x onerror="bad()">' }, {
+  const html = stewardshipEditor({ id: "TK-05", reviewer: '<img src=x onerror="bad()">' }, {
     s: (_, en) => en,
     esc: v => String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;"),
   });

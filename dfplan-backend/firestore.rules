@@ -25,7 +25,11 @@ service cloud.firestore {
         && invitation.claimedBy == request.auth.uid && invitation.projectKey == project
         && invitation.role == 'editor';
     }
-    function access(project) { return admin() || (anonymousUser() && guest(project)); }
+    function workspaceKey() { return get(/databases/$(database)/documents/dfplanConfig/workspace).data.projectKey; }
+    function access(project) { return project == workspaceKey() && (admin() || (anonymousUser() && guest(project))); }
+    match /dfplanConfig/workspace {
+      allow get: if admin() || (anonymousUser() && guest(resource.data.projectKey));
+    }
     // Directory capability is owner-controlled on the invitation, never a name.
     function peopleManager(project) {
       let member = get(/databases/$(database)/documents/dfplanGuests/$(request.auth.uid)).data;
@@ -40,7 +44,7 @@ service cloud.firestore {
     }
     function redeemable(invitation) {
       return invitation.active == true && invitation.claimedBy == ''
-        && invitation.expiresAt > request.time && invitation.projectKey == 'wu-family'
+        && invitation.expiresAt > request.time && invitation.projectKey == workspaceKey()
         && invitation.role == 'editor';
     }
     function initialOwnerClaim(address) {
@@ -95,7 +99,7 @@ service cloud.firestore {
     function initialCommit(project, revision) {
       let after = getAfter(/databases/$(database)/documents/dfplanProjects/$(project)).data;
       let audit = getAfter(/databases/$(database)/documents/dfplanProjects/$(project)/history/0).data;
-      return project == 'wu-family' && owner() && revision == 0 && after.revision == 0
+      return project == workspaceKey() && owner() && revision == 0 && after.revision == 0
         && after.startDate == '' && after.updatedBy == request.auth.uid && after.updatedAt == request.time
         && audit.revision == 0 && audit.actorUid == request.auth.uid && audit.createdAt == request.time;
     }
@@ -146,7 +150,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['displayName','projectKey','role','active','expiresAt','claimedBy','createdAt','createdBy','updatedAt','updatedBy','canManagePeople'])
         && request.resource.data.get('canManagePeople', false) is bool
         && request.resource.data.displayName is string && request.resource.data.displayName.size() > 0 && request.resource.data.displayName.size() <= 120
-        && request.resource.data.projectKey == 'wu-family' && request.resource.data.role == 'editor'
+        && request.resource.data.projectKey == workspaceKey() && request.resource.data.role == 'editor'
         && request.resource.data.active == true && request.resource.data.claimedBy == ''
         && request.resource.data.expiresAt is timestamp && request.resource.data.expiresAt > request.time
         && request.resource.data.expiresAt <= request.time + duration.value(7,'d')
@@ -171,7 +175,7 @@ service cloud.firestore {
       allow create: if anonymousUser() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['uid','displayName','projectKey','role','active','inviteId','createdAt','createdBy','updatedAt','updatedBy'])
         && request.resource.data.uid == uid && request.resource.data.role == 'editor' && request.resource.data.active == true
-        && request.resource.data.projectKey == 'wu-family'
+        && request.resource.data.projectKey == workspaceKey()
         && request.resource.data.inviteId is string && request.resource.data.inviteId.matches('^[A-Za-z0-9_-]{43}$')
         && redeemable(get(/databases/$(database)/documents/dfplanInvites/$(request.resource.data.inviteId)).data)
         && request.resource.data.displayName == get(/databases/$(database)/documents/dfplanInvites/$(request.resource.data.inviteId)).data.displayName
@@ -202,14 +206,14 @@ service cloud.firestore {
       }
       function validRate(value) { return value is int && value >= 0 && value <= 100000000; }
       match /settings/digitizationPricing {
-        allow get: if access(project) && project == 'wu-family';
-        allow create,update: if admin() && project == 'wu-family' && validPrice(request.resource.data)
+        allow get: if access(project) && project == workspaceKey();
+        allow create,update: if admin() && project == workspaceKey() && validPrice(request.resource.data)
           && request.resource.data.revision == (resource == null ? 1 : resource.data.revision + 1)
           && getAfter(/databases/$(database)/documents/dfplanProjects/$(project)/settings/digitizationPricing/versions/$(string(request.resource.data.revision))).data == request.resource.data;
         allow delete: if false;
         match /versions/{revision} {
-          allow read: if access(project) && project == 'wu-family';
-          allow create: if admin() && project == 'wu-family' && validPrice(request.resource.data)
+          allow read: if access(project) && project == workspaceKey();
+          allow create: if admin() && project == workspaceKey() && validPrice(request.resource.data)
             && revision == string(request.resource.data.revision)
             && getAfter(/databases/$(database)/documents/dfplanProjects/$(project)/settings/digitizationPricing).data == request.resource.data
             && request.resource.data.revision == (exists(/databases/$(database)/documents/dfplanProjects/$(project)/settings/digitizationPricing)
@@ -220,7 +224,7 @@ service cloud.firestore {
       // END UNIT PRICING
       match /people/{person} {
         allow read: if access(project);
-        allow create: if (admin() || (anonymousUser() && peopleManager(project))) && project == 'wu-family'
+        allow create: if (admin() || (anonymousUser() && peopleManager(project))) && project == workspaceKey()
           && person.matches('^[a-f0-9]{64}$')
           && request.resource.data.keys().hasOnly(['displayName','nameKey','responsibility','active','createdAt','createdBy','updatedAt','updatedBy'])
           && request.resource.data.displayName is string && request.resource.data.displayName.size() > 0 && request.resource.data.displayName.size() <= 120
@@ -231,7 +235,7 @@ service cloud.firestore {
           && request.resource.data.active == true
           && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time
           && request.resource.data.createdBy == request.auth.uid && request.resource.data.updatedBy == request.auth.uid;
-        allow update: if (admin() || (anonymousUser() && peopleManager(project))) && project == 'wu-family'
+        allow update: if (admin() || (anonymousUser() && peopleManager(project))) && project == workspaceKey()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active','updatedAt','updatedBy'])
           && request.resource.data.active is bool
           && request.resource.data.updatedAt == request.time && request.resource.data.updatedBy == request.auth.uid;
@@ -243,14 +247,8 @@ service cloud.firestore {
         // Older clients must not silently discard names introduced by this schema.
         // An intentional clear sends the explicit empty-string value instead.
         allow update: if taskWrite(project,id) && validAssignment(project,request.resource.data.task,resource.data.task)
-          && (!resource.data.task.keys().hasAny(['reviewer']) || request.resource.data.task.keys().hasAll(['reviewer']))
-          && (!resource.data.task.keys().hasAny(['backup']) || request.resource.data.task.keys().hasAll(['backup']))
-          && (!resource.data.task.keys().hasAny(['claimedOn']) || request.resource.data.task.keys().hasAll(['claimedOn']))
-          && (!resource.data.task.keys().hasAny(['effort']) || request.resource.data.task.keys().hasAll(['effort']))
-          && (!resource.data.task.keys().hasAny(['blockers']) || request.resource.data.task.keys().hasAll(['blockers']))
-          && (!resource.data.task.keys().hasAny(['outcomes']) || request.resource.data.task.keys().hasAll(['outcomes']))
-          && (!resource.data.task.keys().hasAny(['recovery']) || request.resource.data.task.keys().hasAll(['recovery']))
-          && (!resource.data.task.keys().hasAny(['assignee']) || request.resource.data.task.keys().hasAll(['assignee']));
+          && !request.resource.data.task.diff(resource.data.task).removedKeys()
+            .hasAny(['reviewer','backup','claimedOn','effort','blockers','outcomes','recovery','assignee']);
         allow delete: if false;
       }
       match /history/{event} {

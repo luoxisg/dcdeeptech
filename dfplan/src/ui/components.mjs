@@ -1,3 +1,4 @@
+import { taskCode } from "../domain/workspace.mjs";
 import { inputdemoUrl } from "../adapters/inputdemo-bridge.mjs";
 import { matchesDashboardTask } from "../domain/dashboard-model.mjs";
 import { store } from "../application/store.mjs";
@@ -74,7 +75,7 @@ export function taskCard(task) {
     <button class="btn btn-primary full" data-cmd="editor" data-id="${task.id}">
       ${t("more")}${icon("arrow")}
     </button>
-    ${task.id === "WU-05" ? html`<button class="btn full" data-cmd="voice-open">${t("interview")}</button>` : ""}
+    ${task.id === taskCode(5) ? html`<button class="btn full" data-cmd="voice-open">${t("interview")}</button>` : ""}
   </article>`;
 }
 export function formalAcceptance() {
@@ -88,14 +89,14 @@ export function formalAcceptance() {
 }
 export function weeklyFocus() {
   const tasks = store.getState().project.tasks;
-  const focus = ["WU-01", "WU-02", "WU-03", "WU-04", "WU-05"]
+  const focus = [taskCode(1), taskCode(2), taskCode(3), taskCode(4), taskCode(5)]
     .map((id) => tasks.find((task) => task.id === id))
     .filter((task) => task && task.status !== "已完成");
-  const handover = tasks.find((task) => task.id === "WU-10");
+  const handover = tasks.find((task) => task.id === taskCode(10));
   return html`<section class="panel weekly-focus">
     <h2>${t("focus")}</h2>
     <p>
-      ${s("建议先跟进 WU-01 至 WU-05，不修改原任务日期与内容。", "Prioritize WU-01 to WU-05 without changing task dates or content.")}
+      ${s("建议先跟进前五项任务，不修改原任务日期与内容。", "Prioritize the first five actions without changing task dates or content.")}
     </p>
     <div class="stack">
       ${focus.map((task) => html`<button class="btn focus-action" data-cmd="editor" data-id="${task.id}"><span>${task.id}</span><strong>${field(task, "title")}</strong>${icon("arrow")}</button>`)}
@@ -103,11 +104,11 @@ export function weeklyFocus() {
     ${
       handover
         ? html`<aside class="early-reminder">
-            <h3>${s("WU-10 提前提醒", "WU-10 early reminder")}</h3>
+            <h3>${s("交接提前提醒", "Handover early reminder")}</h3>
             <p>
               ${s("尽早确认预算上限、备份保管和接班安排。", "Agree budget limits, backup custodians and succession arrangements early.")}
             </p>
-            <button class="btn" data-cmd="editor" data-id="WU-10">
+            <button class="btn" data-cmd="editor" data-id="${taskCode(10)}">
               ${t("more")}
             </button>
           </aside>`

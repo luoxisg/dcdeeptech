@@ -1,3 +1,5 @@
+import {userMessage} from "../../application/messages.mjs";
+import { taskCode } from "../../domain/workspace.mjs";
 import { store } from "../../application/store.mjs";
 import { commands } from "../../application/command-bus.mjs";
 import { readAssertions } from "../../domain/stewardship-model.mjs";
@@ -94,9 +96,9 @@ export function mount() {
     if (!target) return;
     const state = store.getState(),
       sum = summarizeInputdemo(snap),
-      wu06 = state.project.tasks.find((task) => task.id === "WU-06"),
+      photoTask = state.project.tasks.find((task) => task.id === taskCode(6)),
       existingRefs = new Set(
-        readAssertions(wu06?.outcomes || "")
+        readAssertions(photoTask?.outcomes || "")
           .assertions.map((a) => extractPhotoRef(a.source))
           .filter(Boolean)
           .map((id) => "photo:" + id),
@@ -111,8 +113,8 @@ export function mount() {
         <p>
           ${sum.exists
             ? s(
-                `本浏览器共检测到 ${sum.totalPhotos} 张照片（已核实 ${sum.confirmed} · 待核实 ${sum.unverified} · 有冲突 ${sum.conflict} · 已封存 ${sum.sealed}，封存条目不会自动同步），有 ${syncable.length} 条可同步到 WU-06。`,
-                `Found ${sum.totalPhotos} photos in this browser (${sum.confirmed} verified · ${sum.unverified} unverified · ${sum.conflict} conflict · ${sum.sealed} sealed skipped), with ${syncable.length} ready to sync into WU-06.`,
+                `本浏览器共检测到 ${sum.totalPhotos} 张照片（已核实 ${sum.confirmed} · 待核实 ${sum.unverified} · 有冲突 ${sum.conflict} · 已封存 ${sum.sealed}，封存条目不会自动同步），有 ${syncable.length} 条可同步到 ${taskCode(6)}。`,
+                `Found ${sum.totalPhotos} photos in this browser (${sum.confirmed} verified · ${sum.unverified} unverified · ${sum.conflict} conflict · ${sum.sealed} sealed skipped), with ${syncable.length} ready to sync into ${taskCode(6)}.`,
               )
             : s(
                 "本浏览器尚未打开老照片工作台，可直接打开标注，或导入跨设备导出的 inputdemo JSON（album_records.json / facts_and_assertions.json）。",
@@ -122,7 +124,7 @@ export function mount() {
         <div class="handover-secondary">
           ${syncable.length
             ? html`<button class="btn btn-primary" type="button" data-sync-facts>
-                ${s(`同步 ${syncable.length} 条照片事实到 WU-06`, `Sync ${syncable.length} photo facts to WU-06`)}
+                ${s(`同步 ${syncable.length} 条照片事实到 ${taskCode(6)}`, `Sync ${syncable.length} photo facts to ${taskCode(6)}`)}
               </button>`
             : ""}
           <label class="btn">
@@ -137,8 +139,8 @@ export function mount() {
     );
     target.querySelector("[data-sync-facts]")?.addEventListener("click", () => {
       void commands
-        .run("sync-inputdemo-facts", { taskId: "WU-06", items: syncable })
-        .catch((err) => store.update({ error: String(err.message || err) }));
+        .run("sync-inputdemo-facts", { taskId: taskCode(6), items: syncable })
+        .catch((err) => store.update({ error: userMessage(err) }));
     });
     target
       .querySelector("[data-inputdemo-file]")
@@ -151,11 +153,11 @@ export function mount() {
           const parsed = parseInputdemoJsonText(await file.text());
           const fileSum = summarizeInputdemo(parsed);
           await commands.run("sync-inputdemo-facts", {
-            taskId: "WU-06",
+            taskId: taskCode(6),
             items: fileSum.assertions,
           });
         } catch (err) {
-          store.update({ error: String(err.message || err) });
+          store.update({ error: userMessage(err) });
         }
       });
   });

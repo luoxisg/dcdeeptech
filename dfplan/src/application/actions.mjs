@@ -1,3 +1,5 @@
+import { userMessage } from "./messages.mjs";
+import { taskCode } from "../domain/workspace.mjs";
 import { store } from "./store.mjs";
 import { commands } from "./command-bus.mjs";
 import { validateProject } from "../domain/task-schema.mjs";
@@ -24,8 +26,8 @@ export function getStoragePort() {
 }
 export async function commitProject(
   next,
-  text = "Updated project",
-  textEn = text,
+  text = "已更新计划",
+  textEn = text === "已更新计划" ? "Updated project" : text,
   replace = false,
   auditOnly = false,
 ) {
@@ -35,12 +37,12 @@ export async function commitProject(
     current.busy ||
     !port
   )
-    throw Error("Wait for authorized records to load.");
+    throw Error(userMessage("Wait for authorized records to load."));
   validateProject(next);
   store.update({ busy: true, error: "" });
   try {
     if (auditOnly && current.mode === "formal" && !port.audit)
-      throw Error("Audit-only storage is unavailable.");
+      throw Error(userMessage("Audit-only storage is unavailable."));
     const result = await (auditOnly && port.audit
       ? port.audit(text, textEn)
       : replace && port.replace
@@ -53,9 +55,12 @@ export async function commitProject(
     )
       return;
     if (result?.project) store.update({ project: result.project, ready: true });
-    store.update({ dialog: null, message: textEn });
+    store.update({
+      dialog: null,
+      message: current.language === "en" ? textEn : text,
+    });
   } catch (error) {
-    store.update({ error: error.message || String(error) });
+    store.update({ error: userMessage(error) });
     throw error;
   } finally {
     store.update({ busy: false });
@@ -66,7 +71,7 @@ export function canManagePeople() {
   return (
     state.ready &&
     (state.mode === "demo"
-      ? state.demoPatrick
+      ? state.demoGuest
       : state.session.admin?.canManagePeople === true)
   );
 }
@@ -102,7 +107,7 @@ export function installCommands() {
         kind: "editor",
         taskId: id || nextTaskId(state.project.tasks),
         data: {
-          revision: state.revision,
+          revision: state.taskVersions?.[id],
           updatedAt: task?.updatedAt,
           wasNew: !task,
         },
@@ -126,9 +131,12 @@ export function installCommands() {
       (baseline.wasNew
         ? !!task
         : task?.updatedAt !== baseline.updatedAt ||
-          (state.mode === "formal" && state.revision !== baseline.revision))
+          (state.mode === "formal" &&
+            state.taskVersions?.[state.dialog.taskId] !== baseline.revision))
     )
-      throw Error("This action changed elsewhere. Reopen it before saving.");
+      throw Error(
+        userMessage("This action changed elsewhere. Reopen it before saving."),
+      );
     const next = taskFromFields(
       state.project,
       fields,
@@ -140,7 +148,7 @@ export function installCommands() {
   commands.register("task-status", async ({ id, status }) => {
     const state = store.getState(),
       task = state.project.tasks.find((t) => t.id === id);
-    if (!task) throw Error("Task not found.");
+    if (!task) throw Error(userMessage("Task not found."));
     const next = {
       ...state.project,
       tasks: state.project.tasks.map((t) =>
@@ -152,8 +160,9 @@ export function installCommands() {
     } catch {
       store.update({
         dialog: { kind: "editor", taskId: id },
-        error:
+        error: userMessage(
           "Confirm evidence, completion date and task acceptance before marking complete.",
+        ),
       });
       return;
     }
@@ -174,20 +183,22 @@ export function installCommands() {
       true,
     ),
   );
-  commands.register("demo-patrick", () => {
+  commands.register("demo-guest", () => {
     if (store.getState().mode !== "demo") return;
     store.update({
-      demoPatrick: !store.getState().demoPatrick,
+      demoGuest: !store.getState().demoGuest,
       view: "people",
     });
   });
   commands.register("add-person", async (fields) => {
-    if (!canManagePeople()) throw Error("Directory permission required.");
+    if (!canManagePeople())
+      throw Error(userMessage("Directory permission required."));
     await port.addPerson(fields.displayName, fields.responsibility);
     store.update({ people: await port.loadPeople(), dialog: null });
   });
   commands.register("person-active", async ({ id, active }) => {
-    if (!canManagePeople()) throw Error("Directory permission required.");
+    if (!canManagePeople())
+      throw Error(userMessage("Directory permission required."));
     await port.setPersonActive(id, active === "true" || active === true);
     store.update({ people: await port.loadPeople() });
   });
@@ -211,7 +222,7 @@ export function installCommands() {
   );
   commands.register("fact-status", async ({ taskId, id, status }) => {
     if (!["confirmed", "conflict"].includes(status))
-      throw Error("Invalid fact status.");
+      throw Error(userMessage("Invalid fact status."));
     await commitProject(
       changeAssertion(store.getState().project, taskId, id, { status }),
       "更新事实核实",
@@ -240,7 +251,9 @@ export function installCommands() {
       state.project.tasks.find((t) => t.id === dialog.taskId)?.outcomes !==
         dialog.data?.outcomes
     )
-      throw Error("Fact records changed elsewhere. Reopen before saving.");
+      throw Error(
+        userMessage("Fact records changed elsewhere. Reopen before saving."),
+      );
     const next = dialog.assertionId
       ? changeAssertion(
           state.project,
@@ -292,7 +305,7 @@ export function installCommands() {
           loading: false,
           record: null,
           draft: null,
-          error: error.message || "Cannot read shared pricing.",
+          error: userMessage(error || "Cannot read shared pricing."),
         },
       });
     }
@@ -303,7 +316,7 @@ export function installCommands() {
       !canEditUnitPricing(state.session, state.mode === "demo") ||
       !state.pricing.ready
     )
-      throw Error("Google administrator permission required.");
+      throw Error(userMessage("Google administrator permission required."));
     const rates = validateUnitRates(
       Object.fromEntries(unitRateKeys.map((k) => [k, centsFromSGD(fields[k])])),
     );
@@ -322,7 +335,7 @@ export function installCommands() {
       return;
     store.update({
       pricing: { ...state.pricing, record, error: "" },
-      message: "Shared rates published.",
+      message: userMessage("Shared rates published."),
     });
   });
   for (const [command, method] of [
@@ -332,9 +345,10 @@ export function installCommands() {
     ["initialize", "initialize"],
   ])
     commands.register(command, async () => {
-      if (!port?.api) throw Error("Cloud access is not ready.");
+      if (!port?.api) throw Error(userMessage("Cloud access is not ready."));
       await port.api[method]();
     });
+  commands.register("history-more", () => port.api.olderHistory());
   commands.register("refresh", async () => {
     if (port?.api) {
       await port.api.refresh();
@@ -363,7 +377,7 @@ export function installCommands() {
     await commands.run("load-account");
   });
   commands.register("create-invite", async () => {
-    const link = await port.api.createPatrickLink();
+    const link = await port.api.createGuestLink();
     await commands.run("load-account");
     store.update({ accountData: { ...store.getState().accountData, link } });
   });
@@ -371,30 +385,34 @@ export function installCommands() {
     await port.api.revokeInvite(id);
     await commands.run("load-account");
   });
-  commands.register("sync-inputdemo-facts", async ({ taskId = "WU-06", items = [] }) => {
-    const state = store.getState();
-    const target = state.project.tasks.some((t) => t.id === taskId)
-      ? taskId
-      : state.project.tasks[0]?.id;
-    if (!target) throw Error("No target task found.");
-    const result = mergeAssertions(state.project, target, items);
-    if (!result.added) {
-      store.update({
-        message:
-          state.language === "en"
-            ? `No new photo assertions to sync (${result.skipped} skipped or sealed).`
-            : `暂无可新增的照片事实（已跳过 ${result.skipped} 条重复或已封存记录）。`,
-      });
+  commands.register(
+    "sync-inputdemo-facts",
+    async ({ taskId = taskCode(6), items = [] }) => {
+      const state = store.getState();
+      const target = state.project.tasks.some((t) => t.id === taskId)
+        ? taskId
+        : null;
+      if (!target) throw Error(userMessage("No target task found."));
+      const result = mergeAssertions(state.project, target, items);
+      if (!result.added) {
+        store.update({
+          message:
+            state.language === "en"
+              ? `No new photo assertions to sync (${result.skipped} skipped or sealed).`
+              : `暂无可新增的照片事实（已跳过 ${result.skipped} 条重复或已封存记录）。`,
+        });
+        return result;
+      }
+      const zh = `从老照片工作台同步 ${result.added} 条照片事实到 ${target}${result.truncated ? `（受任务字段上限，另有 ${result.truncated} 条保留在相册中）` : ""}`;
+      const en = `Synced ${result.added} photo assertions from inputdemo into ${target}${result.truncated ? ` (${result.truncated} kept in album due to task note limit)` : ""}`;
+      await commitProject(result.project, zh, en);
+      store.update({ message: state.language === "en" ? en : zh });
       return result;
-    }
-    const zh = `从老照片工作台同步 ${result.added} 条照片事实到 ${target}${result.truncated ? `（受任务字段上限，另有 ${result.truncated} 条保留在相册中）` : ""}`;
-    const en = `Synced ${result.added} photo assertions from inputdemo into ${target}${result.truncated ? ` (${result.truncated} kept in album due to task note limit)` : ""}`;
-    await commitProject(result.project, zh, en);
-    store.update({ message: state.language === "en" ? en : zh });
-    return result;
-  });
+    },
+  );
   commands.register("sync-inputdemo-people", async ({ items = [] }) => {
-    if (!canManagePeople()) throw Error("Directory permission required.");
+    if (!canManagePeople())
+      throw Error(userMessage("Directory permission required."));
     const state = store.getState();
     const existing = new Set(
       (state.people || []).map((p) => normalizePersonName(p.displayName)),

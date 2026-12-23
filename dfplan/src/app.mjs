@@ -1,3 +1,4 @@
+import {userMessage} from "./application/messages.mjs";
 import { store } from "./application/store.mjs";
 import { installCommands } from "./application/actions.mjs";
 import {
@@ -40,7 +41,7 @@ void startApplication(
         preferences,
       ),
   },
-).catch((error) => store.update({ error: String(error.message || error) }));
+).catch((error) => store.update({ error: userMessage(error) }));
 window.addEventListener("storage", (event) => {
   if (event.newValue !== null) void receiveStorageEvent(event.key);
 });

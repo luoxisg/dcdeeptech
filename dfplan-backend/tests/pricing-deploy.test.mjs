@@ -6,10 +6,10 @@ import {
   assertPricingOnlyChange,
   publishPricingRules,
 } from "../scripts/deploy-pricing-rules.mjs";
-const source = await readFile(
+const source = (await readFile(
   new URL("../firestore.rules", import.meta.url),
   "utf8",
-);
+)).replaceAll("\r\n","\n");
 const start = source.indexOf("      // Prices are independent"),
   end = source.indexOf("      // END UNIT PRICING\n");
 const baseline =
@@ -17,7 +17,7 @@ const baseline =
   source.slice(end + "      // END UNIT PRICING\n".length);
 assert.equal(
   createHash("sha256").update(baseline).digest("hex"),
-  "e5eeea92769fc8b791392f37885080c043f04f734b4d52b0d5a87367933d710a",
+  "4efab9e1147d845ba5c26ad819b851c7c43e2d3bc3c9c8f78f334746d3087f68",
 );
 test("pricing deployment cannot alter old auth/task rules and never accesses family records", async () => {
   assert.doesNotThrow(() => assertPricingOnlyChange(source, baseline));

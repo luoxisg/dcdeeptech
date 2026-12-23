@@ -209,6 +209,7 @@ export async function checkRecording(page) {
   await dismiss();
   await page.locator('[data-recording="reset"]').click();
   await page.locator('[data-recording="confirm-reset"]').click();
+  await page.locator('[data-recording="confirm-reset"]').waitFor({state:"detached"});
   assert.equal(
     await page.locator('[data-recording="review"]').isDisabled(),
     true,
@@ -251,12 +252,6 @@ export async function checkRecording(page) {
   await sizes(48);
   await page.locator('[data-recording="scale"]').click();
   await page.locator('[data-recording="close"]').click();
-  // The previous scripted / configured-AI interface remains available as an explicit option.
-  await open();
-  await page.locator(".recorder-options summary").click();
-  await page.locator('[data-recording="advanced"]').click();
-  await page.locator('[data-voice="settings"]').waitFor();
-  await page.locator('[data-voice="close"]').click();
   await page.locator(".site-menu > summary").click();
   await page.locator('[data-cmd="language"]').click();
   await open();
@@ -284,6 +279,6 @@ export async function checkRecording(page) {
     before,
   );
   console.log(
-    "PASS: real MediaRecorder bytes, non-silent decode, playback, pause/mute, downloads, close/reopen, reset, denied/late permissions, keyboard, advanced modes and project isolation.",
+    "PASS: real MediaRecorder bytes, non-silent decode, playback, pause/mute, downloads, close/reopen, reset, denied/late permissions, keyboard, language switching and project isolation.",
   );
 }

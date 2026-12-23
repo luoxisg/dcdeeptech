@@ -27,5 +27,5 @@ export function render() {
             <p>${row.actor} · ${row.at}</p>
           </article>`,
       )}
-    </div>`;
+    </div>${state.mode==="formal" && state.moreHistory?html`<p>${s("导出备份时会自动读取全部历史。","JSON backups fetch the complete history.")}</p><button class="btn full" data-cmd="history-more">${s("加载更早的记录","Load earlier history")}</button>`:""}`;
 }

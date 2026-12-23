@@ -1,3 +1,4 @@
+import {userMessage} from "../application/messages.mjs";
 import { commands } from "../application/command-bus.mjs";
 import { store } from "../application/store.mjs";
 import { getStoragePort } from "../application/actions.mjs";
@@ -32,9 +33,11 @@ async function copy(text) {
   }
 }
 export function installUIEvents() {
-  commands.register("export-json", () =>
-    download(projectJSON(store.getState().project), "json"),
-  );
+  commands.register("export-json", async () => {
+    const state=store.getState();
+    const history=state.mode==="formal"?await getStoragePort().api.fullHistory():state.project.history;
+    download(projectJSON({...state.project,history}),"json");
+  });
   commands.register("export-csv", () =>
     download(
       projectCSV(store.getState().project, store.getState().language),
@@ -111,7 +114,7 @@ export function installUIEvents() {
           document.querySelector(".site-menu > summary")
         )?.focus();
     } catch (error) {
-      store.update({ error: String(error.message || error) });
+      store.update({ error: userMessage(error) });
     }
   });
   document.addEventListener("click", (event) => {
@@ -143,7 +146,7 @@ export function installUIEvents() {
     try {
       await commands.run(form.dataset.cmd, fields);
     } catch (error) {
-      store.update({ error: String(error.message || error) });
+      store.update({ error: userMessage(error) });
     }
   });
   document.addEventListener("input", (event) => {
@@ -158,12 +161,7 @@ export function installUIEvents() {
       });
       return;
     }
-    if (element.dataset.input === "interview-draft")
-      void commands.run("interview-edit", {
-        language: store.getState().language,
-        key: element.name,
-        value: element.value,
-      });
+
     if (element.dataset.input === "filter-query")
       commands.run("filter", { query: element.value });
     if (element.dataset.input === "capture-quantity")
@@ -215,7 +213,7 @@ export function installUIEvents() {
         status: column.getAttribute("data-drop-status"),
       });
     } catch (error) {
-      store.update({ error: String(error.message || error) });
+      store.update({ error: userMessage(error) });
     }
     dragged = "";
   });

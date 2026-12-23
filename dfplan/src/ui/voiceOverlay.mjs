@@ -1,7 +1,7 @@
 import { registerHandoverRecordings } from "../application/handover.mjs";
 import { html, mount } from "./html.mjs";
 import { store } from "../application/store.mjs";
-import { shouldClearInterview } from "../application/interview-session.mjs";
+
 import { createRecordingSession } from "../application/recording-session.mjs";
 import { recordingPrompt, recordingTime } from "../domain/recording-model.mjs";
 import {
@@ -14,22 +14,70 @@ import { createLocalASRClient } from "../adapters/local-asr-client.mjs";
 import { transcriptionSummary } from "../domain/local-asr-model.mjs";
 import { browserTranscriptionSupported } from "../adapters/browser-transcription.mjs";
 import { installSwipeDismiss } from "./keyboard-viewport.mjs";
+import { openDrafts } from "../adapters/recording-drafts.mjs";
+let drafts = null,
+  generation = 0,
+  failed = false;
+function draftFailure() {
+  failed = true;
+  const node = document.querySelector(".draft-warning");
+  if (node)
+    node.textContent =
+      store.getState().language === "en"
+        ? "Local backup failed. Download recordings before leaving."
+        : "本机自动保存失败，请在离开前下载录音。";
+}
+function releaseDrafts() {
+  generation++;
+  drafts?.close();
+  drafts = null;
+  failed = false;
+}
 const localASR = createLocalASRClient();
 const session = createRecordingSession({
   localTranscribe: localASR.transcribe,
   cancelLocal: localASR.cancel,
   ...recordingBrowserIO,
-  capture: (options) => createBrowserRecorder(options),
+  capture: ({ recordingId, ...options }) => {
+    const target = drafts,
+      startedAt = new Date().toISOString();
+    let index = 0;
+    return createBrowserRecorder({
+      ...options,
+      onChunk(blob) {
+        if (target && target === drafts)
+          void target
+            .append(recordingId, index++, blob, startedAt)
+            .catch(draftFailure);
+      },
+    });
+  },
 });
 registerHandoverRecordings(() => session.snapshot(), session.subscribe);
 let activeClose = null;
+const persisted = new WeakSet();
+session.subscribe(({ clips }) => {
+  if (!drafts) return;
+  for (const clip of clips) {
+    if (persisted.has(clip) || (!clip.consent?.recording && !clip.incomplete))
+      continue;
+    persisted.add(clip);
+    void drafts.complete(clip).catch(draftFailure);
+  }
+});
 store.subscribe((next, previous) => {
-  if (shouldClearInterview(previous, next)) {
+  if (
+    previous.mode !== next.mode ||
+    previous.session.user?.uid !== next.session.user?.uid ||
+    (previous.ready && !next.ready)
+  ) {
+    releaseDrafts();
     session.clear();
     void activeClose?.(true);
   }
 });
 window.addEventListener("pagehide", () => {
+  releaseDrafts();
   session.clear();
   void activeClose?.(true);
 });
@@ -39,14 +87,38 @@ window.addEventListener("beforeunload", (event) => {
     event.returnValue = "";
   }
 });
-/** A local recorder is the default; network AI and sample modes remain separate opt-ins. */
-export function openVoiceOverlay({
+/** Local audio recording with optional transcription. */
+export async function openVoiceOverlay({
   lang = "zh",
   largeText = true,
   onTextScaleChange = (_value) => {},
 } = {}) {
   const host = document.getElementById("voice-overlay-root");
   if (!host || host.childElementCount) return;
+  const state = store.getState(),
+    ticket = generation;
+  if (!state.ready) return;
+  if (!drafts) {
+    try {
+      const scope =
+        state.mode === "formal"
+          ? "account:" + state.session.user.uid
+          : state.mode;
+      const db = await openDrafts(scope);
+      if (ticket !== generation) {
+        db.close();
+        return;
+      }
+      drafts = db;
+      const clips = await db.read();
+      if (ticket !== generation) return;
+      clips.forEach((c) => persisted.add(c));
+      session.restore(clips);
+    } catch {
+      draftFailure();
+    }
+  }
+  if (ticket !== generation) return;
   const s = (zh, en) => (lang === "en" ? en : zh),
     app = document.getElementById("app"),
     previousFocus = /** @type {HTMLElement} */ (document.activeElement),
@@ -131,9 +203,7 @@ export function openVoiceOverlay({
       </header>
       <div class="recorder-body">
         <section class="recorder-stage">
-          <span class="badge"
-            >${s("真实录音 · 本页保留音频", "Real recording · audio retained on this page")}</span
-          >
+          <span class="badge">${s("录音与回放", "Record and review")}</span>
           <p class="recording-round"></p>
           <p class="recording-state" role="status"></p>
           <button
@@ -146,7 +216,7 @@ export function openVoiceOverlay({
           <h3 class="recording-prompt"></h3>
           <label class="recorder-consent"
             ><input type="checkbox" data-recording-consent /><span
-              >${s("已征得受访者同意，愿意在本设备录音并保管导出文件。", "I have the narrator’s consent to record on this device and keep the exported files.")}</span
+              >${s("已征得受访者同意，在本机录音并自动保存草稿。", "I have the narrator’s consent to record and save drafts on this device.")}</span
             ></label
           >
           <section class="recorder-transcription">
@@ -181,9 +251,10 @@ export function openVoiceOverlay({
             ></p>
           </section>
           <p class="recording-notice" role="status"></p>
+          <p class="draft-warning" role="alert"></p>
           <p class="recording-error" role="alert"></p>
           <p class="recorder-hint">
-            ${s("录音保留在当前页面内存。刷新、离开网站或退出账号前请下载；关闭访谈窗口后可重新打开回放。不会写入家族档案；只有开启转写后，浏览器才会调用其识别服务。", "Audio stays in this page’s memory. Download before reloading, leaving the site or signing out. Close and reopen this interview to play saved clips. No family archive write. Only enabling transcription invokes the browser’s recognition service.")}
+            ${s("录音草稿自动保存在本浏览器，重置可删除。共用设备或演示版请在离开前下载并重置。请勿依赖浏览器作为唯一备份。", "Audio drafts are saved in this browser until reset. On shared devices or in demo mode, download and reset before leaving. Keep a separate backup.")}
           </p>
           <button class="btn" data-recording="review">
             ${s("回放与下载已有录音", "Play & download saved clips")}
@@ -197,15 +268,6 @@ export function openVoiceOverlay({
           <p>
             ${s("录音可在回放面板点击‘本机免费转写’。首次需下载约 70–100 MB Whisper 模型及运行文件；音频不上传。每段最多 5 分钟 / 12 MB，手机处理可能需数分钟。", "Use ‘Transcribe on this device’ in playback. First use downloads about 70–100 MB of Whisper model/runtime files; audio is not uploaded. Up to 5 minutes / 12 MB per clip. Processing on phones may take several minutes.")}
           </p>
-          <details class="recorder-options">
-            <summary>${s("其他访谈方式", "Other interview options")}</summary>
-            <p>
-              ${s("原脚本演示和已配置的 AI 访谈仍可使用；联网模式按原设置传输资料，本机录音不会自动发送过去。", "Scripted demos and configured AI interviews remain available. Network modes follow their own settings; local recordings are not sent to them automatically.")}
-            </p>
-            <button data-recording="advanced">
-              ${s("打开脚本 / AI 访谈选项", "Open scripted / AI interview options")}
-            </button>
-          </details>
         </section>
       </div>
       <footer class="voice-controls">
@@ -246,7 +308,7 @@ export function openVoiceOverlay({
     const statuses = {
       idle: state.clips.length
         ? s(
-            "已保存到本页，可继续录音",
+            "可回放上一段或继续录音",
             "Saved on this page; record more when ready",
           )
         : s(
@@ -441,7 +503,7 @@ export function openVoiceOverlay({
             )
           : state.notice === "saved"
             ? s(
-                "本段保留在本页，尚未下载到硬盘。",
+                "本段尚未下载，请及时备份。",
                 "This clip is held on this page; it is not yet downloaded.",
               )
             : "",
@@ -535,7 +597,7 @@ export function openVoiceOverlay({
               aria-hidden="true"
             ></div>
             <h2 id="recording-sheet-title">
-              ${review ? s("录音回放与访谈笔记", "Recordings & interview notes") : s("清空本页录音？", "Clear this page’s recordings?")}
+              ${review ? s("录音回放与访谈笔记", "Recordings & interview notes") : s("清空本机录音草稿？", "Clear this profile’s saved recordings?")}
             </h2>
             <button
               class="btn"
@@ -646,7 +708,7 @@ ${clip.note}</textarea>
 ${session.draft(lang)}</pre>
                     </details>`
                 : html`<p>
-                    ${s("这会删除当前页面中的全部录音和笔记，无法恢复。需要保留时，请先取消并下载。正式家族数据不受影响。", "This permanently clears this page’s recordings and notes. Cancel and download first if you need them. Live family records are unaffected.")}
+                    ${s("这会删除本浏览器当前身份的全部录音草稿和笔记，无法恢复。需要保留时，请先取消并下载。正式家族数据不受影响。", "This permanently clears this profile’s saved recordings and notes. Cancel and download first if you need them. Live family records are unaffected.")}
                   </p>`
             }
             <p class="recording-sheet-notice" role="status"></p>
@@ -736,6 +798,7 @@ ${session.draft(lang)}</pre>
         sheet("reset");
       }
       if (action === "confirm-reset") {
+        if (drafts) await drafts.clear();
         closeSheet();
         session.clear();
       }
@@ -772,12 +835,6 @@ ${session.draft(lang)}</pre>
             "Notes download requested; save each audio clip separately.",
           ),
         );
-      }
-      if (action === "advanced") {
-        await close();
-        const { openVoiceOverlay: openAssistant } =
-          await import("./voiceAssistantOverlay.mjs");
-        openAssistant({ lang, largeText, onTextScaleChange });
       }
     } catch {
       text(".recording-error", errorText("recording-failed"));
@@ -851,6 +908,7 @@ ${session.draft(lang)}</pre>
   host.addEventListener("keydown", keydown);
   unsubscribe = session.subscribe(update);
   activeClose = close;
+  if (failed) draftFailure();
   update();
   /** @type {HTMLElement} */ (q(".voice-overlay")).focus();
 }

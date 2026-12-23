@@ -1,6 +1,6 @@
 import { store } from "../application/store.mjs";
 import { html } from "./html.mjs";
-import { t } from "./i18n.mjs";
+import { t, s } from "./i18n.mjs";
 import { icon } from "./icons.mjs";
 export function renderMobileNav() {
   const view = store.getState().view;
@@ -14,15 +14,18 @@ export function renderMobileNav() {
       ([route, picture, label]) =>
         html`<button
           class="tab-item"
+          aria-label="${t(label)}"
           data-cmd="navigate"
           data-view="${route}"
           aria-current="${(route === "list" ? ["list", "board", "timeline"].includes(view) : view === route) ? "page" : "false"}"
         >
-          ${icon(picture)}<span>${t(label)}</span>
+          ${icon(picture)}<span
+            >${{ overview: s("总览", "Home"), tasks: s("任务", "Tasks"), facts: s("核实", "Facts"), digitization: s("采集", "Scan") }[label]}</span
+          >
         </button>`,
     )}
     <button class="tab-item" data-cmd="voice-open">
-      ${icon("microphone")}<span>${t("interview")}</span>
+      ${icon("microphone")}<span>${s("访谈", "Talk")}</span>
     </button>
   </div>`;
 }

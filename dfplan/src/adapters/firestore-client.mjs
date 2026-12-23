@@ -1,3 +1,4 @@
+import { configureWorkspace, workspaceTask } from "../domain/workspace.mjs";
 import { consumeInviteToken } from "./invite-token.mjs";
 import { validateUnitRates } from "../domain/unit-pricing.mjs";
 import {
@@ -44,8 +45,7 @@ export async function connectBackend(
     !config.apiKey ||
     !config.authDomain ||
     !config.projectId ||
-    !config.appId ||
-    !/^[a-z0-9-]{1,60}$/.test(backendConfig.projectKey)
+    !config.appId
   )
     throw codeError("dfplan/config");
   const version = "13.3.0",
@@ -61,10 +61,27 @@ export async function connectBackend(
       localCache: dbSdk.memoryLocalCache(),
     });
   await authSdk.setPersistence(auth, authSdk.browserLocalPersistence);
-  const projectRef = dbSdk.doc(db, "dfplanProjects", backendConfig.projectKey);
-  const admins = dbSdk.collection(db, "dfplanAdmins"),
-    tasks = dbSdk.collection(projectRef, "tasks"),
+  const admins = dbSdk.collection(db, "dfplanAdmins");
+  let projectRef, tasks, history, workspace;
+  async function configure(user, myEpoch) {
+    const row = await dbSdk.getDocFromServer(
+      dbSdk.doc(db, "dfplanConfig", "workspace"),
+    );
+    if (myEpoch !== epoch || user.uid !== auth.currentUser?.uid) return false;
+    const data = row.exists() && row.data();
+    if (
+      !data ||
+      !/^[a-z0-9-]{1,60}$/.test(data.projectKey || "") ||
+      !data.taskPrefix
+    )
+      throw codeError("dfplan/config");
+    configureWorkspace(data);
+    workspace = data;
+    projectRef = dbSdk.doc(db, "dfplanProjects", workspace.projectKey);
+    tasks = dbSdk.collection(projectRef, "tasks");
     history = dbSdk.collection(projectRef, "history");
+    return true;
+  }
   let member = null,
     guestPeopleAllowed = false,
     stopAdmin = () => {},
@@ -72,55 +89,129 @@ export async function connectBackend(
     stopLink = () => {},
     stopPeople = () => {},
     epoch = 0,
-    loadGeneration = 0,
     last = null;
-  async function load() {
-    const myEpoch = epoch,
-      loadId = ++loadGeneration;
-    if (!member || !auth.currentUser) throw codeError("dfplan/not-admin");
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const start = await dbSdk.getDocFromServer(projectRef);
-      if (!start.exists()) throw codeError("dfplan/not-initialized");
-      const [taskRows, events] = await Promise.all([
-        dbSdk.getDocsFromServer(tasks),
-        dbSdk.getDocsFromServer(
-          dbSdk.query(
-            history,
-            dbSdk.orderBy("revision", "desc"),
-            dbSdk.limit(5000),
-          ),
-        ),
-      ]);
-      const end = await dbSdk.getDocFromServer(projectRef);
-      if (!end.exists() || end.data().revision !== start.data().revision)
-        continue;
-      if (epoch !== myEpoch || loadId !== loadGeneration || !member)
-        return null;
-      const data = validateProject({
-        startDate: start.data().startDate,
-        tasks: taskRows.docs
-          .map((d) => cleanTask(d.data().task))
-          .sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true })),
-        history: events.docs.map((d) => {
-          const e = d.data();
-          return {
-            id: d.id,
-            at: e.createdAt.toDate().toISOString(),
-            actor: e.actor,
-            text: e.text,
-            textEn: e.textEn,
-          };
-        }),
+  const pageSize = 50;
+  let versions = new Map(),
+    pageCursor = null,
+    events = new Map(),
+    more = false,
+    projectData,
+    taskRows;
+  function addEvents(rows) {
+    for (const d of rows) {
+      const e = d.data();
+      events.set(d.id, {
+        id: d.id,
+        at: e.createdAt.toDate().toISOString(),
+        actor: e.actor,
+        text: e.text,
+        textEn: e.textEn,
       });
-      last = {
-        project: data,
-        revision: start.data().revision,
-        updatedAt: start.data().updatedAt.toDate().toISOString(),
-      };
-      onProject(structuredClone(last));
-      return structuredClone(last);
     }
-    throw codeError("dfplan/conflict");
+    if (
+      !pageCursor ||
+      (rows.length && rows.at(-1).data().revision < pageCursor.data().revision)
+    ) {
+      pageCursor = rows.at(-1);
+      more = rows.length === pageSize;
+    }
+  }
+  function publish() {
+    if (!member || !projectData || !taskRows || !historyReady) return;
+    const project = validateProject({
+      startDate: projectData.startDate,
+      tasks: [...taskRows.values()].sort((a, b) =>
+        a.id.localeCompare(b.id, "en", { numeric: true }),
+      ),
+      history: [...events.values()].sort((a, b) => Number(a.id) - Number(b.id)),
+    });
+    last = {
+      project,
+      revision: projectData.revision,
+      taskVersions: Object.fromEntries(versions),
+      moreHistory: more,
+      updatedAt: projectData.updatedAt.toDate().toISOString(),
+    };
+    onProject(structuredClone(last));
+    return structuredClone(last);
+  }
+  let historyReady = false;
+  function watch(user, myEpoch) {
+    const listen = (ref, apply) =>
+      dbSdk.onSnapshot(
+        ref,
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (
+            myEpoch !== epoch ||
+            snap.metadata.fromCache ||
+            snap.metadata.hasPendingWrites
+          )
+            return;
+          try {
+            apply(snap);
+            publish();
+          } catch (error) {
+            onError(error);
+          }
+        },
+        (error) => {
+          if (myEpoch === epoch) denied(user, error);
+        },
+      );
+    const stops = [
+      listen(projectRef, (snap) => {
+        if (!snap.exists()) {
+          onError(codeError("dfplan/not-initialized"));
+          return;
+        }
+        projectData = snap.data();
+      }),
+      listen(tasks, (snap) => {
+        // A skipped local snapshot can consume docChanges. Reconcile against the server-confirmed snapshot.
+        const rows = new Map(),
+          nextVersions = new Map();
+        for (const d of snap.docs) {
+          const v = d.data().revision ?? 0;
+          rows.set(
+            d.id,
+            versions.get(d.id) === v
+              ? taskRows.get(d.id)
+              : cleanTask(d.data().task),
+          );
+          nextVersions.set(d.id, v);
+        }
+        taskRows = rows;
+        versions = nextVersions;
+      }),
+      listen(
+        dbSdk.query(
+          history,
+          dbSdk.orderBy("revision", "desc"),
+          dbSdk.limit(pageSize),
+        ),
+        (snap) => {
+          addEvents(snap.docs);
+          historyReady = true;
+        },
+      ),
+    ];
+    return () => stops.forEach((stop) => stop());
+  }
+  async function load() {
+    if (!member || !auth.currentUser) throw codeError("dfplan/not-admin");
+    const myEpoch = epoch;
+    const row = await dbSdk.getDocFromServer(projectRef);
+    if (epoch !== myEpoch) return;
+    if (!row.exists()) throw codeError("dfplan/not-initialized");
+    const current = await dbSdk.getDocsFromServer(tasks);
+    if (epoch !== myEpoch) return;
+    versions = new Map(current.docs.map((d) => [d.id, d.data().revision ?? 0]));
+    taskRows = new Map(
+      current.docs.map((d) => [d.id, cleanTask(d.data().task)]),
+    );
+    projectData = row.data();
+    return publish();
   }
   function reset() {
     stopAdmin();
@@ -134,7 +225,13 @@ export async function connectBackend(
     member = null;
     guestPeopleAllowed = false;
     last = null;
-    ++loadGeneration;
+    configureWorkspace();
+    workspace = null;
+    versions = new Map();
+    events = new Map();
+    historyReady = false;
+    projectData = taskRows = pageCursor = null;
+    more = false;
   }
   function denied(user, error) {
     ++epoch;
@@ -154,7 +251,7 @@ export async function connectBackend(
     if (
       !data?.active ||
       (user.isAnonymous
-        ? data.role !== "editor" || data.projectKey !== backendConfig.projectKey
+        ? data.role !== "editor" || data.projectKey !== workspace.projectKey
         : !["owner", "admin"].includes(data.role))
     ) {
       denied(user, user.isAnonymous ? codeError("dfplan/link-invalid") : null);
@@ -177,25 +274,7 @@ export async function connectBackend(
       },
       admin: { ...member },
     });
-    if (first)
-      stopProject = dbSdk.onSnapshot(
-        projectRef,
-        { includeMetadataChanges: true },
-        (snap) => {
-          if (
-            snap.metadata.fromCache ||
-            snap.metadata.hasPendingWrites ||
-            myEpoch !== epoch
-          )
-            return;
-          load().catch((error) => {
-            if (myEpoch === epoch) onError(error);
-          });
-        },
-        (error) => {
-          if (myEpoch === epoch) denied(user, error);
-        },
-      );
+    if (first) stopProject = watch(user, myEpoch);
     if (first && onPeople)
       stopPeople = dbSdk.onSnapshot(
         dbSdk.collection(projectRef, "people"),
@@ -251,7 +330,7 @@ export async function connectBackend(
         !data?.active ||
         data.claimedBy ||
         data.expiresAt.toMillis() <= Date.now() ||
-        data.projectKey !== backendConfig.projectKey ||
+        !data.projectKey ||
         data.role !== "editor"
       )
         throw codeError("dfplan/link-invalid");
@@ -321,6 +400,7 @@ export async function connectBackend(
         }
       }
       if (myEpoch !== epoch) return;
+      if (!(await configure(user, myEpoch))) return;
       stopAdmin = dbSdk.onSnapshot(
         dbSdk.doc(db, "dfplanGuests", user.uid),
         { includeMetadataChanges: true },
@@ -350,7 +430,7 @@ export async function connectBackend(
                 )
                   denied(user, codeError("dfplan/link-invalid"));
                 else if (
-                  link.data().projectKey !== backendConfig.projectKey ||
+                  link.data().projectKey !== workspace.projectKey ||
                   link.data().role !== "editor"
                 )
                   denied(user, codeError("dfplan/link-invalid"));
@@ -383,7 +463,7 @@ export async function connectBackend(
     stopAdmin = dbSdk.onSnapshot(
       dbSdk.doc(admins, user.email.toLowerCase()),
       { includeMetadataChanges: true },
-      (snapshot) => {
+      async (snapshot) => {
         if (
           myEpoch !== epoch ||
           snapshot.metadata.fromCache ||
@@ -398,7 +478,7 @@ export async function connectBackend(
             .setDoc(dbSdk.doc(admins, address), {
               email: address,
               displayName:
-                backendConfig.bootstrapDisplayName || "Initial administrator",
+                user.displayName?.slice(0, 120) || "Initial administrator",
               role: "owner",
               active: true,
               createdAt: at,
@@ -409,6 +489,18 @@ export async function connectBackend(
             .catch(() => {
               if (myEpoch === epoch && !member) denied(user);
             });
+          return;
+        }
+        try {
+          if (
+            !member &&
+            snapshot.exists() &&
+            snapshot.data().active &&
+            !(await configure(user, myEpoch))
+          )
+            return;
+        } catch (error) {
+          if (myEpoch === epoch) denied(user, error);
           return;
         }
         useMembership(
@@ -434,6 +526,53 @@ export async function connectBackend(
   );
   return {
     refresh: load,
+    async fullHistory() {
+      if (!member || !last) throw codeError("dfplan/not-admin");
+      const myEpoch = epoch,
+        revision = last.revision;
+      const rows = [];
+      let cursor;
+      do {
+        const page = await dbSdk.getDocsFromServer(
+          dbSdk.query(
+            history,
+            dbSdk.orderBy("revision", "desc"),
+            ...(cursor ? [dbSdk.startAfter(cursor)] : []),
+            dbSdk.limit(pageSize),
+          ),
+        );
+        if (myEpoch !== epoch || last?.revision !== revision)
+          throw codeError("dfplan/conflict");
+        for (const d of page.docs) {
+          const e = d.data();
+          rows.push({
+            id: d.id,
+            at: e.createdAt.toDate().toISOString(),
+            actor: e.actor,
+            text: e.text,
+            textEn: e.textEn,
+          });
+        }
+        cursor = page.docs.length === pageSize ? page.docs.at(-1) : null;
+      } while (cursor);
+      return rows.reverse();
+    },
+    async olderHistory() {
+      if (!member || !more || !pageCursor) return;
+      const myEpoch = epoch;
+      const page = await dbSdk.getDocsFromServer(
+        dbSdk.query(
+          history,
+          dbSdk.orderBy("revision", "desc"),
+          dbSdk.startAfter(pageCursor),
+          dbSdk.limit(pageSize),
+        ),
+      );
+      if (myEpoch !== epoch) return;
+      addEvents(page.docs);
+      more = page.docs.length === pageSize;
+      publish();
+    },
     async getPricing() {
       const myEpoch = epoch;
       if (!member || !auth.currentUser) throw codeError("dfplan/not-admin");
@@ -533,7 +672,7 @@ export async function connectBackend(
           updatedAt: at,
           updatedBy: uid,
         });
-        for (const task of seedTasks)
+        for (const task of seedTasks.map(workspaceTask))
           transaction.set(dbSdk.doc(tasks, task.id), {
             task: cleanTask(task, false),
             revision: 0,
@@ -550,7 +689,7 @@ export async function connectBackend(
           createdAt: at,
         });
       });
-      return load();
+      return;
     },
     async save(project, expectedRevision, text, textEn) {
       validateProject(project);
@@ -559,6 +698,7 @@ export async function connectBackend(
       const actor = { ...member },
         uid = auth.currentUser.uid,
         email = auth.currentUser.email || "",
+        expectedTasks = new Map(versions),
         baseline = structuredClone(last.project),
         myEpoch = epoch;
       if (baseline.tasks.some((t) => !project.tasks.some((n) => n.id === t.id)))
@@ -579,16 +719,32 @@ export async function connectBackend(
             ),
         );
       if (!changed.length && project.startDate === baseline.startDate)
-        return load();
+        return structuredClone(last);
       await dbSdk.runTransaction(db, async (transaction) => {
         const snapshot = await transaction.get(projectRef);
-        if (!snapshot.exists() || snapshot.data().revision !== expectedRevision)
-          throw codeError("dfplan/conflict");
+        if (!snapshot.exists()) throw codeError("dfplan/conflict");
         if (myEpoch !== epoch || !member) throw codeError("dfplan/not-admin");
-        const revision = expectedRevision + 1,
+        const revision = snapshot.data().revision + 1,
           updatedAt = dbSdk.serverTimestamp();
+        const datesChanged = project.startDate !== baseline.startDate;
+        if (datesChanged && snapshot.data().startDate !== baseline.startDate)
+          throw codeError("dfplan/conflict");
+        await Promise.all(
+          changed.map(async (task) => {
+            const row = await transaction.get(dbSdk.doc(tasks, task.id));
+            if (
+              (row.exists() ? (row.data().revision ?? 0) : undefined) !==
+              expectedTasks.get(task.id)
+            )
+              throw codeError("dfplan/conflict");
+          }),
+        );
+        if (myEpoch !== epoch || auth.currentUser?.uid !== uid)
+          throw codeError("dfplan/not-admin");
         transaction.update(projectRef, {
-          startDate: project.startDate,
+          startDate: datesChanged
+            ? project.startDate
+            : snapshot.data().startDate,
           revision,
           updatedAt,
           updatedBy: uid,
@@ -610,13 +766,12 @@ export async function connectBackend(
           createdAt: updatedAt,
         });
       });
-      return load();
+      return;
     },
     async appendAudit(expectedRevision, text, textEn) {
       if (!member || !last || !auth.currentUser)
         throw codeError("dfplan/not-admin");
-      if (last.project.history.length >= 5000)
-        throw codeError("dfplan/history-limit");
+
       if (
         [text, textEn].some(
           (value) =>
@@ -634,7 +789,7 @@ export async function connectBackend(
           throw codeError("dfplan/conflict");
         if (myEpoch !== epoch || !member || auth.currentUser?.uid !== uid)
           throw codeError("dfplan/not-admin");
-        const revision = expectedRevision + 1,
+        const revision = snapshot.data().revision + 1,
           updatedAt = dbSdk.serverTimestamp();
         // Existing project/history schema and consistentCommit rule; no task writes.
         transaction.update(projectRef, { revision, updatedAt, updatedBy: uid });
@@ -648,7 +803,7 @@ export async function connectBackend(
           createdAt: updatedAt,
         });
       });
-      return load();
+      return structuredClone(last);
     },
     async listPeople() {
       if (!member) throw codeError("dfplan/not-admin");
@@ -765,7 +920,7 @@ export async function connectBackend(
         }))
         .sort((a, b) => b.createdAt - a.createdAt);
     },
-    async createPatrickLink() {
+    async createGuestLink() {
       if (member?.role !== "owner" || !auth.currentUser)
         throw codeError("dfplan/not-admin");
       const bytes = crypto.getRandomValues(new Uint8Array(32)),
@@ -775,9 +930,9 @@ export async function connectBackend(
           .replaceAll("=", "");
       const at = dbSdk.serverTimestamp();
       await dbSdk.setDoc(dbSdk.doc(db, "dfplanInvites", token), {
-        displayName: "Patrick",
+        displayName: workspace.guestDisplayName || "Guest",
         canManagePeople: true,
-        projectKey: backendConfig.projectKey,
+        projectKey: workspace.projectKey,
         role: "editor",
         active: true,
         claimedBy: "",

@@ -1,16 +1,13 @@
 import { store } from "./store.mjs";
 import { commands } from "./command-bus.mjs";
-import { commitProject } from "./actions.mjs";
+import { commitProject,getStoragePort } from "./actions.mjs";
 import { translate } from "../domain/i18n.mjs";
 import { buildHandoverFiles } from "../domain/exports.mjs";
-import { interviewSession } from "./interview-session.mjs";
-import { collectInterviewEntities } from "../domain/interview-model.mjs";
 let readRecordings = () => null,
   installed = false,
   working = false;
 const listeners = new Set();
 const notify = () => listeners.forEach((fn) => fn());
-interviewSession.subscribe(notify);
 export function subscribeHandover(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -35,8 +32,7 @@ export function currentHandoverRole(state = store.getState()) {
 }
 export function handoverSnapshot(projectId = "dfplan") {
   const state = store.getState(),
-    recording = readRecordings(),
-    sample = interviewSession.getState();
+    recording = readRecordings();
   /** @type {Array<Record<string,any>>} */ const clips = (
     recording?.clips || []
   ).map((clip) => ({
@@ -55,17 +51,6 @@ export function handoverSnapshot(projectId = "dfplan") {
     source: "session-recording",
     consent: clip.consent || null,
   }));
-  const hasSample =
-    sample.transcript.length || Object.keys(sample.drafts).length;
-  if (hasSample && state.mode === "demo")
-    clips.push({
-      id: "scripted-sample",
-      transcript: interviewSession.exportText(state.language),
-      draft: interviewSession.draft(state.language).body,
-      entities: collectInterviewEntities(sample.completed),
-      source: "scripted-sample",
-      sensitivity: "family",
-    });
   return {
     ...state,
     projectId:
@@ -110,6 +95,9 @@ export function installHandoverCommands(io) {
       working = true;
       io.status("packing");
       try {
+        if(before.mode==="formal" && role==="owner" && format!=="md" && getStoragePort()?.api?.fullHistory){
+          snapshot.project={...snapshot.project,history:await getStoragePort().api.fullHistory()};
+        }
         const nowIso = new Date().toISOString(),
           exportedBy =
             before.session.user?.email ||

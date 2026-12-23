@@ -32,7 +32,7 @@ const claims = (email) => ({
 const client = (uid = "owner", email = ownerEmail, extra = {}) =>
   env.authenticatedContext(uid, { ...claims(email), ...extra }).firestore();
 const task = {
-  id: "WU-01",
+  id: "TK-01",
   title: "Confirm family contact",
   priority: "P0",
   owner: "Family",
@@ -50,7 +50,7 @@ const task = {
   accepted: false,
   updatedAt: "",
 };
-const projectPath = "dfplanProjects/wu-family";
+const projectPath = "dfplanProjects/demo-project";
 const adminRecord = (
   email,
   displayName = "Admin",
@@ -118,6 +118,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await env.clearFirestore();
+  await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),"dfplanConfig/workspace"),{projectKey:"demo-project"}));
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore(),
       at = Timestamp.now();
@@ -139,7 +140,7 @@ beforeEach(async () => {
       updatedAt: at,
       updatedBy: "bootstrap",
     });
-    await setDoc(doc(db, projectPath + "/tasks/WU-01"), {
+    await setDoc(doc(db, projectPath + "/tasks/TK-01"), {
       task,
       revision: 0,
       updatedAt: at,
@@ -242,7 +243,7 @@ test("disabled member immediately loses backend access and can be re-enabled", a
 test("project changes require an atomic revision and an immutable actor-stamped audit event", async () => {
   const db = client();
   await assertFails(
-    updateDoc(doc(db, projectPath + "/tasks/WU-01"), {
+    updateDoc(doc(db, projectPath + "/tasks/TK-01"), {
       task: { ...task, next: "Bypass" },
     }),
   );
@@ -301,7 +302,7 @@ test("stale writes cannot overwrite another admin revision", async () => {
     commit(db, { revision: 1, changedTask: { ...task, next: "stale" } }),
   );
   assert.equal(
-    (await getDoc(doc(db, projectPath + "/tasks/WU-01"))).data().task.next,
+    (await getDoc(doc(db, projectPath + "/tasks/TK-01"))).data().task.next,
     "Made contact",
   );
 });
@@ -361,7 +362,7 @@ test("calendar dates are validated by the backend", async () => {
 async function clearProject() {
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
-    await deleteDoc(doc(db, projectPath + "/tasks/WU-01"));
+    await deleteDoc(doc(db, projectPath + "/tasks/TK-01"));
     await deleteDoc(doc(db, projectPath));
   });
 }
@@ -379,7 +380,7 @@ function initializeProject(
     updatedAt: at,
     updatedBy: uid,
   });
-  batch.set(doc(db, projectPath + "/tasks/WU-01"), {
+  batch.set(doc(db, projectPath + "/tasks/TK-01"), {
     task,
     revision: 0,
     updatedAt: at,
@@ -420,7 +421,7 @@ test("owner can atomically initialize all ten actions with one backend audit rec
     updatedBy: "owner",
   });
   for (let i = 1; i <= 10; i++) {
-    const id = "WU-" + String(i).padStart(2, "0");
+    const id = "TK-" + String(i).padStart(2, "0");
     batch.set(doc(db, projectPath + "/tasks/" + id), {
       task: { ...task, id },
       revision: 0,
@@ -491,13 +492,13 @@ test("only the configured verified Google account can claim the initial owner on
 });
 
 const inviteId = "A".repeat(43);
-const anonymous = (uid = "patrick-device") =>
+const anonymous = (uid = "guest-device") =>
   env
     .authenticatedContext(uid, { firebase: { sign_in_provider: "anonymous" } })
     .firestore();
 const invitation = (overrides = {}) => ({
-  displayName: "Patrick",
-  projectKey: "wu-family",
+  displayName: "Guest",
+  projectKey: "demo-project",
   role: "editor",
   active: true,
   expiresAt: Timestamp.fromMillis(Date.now() + 86400000),
@@ -513,13 +514,13 @@ async function issueInvite(overrides = {}) {
     setDoc(doc(client(), "dfplanInvites/" + inviteId), invitation(overrides)),
   );
 }
-function redeem(db, uid = "patrick-device", overrides = {}) {
+function redeem(db, uid = "guest-device", overrides = {}) {
   const batch = writeBatch(db),
     at = serverTimestamp();
   batch.set(doc(db, "dfplanGuests/" + uid), {
     uid,
-    displayName: "Patrick",
-    projectKey: "wu-family",
+    displayName: "Guest",
+    projectKey: "demo-project",
     role: "editor",
     active: true,
     inviteId,
@@ -539,14 +540,14 @@ function redeem(db, uid = "patrick-device", overrides = {}) {
 function guestCommit(
   db,
   {
-    actor = "Patrick",
+    actor = "Guest",
     actorEmail = "",
     accepted = false,
     assignee,
     assigneeId,
   } = {},
 ) {
-  const uid = "patrick-device",
+  const uid = "guest-device",
     batch = writeBatch(db),
     at = serverTimestamp();
   batch.update(doc(db, projectPath), {
@@ -555,10 +556,10 @@ function guestCommit(
     updatedAt: at,
     updatedBy: uid,
   });
-  batch.set(doc(db, projectPath + "/tasks/WU-01"), {
+  batch.set(doc(db, projectPath + "/tasks/TK-01"), {
     task: {
       ...task,
-      next: "Patrick updated the shared action",
+      next: "Guest updated the shared action",
       ...(assignee !== undefined ? { assignee } : {}),
       ...(assigneeId !== undefined ? { assigneeId } : {}),
       status: accepted ? "已完成" : "进行中",
@@ -578,7 +579,7 @@ function guestCommit(
   });
   return batch.commit();
 }
-test("only the owner can issue a bounded one-time Patrick invitation", async () => {
+test("only the owner can issue a bounded one-time Guest invitation", async () => {
   await assertFails(
     setDoc(
       doc(client("member", adminEmail), "dfplanInvites/" + inviteId),
@@ -627,13 +628,13 @@ test("one-time invitation binds to one anonymous device and permits audited edit
   await assertFails(getDocs(collection(db, "dfplanAdmins")));
   await assertFails(
     setDoc(
-      doc(db, "dfplanAdmins/patrick@example.com"),
-      adminRecord("patrick@example.com"),
+      doc(db, "dfplanAdmins/guest@example.com"),
+      adminRecord("guest@example.com"),
     ),
   );
   await assertFails(getDoc(doc(db, "dfplanProjects/other")));
   await assertFails(
-    updateDoc(doc(db, "dfplanGuests/patrick-device"), {
+    updateDoc(doc(db, "dfplanGuests/guest-device"), {
       active: true,
       role: "admin",
     }),
@@ -644,21 +645,21 @@ test("invitation requires atomic claim and cannot elevate identity or role", asy
   const db = anonymous();
   await assertFails(
     updateDoc(doc(db, "dfplanInvites/" + inviteId), {
-      claimedBy: "patrick-device",
+      claimedBy: "guest-device",
       updatedAt: serverTimestamp(),
-      updatedBy: "patrick-device",
+      updatedBy: "guest-device",
     }),
   );
-  await assertFails(redeem(db, "patrick-device", { displayName: "Owner" }));
-  await assertFails(redeem(db, "patrick-device", { role: "admin" }));
-  await assertFails(redeem(db, "patrick-device", { projectKey: "other" }));
+  await assertFails(redeem(db, "guest-device", { displayName: "Owner" }));
+  await assertFails(redeem(db, "guest-device", { role: "admin" }));
+  await assertFails(redeem(db, "guest-device", { projectKey: "other" }));
   await assertFails(redeem(client(), "owner"));
   await assertSucceeds(redeem(db));
   await assertFails(guestCommit(db, { actor: "Owner" }));
   await assertFails(guestCommit(db, { actorEmail: ownerEmail }));
   await assertFails(guestCommit(db, { accepted: true }));
 });
-test("revoking Patrick's invitation immediately denies existing-device reads and writes", async () => {
+test("revoking Guest's invitation immediately denies existing-device reads and writes", async () => {
   await issueInvite();
   const db = anonymous();
   await assertSucceeds(redeem(db));
@@ -666,7 +667,7 @@ test("revoking Patrick's invitation immediately denies existing-device reads and
     updateDoc(doc(db, "dfplanInvites/" + inviteId), {
       active: false,
       updatedAt: serverTimestamp(),
-      updatedBy: "patrick-device",
+      updatedBy: "guest-device",
     }),
   );
   await assertSucceeds(
@@ -718,7 +719,7 @@ test("activation expiry does not remove an already bound device, while other mem
   });
   await assertSucceeds(getDoc(doc(db, projectPath)));
   await assertFails(
-    getDoc(doc(anonymous("other-device"), "dfplanGuests/patrick-device")),
+    getDoc(doc(anonymous("other-device"), "dfplanGuests/guest-device")),
   );
   await assertFails(getDocs(collection(db, "dfplanGuests")));
 });
@@ -741,12 +742,12 @@ test("optional assignee names are writable without changing responsibility, and 
       },
     }),
   );
-  const saved = (await getDoc(doc(db, projectPath + "/tasks/WU-01"))).data()
+  const saved = (await getDoc(doc(db, projectPath + "/tasks/TK-01"))).data()
     .task;
   assert.equal(saved.assignee, "Alex Example");
   assert.equal(saved.owner, task.owner);
 });
-test("an invited Patrick device can update named assignees under the same project rules", async () => {
+test("an invited Guest device can update named assignees under the same project rules", async () => {
   await issueInvite();
   await addTestPerson();
   const db = anonymous();
@@ -755,14 +756,14 @@ test("an invited Patrick device can update named assignees under the same projec
     guestCommit(db, { assignee: "Alex Example", assigneeId: testPersonId }),
   );
   assert.equal(
-    (await getDoc(doc(db, projectPath + "/tasks/WU-01"))).data().task.assignee,
+    (await getDoc(doc(db, projectPath + "/tasks/TK-01"))).data().task.assignee,
     "Alex Example",
   );
 });
 
 test("older clients cannot drop an imported assignee while an explicit clear remains possible", async () => {
   await env.withSecurityRulesDisabled(async (c) => {
-    await updateDoc(doc(c.firestore(), projectPath + "/tasks/WU-01"), {
+    await updateDoc(doc(c.firestore(), projectPath + "/tasks/TK-01"), {
       task: { ...task, assignee: "Alex Example" },
     });
   });
@@ -772,7 +773,7 @@ test("older clients cannot drop an imported assignee while an explicit clear rem
   );
   await assertSucceeds(commit(db, { changedTask: { ...task, assignee: "" } }));
   assert.equal(
-    (await getDoc(doc(db, projectPath + "/tasks/WU-01"))).data().task.assignee,
+    (await getDoc(doc(db, projectPath + "/tasks/TK-01"))).data().task.assignee,
     "",
   );
 });
@@ -797,14 +798,14 @@ async function addTestPerson() {
     ),
   );
 }
-test("ordinary members named Patrick can read people but cannot bypass directory permissions", async () => {
+test("ordinary members named Guest can read people but cannot bypass directory permissions", async () => {
   await issueInvite();
   const guest = anonymous();
   await assertSucceeds(redeem(guest));
   await assertFails(
     setDoc(
       doc(guest, projectPath + "/people/" + testPersonId),
-      testPerson("patrick-device"),
+      testPerson("guest-device"),
     ),
   );
   await assertFails(
@@ -828,7 +829,7 @@ test("ordinary members named Patrick can read people but cannot bypass directory
     updateDoc(doc(guest, projectPath + "/people/" + testPersonId), {
       active: false,
       updatedAt: serverTimestamp(),
-      updatedBy: "patrick-device",
+      updatedBy: "guest-device",
     }),
   );
   await assertSucceeds(
@@ -853,43 +854,43 @@ test("ordinary members named Patrick can read people but cannot bypass directory
   );
 });
 
-test("an owner-authorized Patrick invitation can create, remove and restore people only", async () => {
+test("an owner-authorized Guest invitation can create, remove and restore people only", async () => {
   await issueInvite({ canManagePeople: true });
   const db = anonymous();
   await assertSucceeds(redeem(db));
   const ref = doc(db, projectPath + "/people/" + testPersonId);
-  const beforeTask = (await getDoc(doc(client(), projectPath + "/tasks/WU-01"))).data();
+  const beforeTask = (await getDoc(doc(client(), projectPath + "/tasks/TK-01"))).data();
   const beforeHistory = (await getDocs(collection(client(), projectPath + "/history"))).docs.map(d => d.data());
-  await assertSucceeds(setDoc(ref, testPerson("patrick-device")));
+  await assertSucceeds(setDoc(ref, testPerson("guest-device")));
   for (const active of [false, true])
-    await assertSucceeds(updateDoc(ref, { active, updatedAt: serverTimestamp(), updatedBy: "patrick-device" }));
+    await assertSucceeds(updateDoc(ref, { active, updatedAt: serverTimestamp(), updatedBy: "guest-device" }));
   await assertFails(deleteDoc(ref));
-  assert.deepEqual((await getDoc(doc(client(), projectPath + "/tasks/WU-01"))).data(), beforeTask);
+  assert.deepEqual((await getDoc(doc(client(), projectPath + "/tasks/TK-01"))).data(), beforeTask);
   assert.deepEqual((await getDocs(collection(client(), projectPath + "/history"))).docs.map(d => d.data()), beforeHistory);
   await assertFails(getDocs(collection(db, "dfplanAdmins")));
   await assertFails(setDoc(doc(db, "dfplanAdmins/new@example.com"), adminRecord("new@example.com")));
   await assertFails(updateDoc(doc(db, "dfplanAdmins/" + adminEmail), { active: false }));
   await assertFails(setDoc(doc(db, "dfplanInvites/" + "B".repeat(43)), invitation({ canManagePeople: true })));
-  await assertFails(updateDoc(doc(db, "dfplanInvites/" + inviteId), { active: false, updatedAt: serverTimestamp(), updatedBy: "patrick-device" }));
+  await assertFails(updateDoc(doc(db, "dfplanInvites/" + inviteId), { active: false, updatedAt: serverTimestamp(), updatedBy: "guest-device" }));
   // Owner can withdraw only this capability without ending task access.
   await assertSucceeds(updateDoc(doc(client(), "dfplanInvites/" + inviteId), {
     canManagePeople: false, updatedAt: serverTimestamp(), updatedBy: "owner",
   }));
   await assertSucceeds(getDoc(ref));
-  await assertFails(updateDoc(ref, { active: false, updatedAt: serverTimestamp(), updatedBy: "patrick-device" }));
+  await assertFails(updateDoc(ref, { active: false, updatedAt: serverTimestamp(), updatedBy: "guest-device" }));
 });
 
 test("guests cannot forge people permission on invitations, redemption or membership records", async () => {
   await issueInvite();
   const db = anonymous();
-  await assertFails(redeem(db, "patrick-device", { canManagePeople: true }));
+  await assertFails(redeem(db, "guest-device", { canManagePeople: true }));
   await assertFails(updateDoc(doc(db, "dfplanInvites/" + inviteId), {
-    canManagePeople: true, updatedAt: serverTimestamp(), updatedBy: "patrick-device",
+    canManagePeople: true, updatedAt: serverTimestamp(), updatedBy: "guest-device",
   }));
   await assertSucceeds(redeem(db));
-  await assertFails(updateDoc(doc(db, "dfplanGuests/patrick-device"), { canManagePeople: true }));
+  await assertFails(updateDoc(doc(db, "dfplanGuests/guest-device"), { canManagePeople: true }));
   await assertFails(updateDoc(doc(db, "dfplanInvites/" + inviteId), {
-    canManagePeople: true, updatedAt: serverTimestamp(), updatedBy: "patrick-device",
+    canManagePeople: true, updatedAt: serverTimestamp(), updatedBy: "guest-device",
   }));
 });
 
@@ -898,18 +899,18 @@ test("directory permission requires the active bound invitation and membership, 
   const db = anonymous();
   await assertSucceeds(redeem(db));
   await env.withSecurityRulesDisabled(async c => {
-    await updateDoc(doc(c.firestore(), "dfplanGuests/patrick-device"), { displayName: "Other label" });
+    await updateDoc(doc(c.firestore(), "dfplanGuests/guest-device"), { displayName: "Other label" });
   });
   const ref = doc(db, projectPath + "/people/" + testPersonId);
-  await assertSucceeds(setDoc(ref, testPerson("patrick-device")));
+  await assertSucceeds(setDoc(ref, testPerson("guest-device")));
   for (const [path, value, restored] of [
-    ["dfplanGuests/patrick-device", { active: false }, { active: true }],
-    ["dfplanInvites/" + inviteId, { claimedBy: "another-device" }, { claimedBy: "patrick-device" }],
-    ["dfplanInvites/" + inviteId, { projectKey: "other" }, { projectKey: "wu-family" }],
+    ["dfplanGuests/guest-device", { active: false }, { active: true }],
+    ["dfplanInvites/" + inviteId, { claimedBy: "another-device" }, { claimedBy: "guest-device" }],
+    ["dfplanInvites/" + inviteId, { projectKey: "other" }, { projectKey: "demo-project" }],
     ["dfplanInvites/" + inviteId, { active: false }, { active: true }],
   ]) {
     await env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore(), path), value));
-    await assertFails(updateDoc(ref, { active: false, updatedAt: serverTimestamp(), updatedBy: "patrick-device" }));
+    await assertFails(updateDoc(ref, { active: false, updatedAt: serverTimestamp(), updatedBy: "guest-device" }));
     await env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore(), path), restored));
   }
 });
@@ -974,7 +975,7 @@ test("new assignments require an active directory person, while removed people's
     }),
   );
   await env.withSecurityRulesDisabled(async (c) => {
-    await updateDoc(doc(c.firestore(), projectPath + "/tasks/WU-01"), {
+    await updateDoc(doc(c.firestore(), projectPath + "/tasks/TK-01"), {
       task: { ...task, assignee: "Alex Example", assigneeId: testPersonId },
     });
   });
@@ -1014,10 +1015,10 @@ test('anonymous/demo, unapproved and disabled Google accounts cannot read or edi
  await env.withSecurityRulesDisabled(async c=>updateDoc(doc(c.firestore(),'dfplanAdmins/'+adminEmail),{active:false}));
  await assertFails(priceCommit(client('admin',adminEmail),'admin',2));
 });
-test('Patrick and personnel-enabled Patrick are read-only for prices and pricing history',async()=>{
+test('Guest and personnel-enabled Guest are read-only for prices and pricing history',async()=>{
  await assertSucceeds(priceCommit(client()));await issueInvite({canManagePeople:true});const db=anonymous();await assertSucceeds(redeem(db));
  await assertSucceeds(getDoc(doc(db,pricingPath)));await assertSucceeds(getDoc(doc(db,pricingPath+'/versions/1')));
- await assertFails(priceCommit(db,'patrick-device',2));await assertFails(deleteDoc(doc(db,pricingPath)));
+ await assertFails(priceCommit(db,'guest-device',2));await assertFails(deleteDoc(doc(db,pricingPath)));
 });
 test('pricing rejects missing audit, stale revisions, invalid units/currency and arbitrary fields',async()=>{
  await assertFails(priceCommit(client(),'owner',1,{},false));
@@ -1027,11 +1028,20 @@ test('pricing rejects missing audit, stale revisions, invalid units/currency and
 });
 
 test('handover audit-only revision is allowed by existing rules without a task write and still requires a matching history entry',async()=>{
- const db=client(),ref=doc(db,projectPath+'/tasks/WU-01');
+ const db=client(),ref=doc(db,projectPath+'/tasks/TK-01');
  const before=(await getDoc(ref)).data();
  await assertSucceeds(commit(db,{changedTask:null}));
  assert.deepEqual((await getDoc(ref)).data(),before);
  assert.equal((await getDoc(doc(db,projectPath))).data().revision,1);
  assert.equal((await getDoc(doc(db,projectPath+'/history/1'))).exists(),true);
  await assertFails(commit(db,{revision:2,changedTask:null,includeAudit:false}));
+});
+
+test("workspace configuration is restricted to members, never client-writable", async()=>{
+ const path="dfplanConfig/workspace";
+ await assertSucceeds(getDoc(doc(client(),path)));
+ await assertFails(getDoc(doc(client("unknown","other@example.com"),path)));
+ await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),path)));
+ await assertFails(updateDoc(doc(client(),path),{projectKey:"other"}));
+ await assertFails(getDoc(doc(client(),"dfplanProjects/other")));
 });

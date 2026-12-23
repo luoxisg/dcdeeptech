@@ -13,7 +13,7 @@ const { seedTasks } = await import(
     encodeURIComponent(await readFile(new URL("src/domain/seed-tasks.mjs", root), "utf8"))
 );
 const token = "A".repeat(43),
-  project = "dfplanProjects/wu-family";
+  project = "dfplanProjects/demo-project";
 const tick = async () => {
   for (let i = 0; i < 12; i++) await new Promise((r) => setTimeout(r, 0));
 };
@@ -24,13 +24,14 @@ async function harness({
   claimed = false,
   directory = false,
   canManagePeople = false,
-  googleRole = "owner",
+  googleRole = "owner",eventCount=0,
 } = {}) {
   const time = (millis = Date.now()) => ({
     toMillis: () => millis,
     toDate: () => new Date(millis),
   });
   const records = new Map([
+    ["dfplanConfig/workspace",{projectKey:"demo-project",taskPrefix:"TK"}],
     [project, { startDate: "", revision: 0, updatedAt: time() }],
     [
       "dfplanAdmins/owner@example.com",
@@ -44,13 +45,13 @@ async function harness({
     [
       "dfplanInvites/" + token,
       {
-        displayName: "Patrick",
+        displayName: "Guest",
         canManagePeople,
-        projectKey: "wu-family",
+        projectKey: "demo-project",
         role: "editor",
         active: true,
         expiresAt: time(Date.now() + 86400000),
-        claimedBy: claimed ? "patrick-device" : "",
+        claimedBy: claimed ? "guest-device" : "",
         createdAt: time(),
       },
     ],
@@ -60,9 +61,9 @@ async function harness({
     ]),
   ]);
   if (claimed)
-    records.set("dfplanGuests/patrick-device", {
-      displayName: "Patrick",
-      projectKey: "wu-family",
+    records.set("dfplanGuests/guest-device", {
+      displayName: "Guest",
+      projectKey: "demo-project",
       role: "editor",
       active: true,
       inviteId: token,
@@ -73,11 +74,15 @@ async function harness({
   let signIns = 0,
     localPersistence = false;
   const ref = (path) => ({ path });
+  for(let revision=1;revision<=eventCount;revision++)records.set(project+"/history/"+revision,{revision,actor:"Guest",text:"event",textEn:"event",createdAt:time()});
   const snap = (r) =>
-    r.path === project + "/people"
+    ["/people","/tasks","/history"].some(s=>r.path===project+s)
       ? {
           docs: [...records.keys()]
             .filter((p) => p.startsWith(r.path + "/"))
+            .filter(p=>!r.cursor || records.get(p).revision<r.cursor)
+            .sort((a,b)=>(records.get(b).revision||0)-(records.get(a).revision||0))
+            .slice(0,r.limit)
             .map((p) => ({
               id: p.split("/").at(-1),
               data: () => records.get(p),
@@ -102,7 +107,7 @@ async function harness({
   const emitAuth = () => {
     for (const cb of authListeners) queueMicrotask(() => cb(auth.currentUser));
   };
-  const anonymous = { uid: "patrick-device", email: null, isAnonymous: true };
+  const anonymous = { uid: "guest-device", email: null, isAnonymous: true };
   const authSdk = {
     getAuth: () => auth,
     browserLocalPersistence: "LOCAL",
@@ -137,13 +142,14 @@ async function harness({
       ref([base.path, ...parts].filter(Boolean).join("/")),
     collection: (base, ...parts) =>
       ref([base.path, ...parts].filter(Boolean).join("/")),
-    query: (r) => r,
+    query: (r,...opts) => Object.assign({},r,...opts),
+    startAfter:d=>({cursor:d.data().revision}),
     orderBy: () => null,
-    limit: () => null,
+    limit: n => ({limit:n}),
     serverTimestamp: () => time(),
     Timestamp: { fromMillis: time },
     getDocFromServer: async (r) => snap(r),
-    getDocsFromServer: async (r) => ({
+    getDocsFromServer: async (r) => r.path===project+"/history"?snap(r):({
       docs: [...records.keys()]
         .filter(
           (p) =>
@@ -227,10 +233,10 @@ async function harness({
     initialLocation,
   };
 }
-test("Patrick clicks once to claim, saves with his own audit identity, and revocation clears access", async () => {
+test("Guest clicks once to claim, saves with his own audit identity, and revocation clears access", async () => {
   const h = await harness({ hash: "#invite=" + token });
   assert.equal(h.sessions.at(-1).phase, "invited");
-  assert.equal(h.records.has("dfplanGuests/patrick-device"), false);
+  assert.equal(h.records.has("dfplanGuests/guest-device"), false);
   assert.equal(location.hash, "");
   assert.equal(h.persistence(), true);
   await h.client.loginWithLink();
@@ -240,19 +246,19 @@ test("Patrick clicks once to claim, saves with his own audit identity, and revoc
   assert.equal(h.sessions.at(-1).admin.role, "editor");
   assert.equal(
     h.records.get("dfplanInvites/" + token).claimedBy,
-    "patrick-device",
+    "guest-device",
   );
   assert.equal(h.projects.at(-1).project.tasks.length, 10);
   const next = structuredClone(h.projects.at(-1).project);
-  next.tasks[0].next = "Patrick added a family memory";
+  next.tasks[0].next = "Guest added a family memory";
   next.tasks[0].assignee = "Alex Example";
   await h.client.save(next, 0, "修改行动", "Updated action");
   await tick();
   assert.equal(
-    h.records.get(project + "/tasks/WU-01").task.assignee,
+    h.records.get(project + "/tasks/TK-01").task.assignee,
     "Alex Example",
   );
-  assert.equal(h.records.get(project + "/history/1").actor, "Patrick");
+  assert.equal(h.records.get(project + "/history/1").actor, "Guest");
   assert.equal(h.records.get(project + "/history/1").actorEmail, "");
   await assert.rejects(
     h.client.listAdmins(),
@@ -263,7 +269,7 @@ test("Patrick clicks once to claim, saves with his own audit identity, and revoc
     (e) => e.code === "dfplan/not-admin",
   );
   await assert.rejects(
-    h.client.createPatrickLink(),
+    h.client.createGuestLink(),
     (e) => e.code === "dfplan/not-admin",
   );
   h.records.get("dfplanInvites/" + token).active = false;
@@ -274,7 +280,7 @@ test("Patrick clicks once to claim, saves with his own audit identity, and revoc
 });
 test("the same browser returns directly without reusing the invitation or creating another anonymous user", async () => {
   const h = await harness({
-    user: { uid: "patrick-device", email: null, isAnonymous: true },
+    user: { uid: "guest-device", email: null, isAnonymous: true },
     claimed: true,
   });
   assert.equal(h.sessions.at(-1).phase, "ready");
@@ -285,7 +291,7 @@ test("the same browser returns directly without reusing the invitation or creati
   await tick();
   assert.equal(h.sessions.at(-1).phase, "signed-out");
 });
-test("Google owner access stays available and creates or revokes private Patrick links", async () => {
+test("Google owner access stays available and creates or revokes private Guest links", async () => {
   const h = await harness({
     user: {
       uid: "owner",
@@ -296,7 +302,7 @@ test("Google owner access stays available and creates or revokes private Patrick
     },
   });
   assert.equal(h.sessions.at(-1).admin.role, "owner");
-  const link = await h.client.createPatrickLink();
+  const link = await h.client.createGuestLink();
   const newToken = new URLSearchParams(new URL(link).hash.slice(1)).get(
     "invite",
   );
@@ -313,29 +319,29 @@ test("a used invitation on a different browser does not create a membership or l
   await tick();
   assert.equal(h.sessions.at(-1).phase, "denied");
   assert.equal(h.projects.length, 0);
-  assert.equal(h.records.has("dfplanGuests/patrick-device"), false);
+  assert.equal(h.records.has("dfplanGuests/guest-device"), false);
 });
 
 test("editing an older task with an empty assignee preserves its legacy task schema", async () => {
   const h = await harness({
-    user: { uid: "patrick-device", email: null, isAnonymous: true },
+    user: { uid: "guest-device", email: null, isAnonymous: true },
     claimed: true,
   });
-  delete h.records.get(project + "/tasks/WU-01").task.assignee;
+  delete h.records.get(project + "/tasks/TK-01").task.assignee;
   await h.client.reload();
   const next = structuredClone(h.projects.at(-1).project);
   next.tasks[0].next = "A progress edit before the name migration";
   next.tasks[0].assignee = "";
   await h.client.save(next, 0, "Progress", "Progress");
   assert.equal(
-    Object.hasOwn(h.records.get(project + "/tasks/WU-01").task, "assignee"),
+    Object.hasOwn(h.records.get(project + "/tasks/TK-01").task, "assignee"),
     false,
   );
 });
 
 test("stewardship records survive cloud save and reload without changing progress", async () => {
   const h = await harness({
-    user: { uid: "patrick-device", email: null, isAnonymous: true },
+    user: { uid: "guest-device", email: null, isAnonymous: true },
     claimed: true,
   });
   const next = structuredClone(h.projects.at(-1).project);
@@ -360,19 +366,19 @@ test("stewardship records survive cloud save and reload without changing progres
 
 test("an intentional assignee clear is explicit so the backend can distinguish an older client", async () => {
   const h = await harness({
-    user: { uid: "patrick-device", email: null, isAnonymous: true },
+    user: { uid: "guest-device", email: null, isAnonymous: true },
     claimed: true,
   });
-  h.records.get(project + "/tasks/WU-01").task.assignee = "Alex Example";
+  h.records.get(project + "/tasks/TK-01").task.assignee = "Alex Example";
   await h.client.reload();
   const next = structuredClone(h.projects.at(-1).project);
   next.tasks[0].assignee = "";
   await h.client.save(next, 0, "Clear person", "Clear person");
   assert.equal(
-    Object.hasOwn(h.records.get(project + "/tasks/WU-01").task, "assignee"),
+    Object.hasOwn(h.records.get(project + "/tasks/TK-01").task, "assignee"),
     true,
   );
-  assert.equal(h.records.get(project + "/tasks/WU-01").task.assignee, "");
+  assert.equal(h.records.get(project + "/tasks/TK-01").task.assignee, "");
 });
 
 test("Google owner directory changes stream independently while existing task assignments stay unchanged", async () => {
@@ -387,7 +393,7 @@ test("Google owner directory changes stream independently while existing task as
     },
   });
   assert.deepEqual(h.peopleEvents.at(-1), []);
-  const before = JSON.stringify(h.records.get(project + "/tasks/WU-01"));
+  const before = JSON.stringify(h.records.get(project + "/tasks/TK-01"));
   const id = await h.client.addPerson("Alex Example", "Archives");
   await tick();
   assert.match(id, /^[a-f0-9]{64}$/);
@@ -399,7 +405,7 @@ test("Google owner directory changes stream independently while existing task as
   await h.client.setPersonActive(id, false);
   await tick();
   assert.equal(h.peopleEvents.at(-1)[0].active, false);
-  assert.equal(JSON.stringify(h.records.get(project + "/tasks/WU-01")), before);
+  assert.equal(JSON.stringify(h.records.get(project + "/tasks/TK-01")), before);
   await assert.rejects(
     h.client.addPerson("Alex Example", "Other"),
     (e) => e.code === "dfplan/person-removed",
@@ -414,10 +420,10 @@ test("Google owner directory changes stream independently while existing task as
   await tick();
   assert.equal(h.peopleEvents.length, count);
 });
-test("an ordinary invitation named Patrick cannot add, remove or restore personnel through the real client", async () => {
+test("an ordinary invitation named Guest cannot add, remove or restore personnel through the real client", async () => {
   const h = await harness({
     directory: true,
-    user: { uid: "patrick-device", email: null, isAnonymous: true },
+    user: { uid: "guest-device", email: null, isAnonymous: true },
     claimed: true,
   });
   assert.deepEqual(await h.client.listPeople(), []);
@@ -437,9 +443,9 @@ test("an ordinary invitation named Patrick cannot add, remove or restore personn
   );
 });
 
-test("authorized Patrick manages people using a protected invitation, without admin or invitation powers", async () => {
+test("authorized Guest manages people using a protected invitation, without admin or invitation powers", async () => {
   const h = await harness({ directory: true, canManagePeople: true,
-    user: { uid: "patrick-device", email: null, isAnonymous: true }, claimed: true });
+    user: { uid: "guest-device", email: null, isAnonymous: true }, claimed: true });
   assert.equal(h.sessions.at(-1).admin.canManagePeople, true);
   assert.ok(roster(h.sessions.at(-1)).includes('data-cmd="person-dialog"'));
   const id = await h.client.addPerson("Alex Example", "Archives");
@@ -447,7 +453,7 @@ test("authorized Patrick manages people using a protected invitation, without ad
   await h.client.setPersonActive(id, true);
   assert.equal(h.records.get(project + "/people/" + id).active, true);
   for (const operation of [() => h.client.listAdmins(), () => h.client.addAdmin("new@example.com", "New"),
-    () => h.client.setAdminActive("owner@example.com", false), () => h.client.createPatrickLink(),
+    () => h.client.setAdminActive("owner@example.com", false), () => h.client.createGuestLink(),
     () => h.client.listInvites(), () => h.client.revokeInvite(token)])
     await assert.rejects(operation, e => e.code === "dfplan/not-admin");
   h.records.get("dfplanInvites/" + token).canManagePeople = false;
@@ -459,17 +465,17 @@ test("authorized Patrick manages people using a protected invitation, without ad
   await assert.rejects(h.client.addPerson("Other", ""), e => e.code === "dfplan/not-admin");
   await assert.rejects(h.client.setPersonActive(id, false), e => e.code === "dfplan/not-admin");
   // A guest membership field cannot grant the permission back.
-  h.records.get("dfplanGuests/patrick-device").canManagePeople = true;
-  h.emit("dfplanGuests/patrick-device");
+  h.records.get("dfplanGuests/guest-device").canManagePeople = true;
+  h.emit("dfplanGuests/guest-device");
   await tick();
   assert.equal(h.sessions.at(-1).admin.canManagePeople, false);
 });
 
 test("an authorized invitation remains effective after a display-name change and loses access on revocation", async () => {
   const h = await harness({ directory: true, canManagePeople: true,
-    user: { uid: "patrick-device", email: null, isAnonymous: true }, claimed: true });
-  h.records.get("dfplanGuests/patrick-device").displayName = "Different display name";
-  h.emit("dfplanGuests/patrick-device");
+    user: { uid: "guest-device", email: null, isAnonymous: true }, claimed: true });
+  h.records.get("dfplanGuests/guest-device").displayName = "Different display name";
+  h.emit("dfplanGuests/guest-device");
   await tick();
   const id = await h.client.addPerson("Example", "");
   h.records.get("dfplanInvites/" + token).active = false;
@@ -504,7 +510,7 @@ test('Google administrators publish pricing atomically with revision history; st
  await assert.rejects(h.client.savePricing({...defaultUnitRates,page:300},0,'Stale edit'),{code:'dfplan/pricing-conflict'});
  assert.equal(JSON.stringify([...h.records].filter(([p])=>p.startsWith(project+'/tasks/')||p.startsWith(project+'/history/'))),beforeTasks);
 });
-test('Patrick can read published pricing but cannot publish it even with personnel permission',async()=>{
+test('Guest can read published pricing but cannot publish it even with personnel permission',async()=>{
  const h=await harness({hash:'#invite='+token,canManagePeople:true});await h.client.loginWithLink();await tick();
  const {defaultUnitRates}=await import('../../dfplan/unit-pricing.mjs');
  h.records.set(project+'/settings/digitizationPricing',{currency:'SGD',rates:{...defaultUnitRates},revision:1});
@@ -523,9 +529,37 @@ test('handover audit appends an existing-schema revision/history entry without m
  assert.equal(h.records.has(project+'/history/2'),false);
 });
 test('authorized editor audit retains existing membership restrictions and fails after revocation',async()=>{
- const h=await harness({user:{uid:'patrick-device',email:null,isAnonymous:true},claimed:true});
- await h.client.appendAudit(0,'请求下载数采移交包 editor json','Requested handover editor json');assert.equal(h.records.get(project+'/history/1').actor,'Patrick');
+ const h=await harness({user:{uid:'guest-device',email:null,isAnonymous:true},claimed:true});
+ await h.client.appendAudit(0,'请求下载数采移交包 editor json','Requested handover editor json');assert.equal(h.records.get(project+'/history/1').actor,'Guest');
  h.records.get('dfplanInvites/'+token).active=false;h.emit('dfplanInvites/'+token);await tick();
  await assert.rejects(h.client.appendAudit(1,'Denied','Denied'),{code:'dfplan/not-admin'});
  assert.equal(h.records.has(project+'/history/2'),false);
+});
+
+test("different task commits merge, while a stale edit to the same task conflicts",async()=>{
+ const h=await harness({user:{uid:"guest-device",email:null,isAnonymous:true},claimed:true});
+ const next=structuredClone(h.projects.at(-1).project);
+ const other=h.records.get(project+"/tasks/TK-02");
+ other.task.next="external edit";other.revision=1;
+ h.records.get(project).revision=1;
+ next.tasks[0].next="local edit";
+ await h.client.save(next,0,"edit","edit");
+ assert.equal(h.records.get(project+"/tasks/TK-02").task.next,"external edit");
+ assert.equal(h.records.get(project+"/tasks/TK-01").revision,2);
+ const stale=structuredClone(h.projects.at(-1).project);
+ stale.tasks[0].next="stale";
+ h.records.get(project+"/tasks/TK-01").revision=3;
+ await assert.rejects(h.client.save(stale,2,"edit","edit"),{code:"dfplan/conflict"});
+});
+
+test("history pages keep their order and JSON export includes unloaded records",async()=>{
+ const h=await harness({user:{uid:"guest-device",email:null,isAnonymous:true},claimed:true,eventCount:115});
+ assert.equal(h.projects.at(-1).project.history.length,50);
+ await h.client.olderHistory();
+ assert.equal(h.projects.at(-1).project.history.length,100);
+ assert.equal((await h.client.fullHistory()).length,115);
+ await h.client.olderHistory();
+ const last=h.projects.at(-1);
+ assert.equal(last.moreHistory,false);
+ assert.deepEqual(last.project.history.map(r=>Number(r.id)),Array.from({length:115},(_,i)=>i+1));
 });

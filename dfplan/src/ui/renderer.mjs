@@ -1,3 +1,4 @@
+import {userMessage} from "../application/messages.mjs";
 import { store } from "../application/store.mjs";
 import { commands } from "../application/command-bus.mjs";
 import { getStoragePort } from "../application/actions.mjs";
@@ -29,8 +30,6 @@ const dialogs = {
   account: () => import("./dialogs/account.mjs"),
   person: () => import("./dialogs/person.mjs"),
   assertion: () => import("./dialogs/assertion.mjs"),
-  interview: () => import("./dialogs/interview.mjs"),
-  "interview-reset": () => import("./dialogs/interview.mjs"),
   copy: () => import("./dialogs/copy.mjs"),
 };
 /** Four orthogonal mount regions; editing a field never rebuilds its form. */
@@ -119,7 +118,7 @@ export function installRenderer() {
     mount(
       viewport,
       html`<main id="main" tabindex="-1">
-        ${modeNotice(route === "interview")}
+        ${state.ready ? modeNotice(route === "interview") : ""}
         <p class="notice error" data-feedback hidden></p>
         ${content}
       </main>`,
@@ -146,7 +145,7 @@ export function installRenderer() {
       commands
         .run("refresh-pricing")
         .catch((error) =>
-          store.update({ error: String(error.message || error) }),
+          store.update({ error: userMessage(error) }),
         );
   }
   async function renderOverlay(state) {
@@ -237,7 +236,7 @@ export function installRenderer() {
         html`${renderHeader()}
           <p data-live-message class="live-message" role="status"></p>`,
       );
-      mount(tabbar, renderMobileNav());
+      mount(tabbar,state.ready ? renderMobileNav() : html``);
     }
     if (state.view !== previous.view) {
       const url = new URL(location.href);
@@ -259,7 +258,7 @@ export function installRenderer() {
       state.project !== previous.project ||
       state.people !== previous.people ||
       state.filter !== previous.filter ||
-      state.demoPatrick !== previous.demoPatrick ||
+      state.demoGuest !== previous.demoGuest ||
       state.peopleError !== previous.peopleError ||
       state.peopleReady !== previous.peopleReady ||
       state.capture !== previous.capture ||

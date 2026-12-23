@@ -1,6 +1,6 @@
 import { createBrowserTranscription } from "./browser-transcription.mjs";
 /** Audio stays local; optional browser transcription is separately consented. */
-/** @param {{speech?:boolean,language?:string}} [options] */
+/** @param {{speech?:boolean,language?:string,onChunk?:(blob:Blob)=>void}} [options] */
 export function createBrowserRecorder(options = {}) {
   let stream = null,
     recorder = null,
@@ -90,6 +90,7 @@ export function createBrowserRecorder(options = {}) {
         recorder.ondataavailable = (event) => {
           if (cancelled || !event.data?.size) return;
           chunks.push(event.data);
+          options.onChunk?.(event.data);
           bytes += event.data.size;
           if (bytes >= remainingBytes && recorder.state !== "inactive")
             void stop("limit");

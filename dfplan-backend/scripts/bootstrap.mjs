@@ -1,3 +1,4 @@
+import { projectKey,configuredSeed,ensureWorkspace } from "./workspace.mjs";
 // Run manually with Application Default Credentials. Never put credentials in Git.
 import { initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -43,7 +44,7 @@ const { seedTasks } = await import(
 );
 initializeApp({ projectId, credential: applicationDefault() });
 const db = getFirestore(),
-  project = db.doc("dfplanProjects/wu-family"),
+  project = db.doc(`dfplanProjects/${projectKey()}`),
   owner = db.doc("dfplanAdmins/" + email);
 await db.runTransaction(async (tx) => {
   const [projectSnapshot, ownerSnapshot, owners] = await Promise.all([
@@ -74,7 +75,7 @@ await db.runTransaction(async (tx) => {
       updatedAt: at,
       updatedBy: "bootstrap",
     });
-    for (const task of seedTasks)
+    for (const task of configuredSeed(seedTasks))
       tx.create(project.collection("tasks").doc(task.id), {
         task,
         revision: 0,
@@ -83,6 +84,7 @@ await db.runTransaction(async (tx) => {
       });
   }
 });
+await ensureWorkspace(db);
 console.log(
   "Initialization complete. Existing project records were preserved. Sign in with the configured Google account.",
 );

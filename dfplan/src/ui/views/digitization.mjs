@@ -125,7 +125,7 @@ export function render() {
       state.pricing.ready;
   return html`${pageTitle(t("digitization"), s("一阶段现场数字化采集 · 新币预算测算", "Phase 1 on-site digitization · SGD planning"))}
     <section class="panel stack" data-inputdemo-capture>
-      <h2>${s("WU-06 · 老照片与实物采集", "WU-06 Photo & Artifact Studio")}</h2>
+      <h2>${s("老照片与实物采集", "Photo & Artifact Studio")}</h2>
       <p data-inputdemo-summary>
         ${s("正在检测本浏览器中的老照片工作台（inputdemo）数据…", "Checking local browser Photo Studio (inputdemo) archive…")}
       </p>
@@ -232,7 +232,7 @@ export function render() {
               </div>`,
           )}
         </dl>
-        ${editable ? html`<label>${s("修改原因", "Reason for change")}<input name="reason" required maxlength="500" value="${state.pricing.draft?.reason || ""}" /></label><button class="btn btn-primary" type="submit">${s("保存并发布后台单价", "Publish shared rates")}</button>` : html`<p>${s("仅已启用的 Google 管理员可修改。Patrick、普通成员和演示用户只读。", "Only active Google administrators may edit. Patrick, other members and demo users are read-only.")}</p>`}
+        ${editable ? html`<label>${s("修改原因", "Reason for change")}<input name="reason" required maxlength="500" value="${state.pricing.draft?.reason || ""}" /></label><button class="btn btn-primary" type="submit">${s("保存并发布后台单价", "Publish shared rates")}</button>` : html`<p>${s("仅已启用的 Google 管理员可修改。访客、普通成员和演示用户只读。", "Only active Google administrators may edit. Guest, other members and demo users are read-only.")}</p>`}
       </form>
       ${state.mode === "formal" ? html`<button class="btn" data-cmd="refresh-pricing">${s("刷新后台单价", "Refresh shared rates")}</button>` : ""}
     </section>

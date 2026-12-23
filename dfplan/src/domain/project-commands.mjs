@@ -1,3 +1,4 @@
+import { taskCode } from "../domain/workspace.mjs";
 import { validateProject, today } from "./task-schema.mjs";
 import {
   readAssertions,
@@ -57,13 +58,7 @@ export function taskFromFields(project, fields, id, people = []) {
   return validateProject(next);
 }
 export function nextTaskId(tasks) {
-  return (
-    "WU-" +
-    String(
-      Math.max(0, ...tasks.map((t) => Number(t.id.replace("WU-", "")) || 0)) +
-        1,
-    ).padStart(2, "0")
-  );
+  return taskCode(1+Math.max(0,...tasks.map(t=>Number(t.id.split("-").at(-1))||0)));
 }
 export function changeAssertion(project, taskId, assertionId, change) {
   const task = project.tasks.find((t) => t.id === taskId);

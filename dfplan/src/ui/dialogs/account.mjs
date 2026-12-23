@@ -16,7 +16,7 @@ export function render() {
       ${
         state.mode === "demo"
           ? html`<p>
-                ${s("演示版无需登录。Patrick 体验只管理本机示例人员，不获得管理员或正式报价权限。", "The demo needs no sign-in. Patrick preview manages local sample people, without administrator or live-pricing powers.")}
+                ${s("演示版无需登录。访客体验只管理本机示例人员，不获得管理员或正式报价权限。", "The demo needs no sign-in. Guest preview manages local sample people, without administrator or live-pricing powers.")}
               </p>
               <a class="btn full" href="./"
                 >${s("进入正式工作台", "Open the live workspace")}</a
@@ -59,10 +59,10 @@ export function render() {
                 state.session.admin?.role === "owner"
                   ? html`<section class="stack">
                       <h3>
-                        ${s("Patrick 专属邀请", "Patrick’s personal invitation")}
+                        ${s("访客专属邀请", "Guest’s personal invitation")}
                       </h3>
                       <p>
-                        ${s("链接只发给 Patrick，六天内首次启用；换设备需新邀请。", "Send only to Patrick, activate within six days; a new device needs a new invitation.")}
+                        ${s("链接只发给受邀人，六天内首次启用；换设备需新邀请。", "Send only to the intended recipient, activate within six days; a new device needs a new invitation.")}
                       </p>
                       <button class="btn" data-cmd="create-invite">
                         ${s("生成专属链接", "Create personal link")}</button

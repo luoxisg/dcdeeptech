@@ -1,3 +1,4 @@
+import { projectKey,configuredSeed,guestName } from "./workspace.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import {
   normalizePersonName,
@@ -6,7 +7,7 @@ import {
 } from "../../dfplan/people-model.mjs";
 
 export async function syncPeopleFromTasks(db, { email, serverTimestamp }) {
-  const tasks = await db.collection("dfplanProjects/wu-family/tasks").get(),
+  const tasks = await db.collection(`dfplanProjects/${projectKey()}/tasks`).get(),
     names = new Map();
   for (const row of tasks.docs) {
     const task = row.data().task,
@@ -35,7 +36,7 @@ export async function syncPeopleFromTasks(db, { email, serverTimestamp }) {
     const [owner, ...existing] = await Promise.all([
       tx.get(db.doc("dfplanAdmins/" + email)),
       ...planned.map((p) =>
-        tx.get(db.doc("dfplanProjects/wu-family/people/" + p.id)),
+        tx.get(db.doc(`dfplanProjects/${projectKey()}/people/` + p.id)),
       ),
     ]);
     if (
@@ -51,7 +52,7 @@ export async function syncPeopleFromTasks(db, { email, serverTimestamp }) {
     planned.forEach((person, i) => {
       if (existing[i].exists) return;
       const at = serverTimestamp();
-      tx.create(db.doc("dfplanProjects/wu-family/people/" + person.id), {
+      tx.create(db.doc(`dfplanProjects/${projectKey()}/people/` + person.id), {
         displayName: person.displayName,
         nameKey: person.nameKey,
         responsibility: [...person.responsibilities].join("；").slice(0, 240),
@@ -101,7 +102,7 @@ export async function mergeAssignees(
   const checked = parseAssigneeUpdates(
     JSON.stringify(Object.fromEntries(assignments)),
   );
-  const root = db.doc("dfplanProjects/wu-family"),
+  const root = db.doc(`dfplanProjects/${projectKey()}`),
     ownerRef = db.doc("dfplanAdmins/" + email);
   const people = new Map();
   for (const person of parseInitialPeople(JSON.stringify(initialPeople), true)) {
@@ -123,7 +124,7 @@ export async function mergeAssignees(
       tx.get(root),
       tx.get(ownerRef),
       ...checked.map(([id]) =>
-        tx.get(db.doc("dfplanProjects/wu-family/tasks/" + id)),
+        tx.get(db.doc(`dfplanProjects/${projectKey()}/tasks/` + id)),
       ),
     ]);
     if (
@@ -193,13 +194,13 @@ export async function mergeAssignees(
       at = serverTimestamp();
     tx.update(root, { revision, updatedAt: at, updatedBy: "cloud-shell" });
     for (const task of changed)
-      tx.update(db.doc("dfplanProjects/wu-family/tasks/" + task.id), {
+      tx.update(db.doc(`dfplanProjects/${projectKey()}/tasks/` + task.id), {
         task,
         revision,
         updatedAt: at,
         updatedBy: "cloud-shell",
       });
-    tx.create(db.doc("dfplanProjects/wu-family/history/" + revision), {
+    tx.create(db.doc(`dfplanProjects/${projectKey()}/history/` + revision), {
       revision,
       text: `根据手工更新表格更新具体人名（${changed.length}项）`,
       textEn: `Updated named assignees from the edited workbook (${changed.length} actions)`,
@@ -238,7 +239,7 @@ export function parseInitialPeople(raw, allowEmpty = false) {
 export async function verifyPeopleInitialization(db, {
   assignments, initialPeople, inviteId = null, requireExactPeople = false,
 }) {
-  const people = await db.collection("dfplanProjects/wu-family/people").get();
+  const people = await db.collection(`dfplanProjects/${projectKey()}/people`).get();
   if (requireExactPeople && people.docs.length !== initialPeople.length)
     throw Error("Unexpected initial directory count; read-back verification failed.");
   const byId = new Map(people.docs.map(row => [row.id, row.data()]));
@@ -249,7 +250,7 @@ export async function verifyPeopleInitialization(db, {
       throw Error("Private directory read-back verification failed.");
   }
   for (const [id, name] of assignments) {
-    const snapshot = await db.doc("dfplanProjects/wu-family/tasks/" + id).get();
+    const snapshot = await db.doc(`dfplanProjects/${projectKey()}/tasks/` + id).get();
     const task = snapshot.exists ? snapshot.data().task : null;
     if (!task || (task.assignee || "") !== name ||
       (task.assigneeId || "") !== (name ? await personId(name) : ""))
@@ -259,12 +260,12 @@ export async function verifyPeopleInitialization(db, {
     const snapshot = await db.doc("dfplanInvites/" + inviteId).get();
     const invitation = snapshot.exists ? snapshot.data() : null;
     if (!invitation || invitation.active !== true || invitation.canManagePeople !== true ||
-      invitation.projectKey !== "wu-family" || invitation.role !== "editor")
+      invitation.projectKey !== projectKey() || invitation.role !== "editor")
       throw Error("Invitation permission read-back verification failed.");
     if (invitation.claimedBy) {
       const member = await db.doc("dfplanGuests/" + invitation.claimedBy).get();
       if (!member.exists || member.data().active !== true || member.data().inviteId !== inviteId ||
-        member.data().projectKey !== "wu-family" || member.data().role !== "editor")
+        member.data().projectKey !== projectKey() || member.data().role !== "editor")
         throw Error("Bound guest identity read-back verification failed.");
     }
   }
@@ -298,7 +299,7 @@ export async function enableAnonymousAuth({
     });
     if (!response.ok)
       throw Error(
-        `Cannot configure Patrick’s passwordless access (${response.status}).`,
+        `Cannot configure Guest’s passwordless access (${response.status}).`,
       );
     return response.json();
   };
@@ -314,16 +315,16 @@ export async function enableAnonymousAuth({
   }
 }
 
-export async function createPatrickInvitation(
+export async function createGuestInvitation(
   db,
   { serverTimestamp, expiresAt },
 ) {
   const token = randomBytes(32).toString("base64url"),
     at = serverTimestamp();
   await db.doc("dfplanInvites/" + token).create({
-    displayName: "Patrick",
+    displayName: guestName,
     canManagePeople: true,
-    projectKey: "wu-family",
+    projectKey: projectKey(),
     role: "editor",
     active: true,
     expiresAt,
@@ -356,7 +357,7 @@ export async function grantPeopleInvitation(
       throw Error("An active protected owner is required.");
     if (
       !invitation.exists || invitation.data().active !== true ||
-      invitation.data().role !== "editor" || invitation.data().projectKey !== "wu-family"
+      invitation.data().role !== "editor" || invitation.data().projectKey !== projectKey()
     )
       throw Error("An active invitation for the family project is required.");
     if (invitation.data().canManagePeople === true) return { changed: false };
@@ -544,7 +545,7 @@ export async function initializeRecords(
   db,
   { email, displayName, seedTasks, serverTimestamp },
 ) {
-  const project = db.doc("dfplanProjects/wu-family"),
+  const project = db.doc(`dfplanProjects/${projectKey()}`),
     owner = db.doc("dfplanAdmins/" + email);
   let createdProject = false,
     createdOwner = false;
@@ -586,7 +587,7 @@ export async function initializeRecords(
         updatedAt: at,
         updatedBy: "cloud-shell",
       });
-      for (const task of seedTasks)
+      for (const task of configuredSeed(seedTasks))
         tx.create(project.collection("tasks").doc(task.id), {
           task,
           revision: 0,

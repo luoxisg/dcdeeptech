@@ -28,7 +28,7 @@ const state = () => ({
   project: {
     tasks: [
       {
-        id: "WU-02",
+        id: "TK-02",
         title: "PRIVATE_VENDOR_TITLE",
         assignee: "PRIVATE_VENDOR_PERSON",
         status: "进行中",
@@ -36,9 +36,9 @@ const state = () => ({
         weekEnd: 2,
         evidence: "PRIVATE_EVIDENCE",
       },
-      { id: "WU-03", status: "未开始", weekStart: 2, weekEnd: 4 },
+      { id: "TK-03", status: "未开始", weekStart: 2, weekEnd: 4 },
       {
-        id: "WU-07",
+        id: "TK-07",
         status: "已完成",
         outcomes: writeAssertions("context repeats SEALED_FACT", [fact]),
       },
@@ -144,7 +144,7 @@ test("vendor strictly exports a whitelisted inventory and restricted tasks, neve
   assert.deepEqual(Object.keys(tasks), ["tasks"]);
   assert.deepEqual(
     tasks.tasks.map((t) => t.id),
-    ["WU-02", "WU-03"],
+    ["TK-02", "TK-03"],
   );
   assert.deepEqual(Object.keys(tasks.tasks[0]).sort(), [
     "id",
@@ -186,7 +186,7 @@ test("nested sealed aliases and malformed embedded sealed records fail closed; i
     aliases: [{ sensitivity: "sealed", value: "NESTED_PRIVATE" }],
   });
   input.project.tasks.push({
-    id: "WU-08",
+    id: "TK-08",
     outcomes: '[broken {"sensitivity":"sealed", "text":"BROKEN_PRIVATE"',
   });
   const original = structuredClone(input);

@@ -1,3 +1,4 @@
+import { albumPerson } from "../domain/workspace.mjs";
 import { normalizePersonName } from "../domain/people-model.mjs";
 
 const DB_NAME = "inputdemo-family-album";
@@ -252,13 +253,9 @@ export function inputdemoUrl({ photoId = "", personName = "", lang = "" } = {}) 
     params.set("photo", photoId);
   } else if (personName) {
     const clean = String(personName).trim();
-    if (/^(?:吴一贤|吳一賢|patrick\s+goh)$/i.test(clean)) {
-      params.set("person", "patrick-goh");
-    } else if (/^(?:李光耀|lee\s+kuan\s+yew)$/i.test(clean)) {
-      params.set("person", "lee-kuan-yew");
-    } else {
-      params.set("q", clean);
-    }
+    const person = albumPerson(clean);
+    if (person) params.set("person", person);
+    else params.set("q", clean);
   }
   if (lang === "en" || lang === "zh") params.set("lang", lang);
   const qs = params.toString();

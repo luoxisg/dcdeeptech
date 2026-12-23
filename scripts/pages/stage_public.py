@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import tarfile
+import tempfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,7 +45,7 @@ def require(condition, message):
 def safe_path(name, directory=False):
     p = PurePosixPath(name)
     require(not p.is_absolute() and ".." not in p.parts and "\\" not in name, "Unsafe path: " + name)
-    # Buildless DFplan ESM is public runtime code, still selected by exact manifest paths.
+    # DFplan build inputs are selected by exact manifest paths.
     runtime_module = (p.parts[:2] == ("dfplan", "src") and p.suffix == ".mjs" and
                       (p.parts == ("dfplan", "src", "app.mjs") or
                        (len(p.parts) >= 4 and p.parts[2] in {"domain", "application", "adapters", "ui"})))
@@ -166,6 +167,22 @@ def stage(output, report_path):
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / source, destination)
         require(sha256(destination.read_bytes()) == hashes[name], "Copy changed bytes: " + name)
+    # Build exclusively from the allowlisted, blob-verified runtime inputs.
+    with tempfile.TemporaryDirectory() as temp:
+        subprocess.run(["node", str(ROOT / "dfplan-backend/scripts/build-web.mjs"),
+                        str(output / "dfplan"), temp], check=True)
+        for name in list(hashes):
+            if name.startswith("dfplan/"):
+                (output / name).unlink()
+                del hashes[name]
+        for file in Path(temp).iterdir():
+            name = "dfplan/" + file.name
+            safe_path(name)
+            require(file.suffix in {".js", ".css", ".svg"} or file.name == "index.html", "Unexpected bundle")
+            data = file.read_bytes()
+            scan_content(name, data)
+            hashes[name] = sha256(data)
+            (output / name).write_bytes(data)
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps({"source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip(), "generated_files": generated, "files": hashes}, indent=2) + "\n")
     print("PASS: staged", len(hashes), "reviewed static files; tracked bytes preserved; no submodule command executed.")

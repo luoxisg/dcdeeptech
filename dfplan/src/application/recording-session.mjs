@@ -71,6 +71,10 @@ export function createRecordingSession(io) {
       io.cancelLocal?.();
       emit({ localJob: null });
     },
+    restore(clips){
+      if(state.phase!=="idle" || state.clips.length)return;
+      emit({clips:clips.map(c=>({...c,url:io.createURL(c.blob)}))});
+    },
     importAudio(file) {
       if (
         state.phase !== "idle" ||
@@ -158,7 +162,9 @@ export function createRecordingSession(io) {
         emit({ error: "limit" });
         return;
       }
+      const recordingId=io.id();
       const adapter = io.capture({
+          recordingId,
           speech: state.transcriptionEnabled,
           language: state.transcriptionLanguage,
         }),
@@ -186,7 +192,7 @@ export function createRecordingSession(io) {
               return;
             }
             const ext = recordingExtension(result.mime),
-              id = io.id(),
+              id = recordingId,
               clip = {
                 id,
                 round: state.round,

@@ -1,10 +1,10 @@
 # DeepFamily / DFplan
 
-统一入口「口述访谈」默认提供真实录音与可选的免费本机转写；手机底部第五个 Tab 使用麦克风图标。脚本演示和已配置的 AI 选项保留在内部，不重复放进主菜单。录音和转写保留在当前页面会话，不写入家族项目；刷新前请下载音频和 TXT。Pages 无需 Python 服务即可运行本机录音与 Whisper，原 Live WS 选项仍见 [backend/README.md](../backend/README.md)。
+口述访谈提供真实录音、回放、可选转写和本机草稿恢复。正式工作台在授权后加载项目配置。
 
 Live entry: https://dcdeeptech.com/dfplan/ · isolated demo: https://dcdeeptech.com/dfplan/?demo=1
 
-A buildless native-ESM EN/ZH planning workspace. The ten WU tasks, existing task confirmations, named assignments, stewardship fields, LocalStorage keys, Firestore collections and authorization rules remain compatible. Task completion is separate from independent family acceptance: absent independent audit data, formal acceptance is **unverified**.
+Development uses native modules. Pages ships a bundled app with content-hashed JavaScript, CSS, worker and SVG files.
 
 ## Architecture and maintenance
 
@@ -15,11 +15,11 @@ A buildless native-ESM EN/ZH planning workspace. The ten WU tasks, existing task
 - `src/ui`: escaped HTML templates, four independent region mounts, lazy views/dialogs. Forms are preserved during background state updates; explicit `raw()` is reserved for program-owned markup.
 - `styles`: ordered CSS layers, token-based standard/elder scaling; no override chains or `!important`. No bundler, frontend dependencies or build output.
 
-At widths below 768px, five thumb-zone tabs provide Overview, Tasks, Fact Verification, Digitization and Oral history. The 56px single-line header shows the seal/current page, Aa and More. More contains Dashboard, People, Security and History, with language/account/access status at its top; task board/list/timeline stay inside Tasks. Desktop retains a separate primary navigation row. The digitization summary sticks above the measured tab-bar height and updates selected-line count and the unit-rate total without replacing focused quantity inputs. The recorder shows only a consent-gated Start recording action while idle, then switches to process controls while recording. Scroll positions are remembered per view. Standard controls have a 48px minimum target; elder mode uses 54px targets and 20px body text. Task lists and twelve capture lines reflow into cards. Dialogs use swipe-dismiss handles, sticky actions and `visualViewport` keyboard avoidance.
+At widths below 768px, five thumb-zone tabs provide Overview, Tasks, Fact Verification, Digitization and Oral history. The 56px single-line header shows the seal/current page, Aa and More. More contains Dashboard, People, Security and History, with language/account/access status at its top; task board/list/timeline stay inside Tasks. Desktop retains a separate primary navigation row. The digitization summary flows with the page and updates selected-line count and the unit-rate total without replacing focused quantity inputs. The recorder shows only a consent-gated Start recording action while idle, then switches to process controls while recording. Scroll positions are remembered per view. Standard controls have a 48px minimum target; elder mode uses 54px targets and 20px body text. Task lists and twelve capture lines reflow into cards. Dialogs use swipe-dismiss handles, sticky actions and `visualViewport` keyboard avoidance.
 
 ## Data and permissions
 
-`?demo=1` uses separate project/people keys and never imports the Firebase SDK or accesses live records. Its five generic people are fictional examples. Patrick preview affects only that demo directory and never grants live access or pricing permissions. The signed-out live site exposes no family project data. Local-only mode is selected only if the existing backend configuration is disabled.
+`?demo=1` uses separate project/people keys and never imports the Firebase SDK or accesses live records. Its five generic people are fictional examples. Guest preview affects only that demo directory and never grants live access or pricing permissions. The signed-out live site exposes no family project data. Local-only mode is selected only if the existing backend configuration is disabled.
 
 The twelve capture lines aggregate into the **existing six administrator-managed rate keys**; they introduce no new Firestore fields. Oral-history audio means digitization, not interviewing/transcription. Exact rate estimates and reference package budgets are labeled separately. Internal cost, margin and FX analysis are not included in the public estimator. Existing guest, owner/admin and pricing permissions are unchanged.
 
@@ -34,7 +34,7 @@ Existing free-text outcomes are retained here.
 
 Unknown/malformed metadata remains untouched text. Confirm/review/note actions preserve original task status and acceptance. Editor changes preserve assertion metadata. The existing 12,000-character field limit is enforced without truncation; JSON/CSV retain the entire string and sources. This is planning metadata, not a replacement for independent review or original archive files. No automatic cloud migration or production initialization runs on page load.
 
-JSON exports include all loaded tasks/history. Local saves preserve history up to the pre-existing 5,000-event validation limit and reject further writes instead of silently truncating it. The existing cloud read limit is also unchanged. Import is explicit; cloud revision checks and task deletion restrictions remain intact. Failed/corrupt local reads block automatic overwrites and offer raw backup export.
+Cloud history is read in pages of 50. JSON backups request all pages. Each changed task is checked against its own stored revision in a transaction. Project revisions order the audit log.
 
 ## Run and verify
 
@@ -51,35 +51,15 @@ node scripts/dfplan/check-mobile.mjs
 
 TypeScript and Playwright are **QA-only tools**, not app dependencies. The browser check accepts `PLAYWRIGHT_MODULE` (external Playwright installation) and `CHROMIUM_PATH` (browser executable). It tests both 375x812 and 390x844, EN/ZH, 48/54px targets, overflow, scroll memory, preserved input focus, simulated visualViewport keyboard resizing, facts, exports and demo/live isolation. Keyboard checks are automated simulation; they do not certify a physical Samsung keyboard/browser combination.
 
-The Pages workflow stages only explicit files in `scripts/pages/public-files.json`, audits content and hashes, and preserves all other sites. Backend scripts only update their source-file paths for this reorganization; this frontend release does **not** deploy Firebase rules or initialize records.
+Pages verifies tracked inputs, builds the allowlisted DFplan modules with esbuild, then audits the generated files and hashes in the uploaded archive.
 
 ## Oral-history module / 口述访谈
 
-Open **Oral history / 口述访谈** from Overview, the microphone tab or the WU-05 task card for real recording. The retained **scripted sample** is under Overview’s Other interview options, or directly at `?demo=1#interview`. The original uploaded prototype is adapted into native domain, application, browser-adapter, lazy-view and review-dialog modules; scoped CSS is isolated in `styles/interview.css`. No iframe, new framework or runtime dependency.
-
-Three bilingual scripted turns support interruption, pausing, 3.5-second pause-tolerance demonstration, deduplicated unverified tags, original transcript review and editable drafts. Edited EN/ZH drafts stay in memory across view switches and are not overwritten by later sample turns. Restart requires confirmation. Export/copy includes original sample wording and verification items; no automatic AI, recording, transcription, archive write, task update or fact-confirmation occurs. Export before reloading.
-
-The optional microphone level test asks permission only on explicit activation. It uses local audio amplitude without recording or uploading. Leaving the module stops all tracks and animation; delayed permission grants after navigation are stopped immediately.
-
-Additional verification: `node scripts/dfplan/interview.test.mjs` checks state transitions, pause/interrupt races, draft preservation and complete three-turn flow. `check-mobile.mjs` also exercises WU-05 entry, focus-preserving edits, TXT download, reset confirmation, fake microphone permission cleanup and zero project writes at both mobile sizes.
-
-Live interview drafts and microphone state are cleared on sign-out, access loss or an account change, including when another view is active. Ordinary view switches retain drafts within the same session.
-
-## Interview beta: real local recording
-
-The existing **访谈测试版 / Interview beta** entry now defaults to real microphone recording in the same warm paper/green interface as DFplan. It is also linked from Overview and the scripted oral-history page. Nothing is recorded until the narrator-consent checkbox is checked and Start is clicked. HTTPS and a browser supporting `MediaRecorder` are required.
-
-Pause/resume excludes paused time; mute records silence; “Done” retains the current clip and advances the question. Extra recordings after the three prompts are supported. Finish opens a keyboard-aware bottom sheet with actual audio playback, individual downloads, optional editable notes and TXT export. MIME/extension detection follows the actual browser container (WebM, M4A, Ogg, AAC or a correctly labeled default). No invented transcript is shown. Browser speech recognition is off by default and requires the separate opt-in below.
-
-Audio files and notes stay in memory, never LocalStorage or Firestore. Optional browser speech recognition may process live speech through its provider; see the opt-in details below. Closing the overlay finalizes the current clip and releases the microphone, retaining clips for reopening on this page. Reset is confirmed. Reload/navigation warns about unrequested downloads; page exit, sign-out or account/access change clears audio and object URLs. A roughly 128 MiB session limit retains available audio and asks the user to download/reset rather than evicting earlier clips. This is not a durable archive: verify downloaded files and back them up appropriately.
-
-The previous Mock / configured WebSocket AI interface is preserved under **Other interview options**, with its original backend and configuration unchanged. Local recordings are not automatically passed into that service. No Firebase rule or production-data change is included.
-
-Checks: `node scripts/dfplan/recording.test.mjs`; the mobile browser gate uses Chromium’s synthetic audio input with the real MediaRecorder and decoder, checking non-silent playable bytes, pause/mute, exact download bytes, notes, keyboard focus, close/reopen, reset, denied/delayed permission and no project writes at 375x812 / 390x844. No human microphone was used in automated QA; physical Samsung/iOS behavior still needs device testing.
+The microphone tab, overview and interview task use one recorder. Confirm consent before recording. Audio chunks are saved in IndexedDB per browser profile and account, with separate local and demo scopes. Opening the recorder restores completed recordings and attempts to reconstruct interrupted clips. Browser eviction, quota failures and missing media container trailers can prevent recovery. Download important clips separately. Reset clears the current scope. Anyone using the same demo profile can access its drafts. Imported audio stays in memory.
 
 ## Free live speech-to-text / 免费实时语音转文字
 
-In **Interview beta**, check **Enable free live transcription** before starting a new recording, and select Mandarin (`zh-CN`) or Singapore English (`en-SG`). There is no application API key, paid transcription API or Firebase upload. Recognition is provided by the browser, so support, availability, accuracy and limits depend on the browser/provider/network. Android Chrome is a suggested option, not a universal guarantee. This is not a promise of offline or Singapore-only processing: the browser may send speech to its service and process it abroad. Leave the separate opt-in off for sensitive recordings. The setting is session-local and clears on reset/sign-out.
+In **Oral history**, check **Enable free live transcription** before starting a new recording, and select Mandarin (`zh-CN`) or Singapore English (`en-SG`). There is no application API key, paid transcription API or Firebase upload. Recognition is provided by the browser, so support, availability, accuracy and limits depend on the browser/provider/network. Android Chrome is a suggested option, not a universal guarantee. This is not a promise of offline or Singapore-only processing: the browser may send speech to its service and process it abroad. Leave the separate opt-in off for sensitive recordings. The setting is session-local and clears on reset/sign-out.
 
 The Web Speech API handles **live microphone input**, not existing audio files. Saved clips are not uploaded by this live-recognition option. Use the separate on-device Whisper action below to transcribe saved audio. The current audio recording continues if recognition is unsupported, denied or fails. No mocked transcript or story script is substituted in the application. The previous configured local Whisper/AI option is separate and unchanged.
 
@@ -94,7 +74,7 @@ Each clip retains its original machine transcript plus an editable reviewed tran
 
 If browser live recognition returns no text, the review sheet now says so explicitly and shows the recorded provider failure when available. Empty text is not labeled as a received partial transcript.
 
-In Interview beta, open playback and choose **Transcribe this clip on this device**. To recover a previous recording, use **Import a saved recording** (WebM, WAV, M4A/MP4, Ogg, MP3 or AAC), select Mandarin or English in the review sheet, then click the transcription button. Each clip must be at most 5 minutes and 12 MiB. Decoding support depends on the browser.
+In Oral history, open playback and choose **Transcribe this clip on this device**. To recover a previous recording, use **Import a saved recording** (WebM, WAV, M4A/MP4, Ogg, MP3 or AAC), select Mandarin or English in the review sheet, then click the transcription button. Each clip must be at most 5 minutes and 12 MiB. Decoding support depends on the browser.
 
 The first explicit action downloads approximately 70–100 MB of public runtime/model assets from jsDelivr and Hugging Face. No assets are fetched merely by opening the app/recorder. The optional native-ESM runtime is pinned to Transformers.js 3.8.1 in the import map; Whisper tiny q8 is pinned to revision `ff4177021cc41f7db950912b73ea4fdf7d01d8e7`. WASM inference runs in a dedicated worker with one thread, including browsers without cross-origin isolation. Audio is decoded/downmixed to 16 kHz locally and transferred to the worker, never uploaded. The worker rejects non-GET/HEAD fetches. Public model files may remain in browser cache; private audio/text is not persisted there. A network connection is needed for the initial download, and a cache hit is not guaranteed.
 
@@ -114,7 +94,7 @@ Set `PLAYWRIGHT_MODULE`/`CHROMIUM_PATH` for an external QA installation if neede
 
 This is the requested **pre-Prompt-2 compatibility mode**, not a new account/ACL system: no `access-control.mjs`, memberships, Firebase rules or `sealed` schema migration is created. Domain builders default optional `role` to owner; missing sensitivity defaults to family and aliases to `[]`. Browser commands derive scope from loaded identity, ignoring a requested payload role: existing owner → owner, admin/editor → editor, unknown formal membership → restricted vendor. Demo/local mode simulates owner. The elder branch is forward-compatible filtering, requires an explicit subject/person link, and does not assume the logged-in user is the narrator. Export filters do not replace server access control or grant any new website access.
 
-Owner must opt in to sealed originals; editors always redact them. Sealed task assertions are parsed before export and related task content is masked. When sealed data exists, default history text is conservatively redacted to avoid leaking old copies of a sealed assertion. Vendor output has only the static catalogue/numeric planning inventory and WU-02/WU-03 status/planned weeks, plus the scoped guide/manifest; it has no family identities, evidence, assertions, oral histories or audit originals. Unknown priorities/locations remain `not_assessed`/null; planning quantities are not completed captures or asset values. Standard exports stop if the directory has not loaded successfully.
+Owner must opt in to sealed originals; editors always redact them. Sealed task assertions are parsed before export and related task content is masked. When sealed data exists, default history text is conservatively redacted to avoid leaking old copies of a sealed assertion. Vendor output has only the static catalogue/numeric planning inventory and TK-02/TK-03 status/planned weeks, plus the scoped guide/manifest; it has no family identities, evidence, assertions, oral histories or audit originals. Unknown priorities/locations remain `not_assessed`/null; planning quantities are not completed captures or asset values. Standard exports stop if the directory has not loaded successfully.
 
 The assembler reads already loaded state and session-local real recordings. It never fetches new family records for export. Current page transcripts, reviewed text, raw machine text, notes and available entities can be exported; audio/video bytes and blob URLs are excluded. Recording consent is retained per new clip and grants no publication or AI right. Imported audio has no inferred consent. Empty content gets an explanatory index, never invented words. Scripted examples are included only in demo mode and labeled as examples. Reloading clears session recordings as before; save audio separately.
 

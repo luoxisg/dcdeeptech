@@ -261,3 +261,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+[data-slot="mobile-tabbar"]:empty { display:none; }
+.mobile-tabs .tab-item { white-space:nowrap; align-items:center; justify-content:center; font-size:clamp(14px,4.5vw,18px); line-height:1.25; }

@@ -35,17 +35,12 @@ export function render() {
     <section class="panel interview-entry">
       <h2>${t("interview")}</h2>
       <p>
-        ${s("WU-05 长辈访谈：先体验温和提示、原话保留与待核实草稿。", "WU-05 elder interviews: try gentle prompts, original wording and an unverified draft.")}
+        ${s("长辈访谈：征得同意后录音，回放并核对文字。", "elder interviews: record with consent, then replay and review the transcript.")}
       </p>
       <button class="btn btn-primary full" data-cmd="voice-open">
         ${s("口述访谈 · 真实录音", "Oral history · real recording")}
       </button>
-      <details>
-        <summary>${s("其他访谈方式", "Other interview options")}</summary>
-        <button class="btn full" data-cmd="navigate" data-view="interview">
-          ${s("脚本演示（非录音）", "Scripted sample (no recording)")}
-        </button>
-      </details>
+
     </section>
     <section class="panel stack">
       <h2>${t("digitization")}</h2>

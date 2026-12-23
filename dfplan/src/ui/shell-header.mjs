@@ -5,6 +5,7 @@ import { icon } from "./icons.mjs";
 export const secondaryRoutes = ["dashboard", "people", "security", "history"];
 export function renderHeader() {
   const state = store.getState();
+  if(!state.ready) return html`<div class="header-main"><strong>DeepFamily</strong><div class="header-controls"><button class="btn" data-cmd="text-scale" aria-pressed="${state.elder}">${t("large")}</button><button class="btn" data-cmd="language" data-value="${state.language==="zh"?"en":"zh"}">${state.language==="zh"?"EN":"中文"}</button></div></div>`;
   return html`<div class="header-main" data-current-view="${state.view}">
       <button
         class="btn brand"

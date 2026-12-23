@@ -24,7 +24,7 @@ const server = createServer(async (req, res) => {
       root,
       "." + path + (path.endsWith("/") ? "index.html" : ""),
     );
-    if (!path.startsWith("/dfplan/") || !file.startsWith(root + "/dfplan/")) {
+    if (!path.startsWith("/dfplan/") || !file.replaceAll("\\","/").startsWith(root.replaceAll("\\","/") + "/dfplan/")) {
       res.writeHead(404).end();
       return;
     }

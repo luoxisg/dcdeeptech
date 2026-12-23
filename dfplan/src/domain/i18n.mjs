@@ -126,8 +126,8 @@ export const handoverMappings = [
   ],
   [
     "audit_and_tasks.json",
-    "WU 记录、操作日志与已记录同意摘要 → 未来档案溯源及捐赠审核参考；不构成捐赠、产权或信托凭证。",
-    "WU records, audit events and recorded consent summaries → future provenance/donation review references, not donation, title or trust instruments.",
+    "任务记录、操作日志与已记录同意摘要 → 未来档案溯源及捐赠审核参考；不构成捐赠、产权或信托凭证。",
+    "Task records, audit events and recorded consent summaries → future provenance/donation review references, not donation, title or trust instruments.",
   ],
   [
     "manifest.json",
@@ -165,7 +165,7 @@ export const handoverTexts = {
     handoverRole: "本次导出范围",
     handoverOwner: "主理人；封存原文默认不包含",
     handoverEditor: "标准范围；封存原文强制脱敏",
-    handoverVendor: "受限范围；仅采集清单及 WU-02 / WU-03 状态与计划周数",
+    handoverVendor: "受限范围；仅采集清单及 采集任务状态与计划周数",
     handoverElder: "仅可导出明确绑定本人的口述初稿；未绑定时禁用下载",
     handoverCompatibility:
       "兼容模式：使用现有身份映射导出范围，尚未新增四角色登录系统。",
@@ -225,7 +225,7 @@ export const handoverTexts = {
     handoverOwner: "Owner; sealed originals excluded by default",
     handoverEditor: "Standard scope; sealed originals always redacted",
     handoverVendor:
-      "Restricted; inventory and WU-02 / WU-03 status/planned weeks only",
+      "Restricted; inventory and capture task status/planned weeks only",
     handoverElder:
       "Only explicitly self-linked drafts; download disabled without an identity link",
     handoverCompatibility:

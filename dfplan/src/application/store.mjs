@@ -39,7 +39,7 @@ export function createStore(seed = {}) {
     ),
     team: 4,
     captureCategory: 0,
-    demoPatrick: false,
+    demoGuest: false,
     accountData: null,
     ...seed,
   };

@@ -40,6 +40,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -f DeepFamily/en/index.html
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix dfplan-backend --ignore-scripts --no-audit --no-fund
       - name: Verify DFplan native module fingerprint
         run: node scripts/dfplan/import-map.mjs
 

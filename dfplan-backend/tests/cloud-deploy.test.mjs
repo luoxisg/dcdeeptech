@@ -1,3 +1,4 @@
+process.env.DFPLAN_PROJECT_KEY="demo-project";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { personId } from "../../dfplan/people-model.mjs";
@@ -11,7 +12,7 @@ import {
   assertOwnerCompatible,
   initializeRecords,
   enableAnonymousAuth,
-  createPatrickInvitation,
+  createGuestInvitation,
   parseAssigneeUpdates,
   mergeAssignees,
   syncPeopleFromTasks,
@@ -390,12 +391,12 @@ test("fresh initialization atomically creates owner, ten tasks and audit", async
   assert.equal(db.records.size, 13);
   assert.equal(db.records.get("dfplanAdmins/" + email).role, "owner");
   assert.equal(
-    db.records.get("dfplanProjects/wu-family/history/0").actorEmail,
+    db.records.get("dfplanProjects/demo-project/history/0").actorEmail,
     email,
   );
   assert.equal(
     [...db.records.keys()].filter((k) =>
-      k.startsWith("dfplanProjects/wu-family/tasks/"),
+      k.startsWith("dfplanProjects/demo-project/tasks/"),
     ).length,
     10,
   );
@@ -403,8 +404,8 @@ test("fresh initialization atomically creates owner, ten tasks and audit", async
 test("a repeated initialization preserves all existing private data and history", async () => {
   const db = new FakeDb();
   await initializeRecords(db, options);
-  db.records.get("dfplanProjects/wu-family").revision = 7;
-  db.records.get("dfplanProjects/wu-family/tasks/WU-01").task.next =
+  db.records.get("dfplanProjects/demo-project").revision = 7;
+  db.records.get("dfplanProjects/demo-project/tasks/TK-01").task.next =
     "Private family progress";
   const before = structuredClone([...db.records]);
   assert.deepEqual(await initializeRecords(db, options), {
@@ -441,8 +442,8 @@ test("another initial owner blocks initialization without writes", async () => {
 });
 test("orphaned task or history records cannot be silently replaced", async () => {
   for (const path of [
-    "dfplanProjects/wu-family/tasks/WU-01",
-    "dfplanProjects/wu-family/history/0",
+    "dfplanProjects/demo-project/tasks/TK-01",
+    "dfplanProjects/demo-project/history/0",
   ]) {
     const db = new FakeDb([[path, { private: "record" }]]),
       before = structuredClone([...db.records]);
@@ -451,7 +452,7 @@ test("orphaned task or history records cannot be silently replaced", async () =>
   }
 });
 
-test("Patrick setup enables only anonymous sign-in with the correct quota project and verifies it", async () => {
+test("Guest setup enables only anonymous sign-in with the correct quota project and verifies it", async () => {
   const calls = [];
   let enabled = false;
   await enableAnonymousAuth({
@@ -504,9 +505,9 @@ test("already enabled anonymous sign-in does not rewrite the authentication sett
     /403/,
   );
 });
-test("Patrick invitations are private one-time capabilities with a fixed editor role", async () => {
+test("Guest invitations are private one-time capabilities with a fixed editor role", async () => {
   let record, path;
-  const link = await createPatrickInvitation(
+  const link = await createGuestInvitation(
     {
       doc: (p) => {
         path = p;
@@ -528,7 +529,7 @@ test("Patrick invitations are private one-time capabilities with a fixed editor 
   assert.equal(path, "dfplanInvites/" + token);
   assert.equal(record.claimedBy, "");
   assert.equal(record.role, "editor");
-  assert.equal(record.displayName, "Patrick");
+  assert.equal(record.displayName, "Guest");
   assert.equal(record.canManagePeople, true);
   assert.equal(record.expiresAt, "EXPIRY");
 });
@@ -537,11 +538,11 @@ const assignmentFixture = () =>
   new FakeDb([
     ["dfplanAdmins/" + email, { ...owner }],
     [
-      "dfplanProjects/wu-family",
+      "dfplanProjects/demo-project",
       { startDate: "2026-11-15", revision: 4, updatedAt: "old" },
     ],
     [
-      "dfplanProjects/wu-family/tasks/WU-01",
+      "dfplanProjects/demo-project/tasks/TK-01",
       {
         task: {
           ...seedTasks[0],
@@ -554,10 +555,10 @@ const assignmentFixture = () =>
       },
     ],
     [
-      "dfplanProjects/wu-family/tasks/WU-05",
+      "dfplanProjects/demo-project/tasks/TK-05",
       { task: { ...seedTasks[4] }, revision: 0 },
     ],
-    ["dfplanProjects/wu-family/history/2", { text: "Earlier private history" }],
+    ["dfplanProjects/demo-project/history/2", { text: "Earlier private history" }],
   ]);
 const assignmentOptions = {
   email,
@@ -566,10 +567,10 @@ const assignmentOptions = {
 };
 test("private name input validates task IDs and bounded strings before deployment", () => {
   assert.deepEqual(
-    parseAssigneeUpdates('{"WU-01":"  Alex Example  ","WU-05":""}'),
+    parseAssigneeUpdates('{"TK-01":"  Alex Example  ","TK-05":""}'),
     [
-      ["WU-01", "Alex Example"],
-      ["WU-05", ""],
+      ["TK-01", "Alex Example"],
+      ["TK-05", ""],
     ],
   );
   for (const value of [
@@ -578,8 +579,8 @@ test("private name input validates task IDs and bounded strings before deploymen
     "{}",
     "not-json",
     '{"../other":"Name"}',
-    '{"WU-01":123}',
-    JSON.stringify({ "WU-01": "x".repeat(121) }),
+    '{"TK-01":123}',
+    JSON.stringify({ "TK-01": "x".repeat(121) }),
   ])
     assert.throws(() => parseAssigneeUpdates(value));
 });
@@ -588,12 +589,12 @@ test("private assignee merge preserves all online progress, roles, dates and his
   const result = await mergeAssignees(db, {
     ...assignmentOptions,
     assignments: [
-      ["WU-01", "Alex Example"],
-      ["WU-05", ""],
+      ["TK-01", "Alex Example"],
+      ["TK-05", ""],
     ],
   });
   assert.deepEqual(result, { changedTaskCount: 1, revision: 5 });
-  const task = db.records.get("dfplanProjects/wu-family/tasks/WU-01").task;
+  const task = db.records.get("dfplanProjects/demo-project/tasks/TK-01").task;
   assert.equal(task.assignee, "Alex Example");
   assert.equal(task.status, "进行中");
   assert.equal(task.next, "Saved online progress");
@@ -601,26 +602,26 @@ test("private assignee merge preserves all online progress, roles, dates and his
   assert.equal(task.updatedAt, "old");
   assert.equal(task.assigneeId, await personId("Alex Example"));
   assert.equal(
-    db.records.get("dfplanProjects/wu-family").startDate,
+    db.records.get("dfplanProjects/demo-project").startDate,
     "2026-11-15",
   );
   assert.equal(
-    db.records.get("dfplanProjects/wu-family/history/2").text,
+    db.records.get("dfplanProjects/demo-project/history/2").text,
     "Earlier private history",
   );
   assert.equal(
-    db.records.get("dfplanProjects/wu-family/history/5").actorEmail,
+    db.records.get("dfplanProjects/demo-project/history/5").actorEmail,
     email,
   );
   assert.equal(
-    db.records.get("dfplanProjects/wu-family/tasks/WU-05").revision,
+    db.records.get("dfplanProjects/demo-project/tasks/TK-05").revision,
     0,
   );
   const before = JSON.stringify([...db.records]);
   assert.deepEqual(
     await mergeAssignees(db, {
       ...assignmentOptions,
-      assignments: [["WU-01", "Alex Example"]],
+      assignments: [["TK-01", "Alex Example"]],
     }),
     { changedTaskCount: 0, revision: 5 },
   );
@@ -635,10 +636,10 @@ test("missing tasks or inactive owners stop the whole assignee merge without par
     const assignments =
       type === "missing-task"
         ? [
-            ["WU-01", "Alex Example"],
-            ["WU-99", "New person"],
+            ["TK-01", "Alex Example"],
+            ["TK-99", "New person"],
           ]
-        : [["WU-01", "Alex Example"]];
+        : [["TK-01", "Alex Example"]];
     await assert.rejects(
       mergeAssignees(db, { ...assignmentOptions, assignments }),
     );
@@ -648,9 +649,9 @@ test("missing tasks or inactive owners stop the whole assignee merge without par
 
 test("people initialization deduplicates current assignments and never reactivates removed people", async () => {
   const db = assignmentFixture();
-  db.records.get("dfplanProjects/wu-family/tasks/WU-01").task.assignee =
+  db.records.get("dfplanProjects/demo-project/tasks/TK-01").task.assignee =
     "Alex Example";
-  db.records.get("dfplanProjects/wu-family/tasks/WU-05").task.assignee =
+  db.records.get("dfplanProjects/demo-project/tasks/TK-05").task.assignee =
     " ALEX   EXAMPLE ";
   const first = await syncPeopleFromTasks(db, {
     email,
@@ -658,7 +659,7 @@ test("people initialization deduplicates current assignments and never reactivat
   });
   assert.deepEqual(first, { createdPersonCount: 1, existingPersonCount: 0 });
   const id = await personId("Alex Example"),
-    path = "dfplanProjects/wu-family/people/" + id;
+    path = "dfplanProjects/demo-project/people/" + id;
   assert.equal(db.records.get(path).displayName, "Alex Example");
   db.records.get(path).active = false;
   assert.deepEqual(
@@ -669,16 +670,16 @@ test("people initialization deduplicates current assignments and never reactivat
     { createdPersonCount: 0, existingPersonCount: 1 },
   );
   assert.equal(db.records.get(path).active, false);
-  assert.equal(db.records.get("dfplanProjects/wu-family").revision, 4);
+  assert.equal(db.records.get("dfplanProjects/demo-project").revision, 4);
   assert.equal(
-    db.records.get("dfplanProjects/wu-family/tasks/WU-01").task.status,
+    db.records.get("dfplanProjects/demo-project/tasks/TK-01").task.status,
     "进行中",
   );
 });
 test("directory initialization refuses an inactive owner without partial writes", async () => {
   const db = assignmentFixture();
   db.records.get("dfplanAdmins/" + email).active = false;
-  db.records.get("dfplanProjects/wu-family/tasks/WU-01").task.assignee =
+  db.records.get("dfplanProjects/demo-project/tasks/TK-01").task.assignee =
     "Alex Example";
   const before = JSON.stringify([...db.records]);
   await assert.rejects(
@@ -692,10 +693,10 @@ test("a private ten-task mapping atomically creates five people and stable task 
   const assignmentNames = [names[0], names[1], names[2], names[3], "", names[4], names[0], names[2], names[0], names[1]];
   const db = new FakeDb([
     ["dfplanAdmins/" + email, { ...owner }],
-    ["dfplanProjects/wu-family", { startDate: "2026-11-15", revision: 4 }],
-    ...seedTasks.map(task => ["dfplanProjects/wu-family/tasks/" + task.id,
+    ["dfplanProjects/demo-project", { startDate: "2026-11-15", revision: 4 }],
+    ...seedTasks.map(task => ["dfplanProjects/demo-project/tasks/" + task.id,
       { task: { ...task, due: "2027-01-01", updatedAt: "original date", evidence: "Existing evidence" }, revision: 4 }]),
-    ["dfplanProjects/wu-family/history/2", { text: "Earlier history" }],
+    ["dfplanProjects/demo-project/history/2", { text: "Earlier history" }],
   ]);
   const assignments = seedTasks.map((task, i) => [task.id, assignmentNames[i]]);
   await mergeAssignees(db, { ...assignmentOptions, assignments });
@@ -703,14 +704,14 @@ test("a private ten-task mapping atomically creates five people and stable task 
   assert.equal(directory.length, 5);
   assert.deepEqual(new Set(directory.map(([, p]) => p.displayName)), new Set(names));
   for (const [id, name] of assignments) {
-    const task = db.records.get("dfplanProjects/wu-family/tasks/" + id).task;
+    const task = db.records.get("dfplanProjects/demo-project/tasks/" + id).task;
     assert.equal(task.assignee || "", name);
     assert.equal(task.assigneeId || "", name ? await personId(name) : "");
     assert.equal(task.due, "2027-01-01");
     assert.equal(task.updatedAt, "original date");
     assert.equal(task.evidence, "Existing evidence");
   }
-  assert.equal(db.records.get("dfplanProjects/wu-family/history/2").text, "Earlier history");
+  assert.equal(db.records.get("dfplanProjects/demo-project/history/2").text, "Earlier history");
   const removed = directory[0][0];
   db.records.get(removed).active = false;
   const before = JSON.stringify([...db.records]);
@@ -723,7 +724,7 @@ test("a private ten-task mapping atomically creates five people and stable task 
 test("only a protected owner can grant the explicitly selected existing invitation directory permission", async () => {
   const inviteId = "A".repeat(43), path = "dfplanInvites/" + inviteId;
   const db = new FakeDb([["dfplanAdmins/" + email, { ...owner }],
-    [path, { displayName: "Any display label", projectKey: "wu-family", role: "editor", active: true, claimedBy: "device" }]]);
+    [path, { displayName: "Any display label", projectKey: "demo-project", role: "editor", active: true, claimedBy: "device" }]]);
   const options = { email, inviteId, serverTimestamp: () => "SERVER_TIME" };
   assert.deepEqual(await grantPeopleInvitation(db, options), { changed: true });
   assert.equal(db.records.get(path).canManagePeople, true);
@@ -744,16 +745,16 @@ test("private roster initializes responsibilities, preserves removed state and t
     { displayName: "Alex Example", responsibility: "Family representative" },
     { displayName: "Ben Example", responsibility: "Technical lead" },
   ]));
-  const assignments = [["WU-01", "Alex Example"], ["WU-05", ""]];
-  const removedPath = "dfplanProjects/wu-family/people/" + await personId("Alex Example");
+  const assignments = [["TK-01", "Alex Example"], ["TK-05", ""]];
+  const removedPath = "dfplanProjects/demo-project/people/" + await personId("Alex Example");
   db.records.set(removedPath, { displayName: "Alex Example", responsibility: "", active: false });
-  const original = structuredClone(db.records.get("dfplanProjects/wu-family/tasks/WU-01").task);
+  const original = structuredClone(db.records.get("dfplanProjects/demo-project/tasks/TK-01").task);
   delete original.assignee;
   delete original.assigneeId;
   await mergeAssignees(db, { ...assignmentOptions, assignments, initialPeople });
   assert.equal(db.records.get(removedPath).active, false);
   assert.equal(db.records.get(removedPath).responsibility, "Family representative");
-  const { assignee, assigneeId, ...remaining } = db.records.get("dfplanProjects/wu-family/tasks/WU-01").task;
+  const { assignee, assigneeId, ...remaining } = db.records.get("dfplanProjects/demo-project/tasks/TK-01").task;
   assert.deepEqual(remaining, original);
   const verification = await verifyPeopleInitialization(db, { assignments, initialPeople, requireExactPeople: true });
   assert.equal(verification.personCount, 2);
@@ -774,7 +775,7 @@ test("private roster rejects duplicate/credential data and read failures cannot 
   await assert.rejects(verifyPeopleInitialization({ collection: () => ({ get: async () => { throw denied; } }) },
     { assignments: [], initialPeople: [] }), error => error === denied);
   const db = assignmentFixture(), before = JSON.stringify([...db.records]);
-  await assert.rejects(mergeAssignees(db, { ...assignmentOptions, assignments: [["WU-01", "Alex Example"]],
+  await assert.rejects(mergeAssignees(db, { ...assignmentOptions, assignments: [["TK-01", "Alex Example"]],
     initialPeople: [{ displayName: "Ben Example", responsibility: "Technical lead" }] }), /missing from/);
   assert.equal(JSON.stringify([...db.records]), before);
 });
