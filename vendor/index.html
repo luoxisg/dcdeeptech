@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>采购寻源与报价模拟工作台 · Vendor Sourcing Workbench (DEMO)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部明显演示横幅：明确标示纯虚构演示环境，无外发、无真实权限、不持久化真实资料 -->
+  <div id="demo-banner" class="demo-banner" role="banner" aria-live="polite"></div>
+
+  <!-- 应用顶栏 -->
+  <header id="app-header" class="app-header"></header>
+
+  <!-- 主布局容器：桌面三栏（左导览 / 中主工作区 / 右上下文检视器），手机端自动切换为待办优先布局 -->
+  <div id="app-shell" class="app-shell">
+    <!-- 左栏：导航、采购包过滤、模拟权限切换、状态摘要 -->
+    <aside id="left-sidebar" class="left-sidebar" aria-label="主导航"></aside>
+
+    <!-- 中栏：核心路由视图主工作区 -->
+    <main id="main-workspace" class="main-workspace" tabindex="-1"></main>
+
+    <!-- 右栏：上下文详情、草稿审批、证据链与审计面板 -->
+    <aside id="right-inspector" class="right-inspector" aria-label="上下文详情检视器"></aside>
+  </div>
+
+  <!-- 移动端底部快捷导航 -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="移动端导航"></nav>
+
+  <!-- 移动端更多菜单 / 右栏详情抽屉遮罩 -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+
+  <!-- 全局模态框容器（用于导入预览、升版确认、详情抽屉等） -->
+  <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- 轻提示通知区域 -->
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <!-- 相对路径加载原生自包含脚本，零外部请求，兼容 GitHub Pages /vendor/ -->
+  <script src="./i18n.js"></script>
+  <script src="./data.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./charts.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
