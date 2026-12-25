@@ -533,6 +533,8 @@
               '<span class="badge badge-accent">' + r.stage + " · " + esc(stInfo.name) + "</span>" +
               "</div>" +
               '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+              (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? " pts" : "分") : "")) + "</span>" : "") +
+              (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
               (r.crossPackage ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Cross-Pkg" : "跨包复用") + "</span>" : "") +
               (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
               (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
@@ -565,6 +567,8 @@
               '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
               '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
               '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+              (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? " pts" : "分") : "")) + "</span>" : "") +
+              (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
               (r.crossPackage ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Cross-Pkg" : "跨包复用") + "</span>" : "") +
               (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
               (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
@@ -667,6 +671,14 @@
       return '<span class="badge badge-sim">' + esc(t("draftStatusDraft")) + "</span>";
     }
 
+    function formatContactLine(r) {
+      const parts = [bi(r.contactName)];
+      if (r.contactEmail && r.contactEmail !== "—") parts.push(r.contactEmail);
+      if (r.phone) parts.push("☎ " + r.phone);
+      if (r.wechat) parts.push("WeChat: " + r.wechat);
+      return parts.join(" · ");
+    }
+
     return (
       '<div class="view-header">' +
       '<div><h1 class="view-title">' + esc(t("queueTitle")) + '</h1><p class="view-desc">' + esc(t("queueDesc")) + "</p></div>" +
@@ -681,8 +693,10 @@
               '<div class="fw-700 mobile-card-title">' + esc(bi(r.companyName)) + "</div>" +
               '<span class="badge badge-accent">' + esc(r.stage) + "</span>" +
               "</div>" +
-              '<div class="text-xs text-muted mt-6">' + esc(bi(r.contactName)) + " · " + esc(r.contactEmail) + "</div>" +
+              '<div class="text-xs text-muted mt-6">' + esc(formatContactLine(r)) + "</div>" +
               '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+              (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? " pts" : "分") : "")) + "</span>" : "") +
+              (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
               (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
               (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
               "</div>" +
@@ -708,8 +722,10 @@
             return (
               '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
               '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
-              '<div class="text-xs text-muted">' + esc(bi(r.contactName)) + " · " + esc(r.contactEmail) + "</div>" +
+              '<div class="text-xs text-muted">' + esc(formatContactLine(r)) + "</div>" +
               '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+              (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? " pts" : "分") : "")) + "</span>" : "") +
+              (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
               (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
               (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
               "</div></td>" +
@@ -1240,11 +1256,17 @@
       "</div>" +
       '<div class="kv-list mt-10">' +
       '<div class="kv-k">ID</div><div class="kv-v cell-mono">' + esc(rec.id) + "</div>" +
+      (rec.rawStatus ? '<div class="kv-k">' + esc(state.lang === "en" ? "Status" : "实查状态") + '</div><div class="kv-v">' + esc(rec.rawStatus) + "</div>" : "") +
+      (rec.score !== undefined && rec.score !== "" ? '<div class="kv-k">' + esc(state.lang === "en" ? "Score" : "综合评分") + '</div><div class="kv-v fw-700">' + esc(rec.score) + "</div>" : "") +
+      (rec.scope && rec.scope !== "-" ? '<div class="kv-k">' + esc(state.lang === "en" ? "Scope" : "范围") + '</div><div class="kv-v">' + esc(rec.scope) + "</div>" : "") +
       '<div class="kv-k">' + esc(state.lang === "en" ? "Contact" : "联系人") + '</div><div class="kv-v">' + esc(bi(rec.contactName)) + "</div>" +
-      '<div class="kv-k">' + esc(state.lang === "en" ? "Email (Demo)" : "虚构邮箱") + '</div><div class="kv-v cell-mono">' + esc(rec.contactEmail) + "</div>" +
-      '<div class="kv-k">' + esc(state.lang === "en" ? "Source URL" : "寻源网址") + '</div><div class="kv-v cell-mono">' + esc(rec.sourceUrl) + "</div>" +
+      '<div class="kv-k">' + esc(state.lang === "en" ? "Email" : "联系邮箱") + '</div><div class="kv-v cell-mono">' + esc(rec.contactEmail || "—") + "</div>" +
+      (rec.phone ? '<div class="kv-k">' + esc(state.lang === "en" ? "Phone" : "电话") + '</div><div class="kv-v cell-mono">' + esc(rec.phone) + "</div>" : "") +
+      (rec.wechat ? '<div class="kv-k">' + esc(state.lang === "en" ? "WeChat" : "微信") + '</div><div class="kv-v cell-mono">' + esc(rec.wechat) + "</div>" : "") +
+      (rec.region && bi(rec.region) && bi(rec.region) !== "—" ? '<div class="kv-k">' + esc(state.lang === "en" ? "Location" : "地点") + '</div><div class="kv-v">' + esc(bi(rec.region)) + "</div>" : "") +
+      (rec.sourceUrl ? '<div class="kv-k">' + esc(state.lang === "en" ? "Source URL" : "寻源网址") + '</div><div class="kv-v cell-mono">' + esc(rec.sourceUrl) + "</div>" : "") +
       '<div class="kv-k">' + esc(state.lang === "en" ? "RFQ Sent" : "已发版本") + '</div><div class="kv-v">' + esc(rec.rfqVersionSent || "—") + " / " + esc(pkg.currentVersion) + "</div>" +
-      '<div class="kv-k">' + esc(state.lang === "en" ? "Experiment" : "实验组") + '</div><div class="kv-v cell-mono">' + esc(rec.experimentArm) + "</div>" +
+      '<div class="kv-k">' + esc(state.lang === "en" ? "Channel" : "跟进渠道") + '</div><div class="kv-v cell-mono">' + esc(rec.experimentArm) + "</div>" +
       "</div>" +
       '<div class="text-xs text-secondary mt-6">' + esc(bi(rec.notes)) + "</div>" +
       '<div class="flex-row mt-10">' +

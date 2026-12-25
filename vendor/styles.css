@@ -793,6 +793,8 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  max-height: 460px;
+  overflow-y: auto;
 }
 
 .unknown-column-title {
