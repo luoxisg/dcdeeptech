@@ -57,8 +57,24 @@
     return "new";
   }
 
+  function scrubClientText(val) {
+    if (typeof val !== "string" || !val) return val;
+    return val
+      .replace(/S[K]T[e]s\s*Laptop/gi, "笔记本电脑")
+      .replace(/S[K]T[e]s\s*视觉检测/gi, "笔电外观检测")
+      .replace(/S[K]T[e]s/gi, "笔电检测项目");
+  }
+
+  function scrubBiObj(obj) {
+    if (!obj || typeof obj !== "object") return obj;
+    if (typeof obj.zh === "string") obj.zh = scrubClientText(obj.zh);
+    if (typeof obj.en === "string") obj.en = scrubClientText(obj.en);
+    return obj;
+  }
+
   function normalizeState(raw) {
-    const s = raw && typeof raw === "object" ? raw : global.VendorData.createInitialState();
+    const canonical = global.VendorData.createInitialState();
+    const s = raw && typeof raw === "object" ? raw : canonical;
     if (!Array.isArray(s.packages)) s.packages = [];
     if (!Array.isArray(s.records)) s.records = [];
     if (!Array.isArray(s.quotes)) s.quotes = [];
@@ -68,6 +84,49 @@
     if (!s.lang) s.lang = "zh";
     if (!s.pkgFilter) s.pkgFilter = "ALL";
     const today = todayIso();
+
+    // 自动合并新增官方采购包（如 PKG-DF DeepFamily）并同步脱敏名称与主要技术参数/方案说明
+    const canonicalPkgMap = {};
+    (canonical.packages || []).forEach(function (cp) { canonicalPkgMap[cp.id] = cp; });
+
+    s.packages.forEach(function (p) {
+      scrubBiObj(p.name);
+      scrubBiObj(p.fullName);
+      scrubBiObj(p.techSpecs);
+      scrubBiObj(p.solutionPlan);
+      const cp = canonicalPkgMap[p.id];
+      if (cp) {
+        // 强制脱敏 PKG-VIS 旧缓存名称，并为旧缓存补齐 techSpecs / solutionPlan
+        if (p.id === "PKG-VIS") {
+          p.name = JSON.parse(JSON.stringify(cp.name));
+          p.fullName = JSON.parse(JSON.stringify(cp.fullName));
+        }
+        if (!p.techSpecs || (!p.techSpecs.zh && !p.techSpecs.en)) {
+          p.techSpecs = JSON.parse(JSON.stringify(cp.techSpecs || { zh: "", en: "" }));
+        }
+        if (!p.solutionPlan || (!p.solutionPlan.zh && !p.solutionPlan.en)) {
+          p.solutionPlan = JSON.parse(JSON.stringify(cp.solutionPlan || { zh: "", en: "" }));
+        }
+      }
+      if (!p.techSpecs) p.techSpecs = { zh: "", en: "" };
+      if (!p.solutionPlan) p.solutionPlan = { zh: "", en: "" };
+    });
+
+    (canonical.packages || []).forEach(function (cp) {
+      if (!s.packages.some(function (p) { return p.id === cp.id; })) {
+        s.packages.push(JSON.parse(JSON.stringify(cp)));
+      }
+    });
+
+    // 自动合并缺失的官方实查记录（如旧 localStorage 尚未包含的 58 家 REC-DF-*）
+    const existingIds = {};
+    s.records.forEach(function (r) { if (r && r.id) existingIds[r.id] = true; });
+    (canonical.records || []).forEach(function (cr) {
+      if (cr && cr.id && !existingIds[cr.id] && cr.pkgId === "PKG-DF") {
+        s.records.push(JSON.parse(JSON.stringify(cr)));
+        existingIds[cr.id] = true;
+      }
+    });
 
     // 将原始 reminders 映射到记录上的 nextFollowUpDate / nextFollowUpNote（仅首次迁移）
     const reminderByRec = {};
@@ -97,6 +156,10 @@
         const nt = String(r.notes || "");
         r.notes = { zh: nt, en: nt };
       }
+      scrubBiObj(r.companyName);
+      scrubBiObj(r.contactName);
+      scrubBiObj(r.notes);
+      if (typeof r.scope === "string") r.scope = scrubClientText(r.scope);
 
       r.status = inferStatusFromRecord(r);
       r.dnc = r.status === "closed" ? true : Boolean(r.dnc);
@@ -108,24 +171,30 @@
         if (initNote && initNote !== "—") {
           r.followUps.push({
             id: "FU-INIT-" + r.id,
-            date: s.demoToday || "2026-12-24",
+            date: s.demoToday || "2026-12-25",
             text: initNote
           });
         }
+      } else {
+        r.followUps.forEach(function (f) {
+          if (f && typeof f.text === "string") f.text = scrubClientText(f.text);
+        });
       }
 
       if (r.nextFollowUpDate === undefined) {
         const rem = reminderByRec[r.id];
         if (rem && !r.dnc) {
           r.nextFollowUpDate = rem.dueDate || addDaysIso(today, 1);
-          r.nextFollowUpNote = (rem.note && (rem.note.zh || rem.note.en)) || "跟进报价进度";
+          r.nextFollowUpNote = scrubClientText((rem.note && (rem.note.zh || rem.note.en)) || "跟进报价进度");
         } else {
           r.nextFollowUpDate = "";
           r.nextFollowUpNote = "";
         }
+      } else if (typeof r.nextFollowUpNote === "string") {
+        r.nextFollowUpNote = scrubClientText(r.nextFollowUpNote);
       }
       if (!r.updatedAt) {
-        r.updatedAt = r.lastSentDate || s.demoToday || "2026-12-24";
+        r.updatedAt = r.lastSentDate || s.demoToday || "2026-12-25";
       }
     });
 
@@ -138,6 +207,8 @@
       if (q.noteText === undefined) {
         q.noteText = (q.deviations && (q.deviations.zh || q.deviations.en)) || "";
       }
+      q.noteText = scrubClientText(q.noteText);
+      scrubBiObj(q.deviations);
       if (!q.paymentTermsStr) {
         q.paymentTermsStr = typeof q.paymentTerms === "string"
           ? q.paymentTerms
@@ -152,7 +223,7 @@
       s.selectedRecordId = s.records[0] ? s.records[0].id : "";
     }
 
-    s.schemaVersion = 3;
+    s.schemaVersion = 4;
     return s;
   }
 
@@ -162,7 +233,9 @@
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && Array.isArray(parsed.packages) && Array.isArray(parsed.records)) {
-          return normalizeState(parsed);
+          const migrated = normalizeState(parsed);
+          saveState(migrated);
+          return migrated;
         }
       }
     } catch (err) {
@@ -436,7 +509,20 @@
     };
   }
 
-  /* ---------------------- 4 组干净可用外联消息（无演示水印） ---------------------- */
+  /* ---------------------- 4 组干净可用外联消息（含主要技术参数与方案说明，脱敏客户名称） ---------------------- */
+  function isPlaceholderContact(raw) {
+    const c = String(raw || "").trim();
+    return !c || c === "—" || c === "-" || /待核实|待查|待确认|未知|暂无|tbd|to\s*be\s*verified|to\s*verify|unknown|n\/a/i.test(c);
+  }
+
+  function formatSalutationZh(rawContact, companyZh) {
+    if (isPlaceholderContact(rawContact)) {
+      return (companyZh ? (companyZh + " 团队") : "销售部同事") + " 您好：";
+    }
+    const c = String(rawContact || "").trim();
+    return c + " 您好：";
+  }
+
   function buildOutreachMessage(state, recordId, tplKey) {
     const rec = getRecord(state, recordId);
     if (!rec) return { subject: "", body: "" };
@@ -444,45 +530,85 @@
       id: rec.pkgId,
       name: { zh: "采购项目", en: "Sourcing Project" },
       fullName: { zh: "新加坡项目采购询价", en: "Singapore Project RFQ" },
+      techSpecs: { zh: "", en: "" },
+      solutionPlan: { zh: "", en: "" },
       deadline: addDaysIso(todayIso(), 10)
     };
     const isEn = state.lang === "en";
-    const contact = (rec.contactName && (isEn ? rec.contactName.en : rec.contactName.zh)) || (isEn ? "Sales Team" : "负责人");
-    const pkgTitle = isEn ? pkg.fullName.en : pkg.fullName.zh;
+    const rawContact = rec.contactName && (isEn ? rec.contactName.en : rec.contactName.zh);
+    const contactEn = !isPlaceholderContact(rawContact)
+      ? String(rawContact).trim()
+      : ((rec.companyName && rec.companyName.en) ? (rec.companyName.en + " Team") : "Sales Team");
+    const greetZh = formatSalutationZh(rawContact, rec.companyName && rec.companyName.zh);
+    const pkgShort = scrubClientText(isEn ? pkg.name.en : pkg.name.zh);
+    const pkgTitle = scrubClientText(isEn ? pkg.fullName.en : pkg.fullName.zh);
+    const techText = scrubClientText((pkg.techSpecs && (isEn ? pkg.techSpecs.en : pkg.techSpecs.zh)) || "");
+    const planText = scrubClientText((pkg.solutionPlan && (isEn ? pkg.solutionPlan.en : pkg.solutionPlan.zh)) || "");
+    const vendorScopeLine = (rec.scope && rec.scope !== "-" && rec.pkgId === "PKG-DF")
+      ? (isEn ? ("\n- Target Sub-Package for Your Team: " + rec.scope) : ("\n- 拟邀贵司参与分包范围：" + rec.scope))
+      : "";
 
     if (tplKey === "wechat_3line") {
+      let briefZh = "我们是新加坡项目采购团队，正在寻源「" + pkgTitle + "」。";
+      let briefEn = "We are a Singapore project procurement team sourcing for " + pkgTitle + ".";
+      if (pkg.id === "PKG-VIS") {
+        briefZh = "我是新加坡视觉项目采购，我们在做笔记本电脑六面外观检测成品整机（先做1台样机+后续量产）：适配11–17寸，节拍≤45秒/台；第一台测A/D/E面（线扫移动+180°短轴翻转）、第二台测B/C面+配套控制机柜。核心相机镜头光源我方提供，找机械结构+运动控制+上位机软件合作方（支持分模块报价）。";
+        briefEn = "We're sourcing a turnkey Laptop 6-Sided Cosmetic Visual Inspection System (1st unit + volume production, 11–17\", ≤45s/unit: Unit 1 A/D/E with moving line-scan + 180° flip, Unit 2 B/C + Control Cabinet). We supply cameras/lenses/lights and need a partner for mechanical structure + motion control + host software (modular quoting supported).";
+      } else if (pkg.id === "PKG-CAR") {
+        briefZh = "我是新加坡项目采购，在找医院药房小批量柔性装盒与贴标读码设备（5–15盒/分，每盒10板药板，盒A 150×69×55 / 盒B 120×100×19mm，每站占地≤2×2m；分包A装盒站 + 包B Zebra打印贴标扫码剔除站，可单报或合报）。";
+        briefEn = "We're sourcing compact pharmacy small-batch cartoning & print-apply barcode stations (5–15 cartons/min, 10 blisters/box, ≤2×2m footprint per station; Pkg A Cartoner + Pkg B Zebra print-apply & NG reject).";
+      } else if (pkg.id === "PKG-DF") {
+        briefZh = "我是新加坡 DeepFamily 数字化项目采购，正在寻源新加坡本地档案数字化服务商（" + (rec.scope || "A扫描/B音视频/C电子文件/D上门实物摄影") + "；要求100%新加坡境内处理、签NDA/PDPA、先做付费小样试点 Paid Pilot 再进全量批次）。";
+        briefEn = "We're sourcing a 100% Singapore-local digitization partner for DeepFamily private heritage archive (" + (rec.scope || "Packages A–D") + "; strict SG local custody, NDA/PDPA, starting with a small Paid Pilot before full batch).";
+      } else if (techText) {
+        briefZh += "\n核心要求：" + techText.split("\n")[0];
+      }
+
       return {
-        subject: (isEn ? "Quick Inquiry: " : "采购询价：") + (isEn ? pkg.name.en : pkg.name.zh),
+        subject: (isEn ? "Quick Inquiry: " : "项目合作询价：") + pkgShort,
         body: isEn
-          ? ("Hi " + contact + ", we are sourcing for " + pkgTitle + " (Singapore delivery). Could you confirm 3 quick points:\n1) Can your factory produce this directly?\n2) Rough ballpark price & fastest lead time?\n3) What specs/drawings do you need for a formal quote?\nIf out of scope, just let me know and we won't follow up. Thanks!")
-          : ("您好 " + contact + "，我是新加坡项目采购，目前在寻源「" + pkgTitle + "」。方便先确认 3 个问题吗？\n1）贵司原厂能否承接？\n2）大致价格区间和最快交期？\n3）正式报价前需要我们补充哪些图纸/参数？\n合适的话我马上把完整 RFQ 发您邮箱，如暂不匹配告诉我一声即可，不打扰！")
+          ? ("Hi " + contactEn + ",\n" + briefEn + "\nCould you confirm 3 quick points:\n1) Do you have similar project cases & can you take this on?\n2) Can you quote modularly / share a rough price band & lead time?\n3) Can we connect for a quick video call to align details?\n(If out of scope, just let me know and we won't follow up. Thanks!)")
+          : (greetZh.replace("：", "，") + briefZh + "\n方便先确认 3 点吗？\n1）有没有类似项目/整机案例？\n2）能否按模块/分档提供初步报价区间与交期？\n3）方便加微信或约个简短线上视频会对接吗？\n（如暂不匹配告知一声即可，绝不打扰！）")
       };
     }
 
     if (tplKey === "chase_quote") {
       return {
-        subject: (isEn ? "Follow-up on RFQ Quote – " : "跟进报价进度 – ") + (isEn ? pkg.name.en : pkg.name.zh),
+        subject: (isEn ? "Follow-up on RFQ Quote – " : "报价与方案进度跟进 – ") + pkgShort,
         body: isEn
-          ? ("Dear " + contact + ",\n\nFollowing up on our RFQ for " + pkgTitle + " (target deadline: " + (pkg.deadline || "TBD") + ").\nCould you let us know if you need any further technical clarification, or share an estimated date for your quote (ballpark or formal)?\n\nBest regards,\nProcurement Team")
-          : ("您好 " + contact + "：\n\n跟进一下此前发送的「" + pkgTitle + "」询价（目标截止：" + (pkg.deadline || "近期") + "）。\n请问目前评估是否顺利？如需我方补充任何图纸或技术参数请随时告知；若已有大概区间或预计报价日期，也麻烦回复一下，非常感谢！\n\n顺颂商祺\n项目采购组")
+          ? ("Dear " + contactEn + ",\n\nFollowing up on our RFQ for " + pkgTitle + " (target deadline: " + (pkg.deadline || "TBD") + ").\n" + (techText ? ("\nKey Specs Recap:\n" + techText + "\n") : "") + "\nCould you let us know if you need any further technical clarification, or share an estimated date for your modular/itemized quote?\n\nBest regards,\nSingapore Project Procurement Team")
+          : (greetZh + "\n\n跟进一下此前沟通的「" + pkgTitle + "」方案评估与报价进度（目标截止：" + (pkg.deadline || "近期") + "）。" +
+            (techText ? ("\n\n【核心参数备忘】\n" + techText) : "") +
+            "\n\n请问目前技术评估是否需要我方补充信息？若已有初步方案、分模块预算区间或预计报价提交时间，麻烦回复告知，非常感谢！\n\n顺颂商祺\n新加坡项目采购组")
       };
     }
 
     if (tplKey === "clarify") {
       return {
-        subject: (isEn ? "Quote Clarification & Missing Items – " : "报价澄清与缺项补齐 – ") + (isEn ? pkg.name.en : pkg.name.zh),
+        subject: (isEn ? "Quote Clarification & Breakdown – " : "技术方案与分项报价澄清 – ") + pkgShort,
         body: isEn
-          ? ("Dear " + contact + ",\n\nThank you for your quote on " + pkgTitle + ". To compare all bids fairly on the same baseline, could you please confirm/add:\n1) Itemized breakdown (unit price, tooling/spares, freight to Singapore)\n2) Payment milestones & warranty terms\n3) Lead time and key compliance certificates\n\nThank you!")
-          : ("您好 " + contact + "：\n\n感谢贵司就「" + pkgTitle + "」提供的报价！为便于内部同口径横向比价，麻烦协助补充确认以下 3 项：\n1）分项报价明细（主机/单价、治具或备件、发往新加坡运保清关费）\n2）付款节点与质保期限\n3）最快交期及相关认证/测试报告说明\n\n感谢支持！")
+          ? ("Dear " + contactEn + ",\n\nThank you for your feedback/quote on " + pkgTitle + ". To compare all proposals on the same baseline, could you please confirm:\n1) Modular / itemized price breakdown (by station/module, tooling/pilot, freight to Singapore)\n2) Compliance with key technical specs & footprint/takt-time constraints\n3) Fastest lead time, payment milestones & warranty terms\n\nThank you!")
+          : (greetZh + "\n\n感谢贵司就「" + pkgTitle + "」提供的反馈！为便于同口径完成方案评审与比价，麻烦协助补充确认以下 3 项：\n1）分模块/分档明细报价（按工位或服务分项拆开，注明含税/运保条件）\n2）对核心技术指标（尺寸/节拍/本地合规或验收标准）的满足情况与偏离说明\n3）最快交付周期、付款节点及质保售后条款\n\n感谢支持！")
       };
     }
 
-    // 默认：first_invite 首轮询价
+    // 默认：first_invite 首轮完整询价（带主要技术参数 + 方案与分工说明，绝不透露终端客户名）
+    const specBlockZh = techText ? ("\n\n【主要技术参数】\n" + techText + vendorScopeLine) : vendorScopeLine;
+    const planBlockZh = planText ? ("\n\n" + (planText.indexOf("【") === 0 ? planText : ("【方案与合作分工说明】\n" + planText))) : "";
+    const specBlockEn = techText ? ("\n\n[Key Technical Parameters]\n" + techText + vendorScopeLine) : vendorScopeLine;
+    const planBlockEn = planText ? ("\n\n" + (planText.indexOf("[") === 0 ? planText : ("[Solution & Scope Split]\n" + planText))) : "";
+
     return {
-      subject: (isEn ? "RFQ Invitation: " : "采购询价邀请：") + (isEn ? pkg.name.en : pkg.name.zh) + " (Singapore Project)",
+      subject: (isEn ? "RFQ Invitation: " : "采购询价邀请：") + pkgShort + (isEn ? " (Singapore Project)" : "（新加坡项目）"),
       body: isEn
-        ? ("Dear " + contact + ",\n\nWe are currently sourcing suppliers for " + pkgTitle + " (delivery to Singapore, target quote deadline: " + (pkg.deadline || "TBD") + ").\n\nBefore preparing a full formal proposal, a quick 3-minute reply on the following would be greatly appreciated:\n1) Fit: Direct factory / Integrator / Out of scope\n2) Ballpark price band & estimated lead time\n3) Any clarifications needed to submit a formal quote\n\nPlease reply to this email or let us know if this falls outside your scope so we won't disturb you further.\n\nBest regards,\nProcurement Team")
-        : ("您好 " + contact + "：\n\n我方正在为新加坡项目寻源「" + pkgTitle + "」（目标报价截止：" + (pkg.deadline || "近期") + "）。\n\n为节省贵司时间，收到后可先花 3 分钟回复以下 3 项，确认匹配后再推进完整报价：\n1）承接能力：原厂直供 / 系统集成商 / 暂不匹配\n2）大致预算区间与最快交期\n3）提交正式报价前需要我方补充的参数或图纸\n\n如暂不参与请回复告知，我们将不再打扰。感谢！")
+        ? ("Dear " + contactEn + ",\n\nWe are sourcing a qualified partner for our Singapore project: " + pkgTitle + " (target quote deadline: " + (pkg.deadline || "TBD") + ")." +
+          specBlockEn +
+          planBlockEn +
+          "\n\n[3-Minute Quick First-Reply]\nBefore preparing a full proposal, please reply briefly on:\n1) Relevant experience / similar reference cases & capability fit\n2) Modular ballpark price band, paid pilot / 1st-unit availability & estimated lead time\n3) Availability for a brief video call + any parameters needed from us\n\nIf this falls outside your scope, please let us know and we will not follow up further.\n\nBest regards,\nSingapore Project Procurement Team")
+        : (greetZh + "\n\n我方正在为新加坡项目寻源「" + pkgTitle + "」（目标报价截止：" + (pkg.deadline || "近期") + "）。" +
+          specBlockZh +
+          planBlockZh +
+          "\n\n【3 分钟快速首回确认】\n为节省贵司评估时间，收到后可先简要回复以下 3 项，确认匹配后再推进详细图纸/清单与线上会议：\n1）类似案例与承接范围：是否有同类设备/服务交付经验？可整包还是承接部分模块？\n2）报价与周期预估：能否按模块/分档报价？大致价格量级与首台/试点最快交期？\n3）下一步对接：方便安排简短线上视频会议或留负责人微信沟通吗？还需要我方补充哪些参数？\n\n（如暂不在贵司业务范围内，烦请回复告知，我们将立即停止打扰。感谢！）")
     };
   }
 
@@ -520,15 +646,24 @@
       .filter(Boolean);
 
     if (existing) {
-      if (payload.nameZh) existing.name.zh = payload.nameZh.trim();
-      if (payload.nameEn) existing.name.en = payload.nameEn.trim();
-      if (payload.fullNameZh) existing.fullName.zh = payload.fullNameZh.trim();
-      if (payload.fullNameEn) existing.fullName.en = payload.fullNameEn.trim();
+      if (payload.nameZh) existing.name.zh = scrubClientText(payload.nameZh.trim());
+      if (payload.nameEn) existing.name.en = scrubClientText(payload.nameEn.trim());
+      if (payload.fullNameZh) existing.fullName.zh = scrubClientText(payload.fullNameZh.trim());
+      if (payload.fullNameEn) existing.fullName.en = scrubClientText(payload.fullNameEn.trim());
       if (Number(payload.budgetSgd) > 0) existing.budgetSgd = Number(payload.budgetSgd);
       if (payload.deadline) existing.deadline = payload.deadline;
+      if (payload.techSpecsZh !== undefined) {
+        const ts = scrubClientText(String(payload.techSpecsZh).trim());
+        existing.techSpecs = { zh: ts, en: (existing.techSpecs && existing.techSpecs.en) || ts };
+      }
+      if (payload.solutionPlanZh !== undefined) {
+        const sp = scrubClientText(String(payload.solutionPlanZh).trim());
+        existing.solutionPlan = { zh: sp, en: (existing.solutionPlan && existing.solutionPlan.en) || sp };
+      }
       if (mustLines.length > 0) {
         existing.mustCriteria = mustLines.map(function (line, i) {
-          return { id: "M" + (i + 1), label: { zh: line, en: line } };
+          const cleanLine = scrubClientText(line);
+          return { id: "M" + (i + 1), label: { zh: cleanLine, en: cleanLine } };
         });
       }
       saveState(state);
@@ -537,19 +672,23 @@
 
     const idx = state.packages.length + 1;
     const newId = "PKG-NEW-" + idx;
-    const nameZh = String(payload.nameZh || ("新采购包 " + idx)).trim();
-    const nameEn = String(payload.nameEn || nameZh).trim();
+    const nameZh = scrubClientText(String(payload.nameZh || ("新采购包 " + idx)).trim());
+    const nameEn = scrubClientText(String(payload.nameEn || nameZh).trim());
+    const techZh = scrubClientText(String(payload.techSpecsZh || "").trim());
+    const planZh = scrubClientText(String(payload.solutionPlanZh || "").trim());
     const pkg = {
       id: newId,
       code: "P" + idx,
       name: { zh: nameZh.slice(0, 16), en: nameEn.slice(0, 20) },
-      fullName: { zh: String(payload.fullNameZh || nameZh).trim(), en: String(payload.fullNameEn || nameEn).trim() },
+      fullName: { zh: scrubClientText(String(payload.fullNameZh || nameZh).trim()), en: scrubClientText(String(payload.fullNameEn || nameEn).trim()) },
       currentVersion: "Rev.1",
       budgetSgd: Number(payload.budgetSgd) || 30000,
       deadline: payload.deadline || addDaysIso(todayIso(), 21),
       owner: { zh: "采购组", en: "Procurement" },
+      techSpecs: { zh: techZh, en: techZh },
+      solutionPlan: { zh: planZh, en: planZh },
       mustCriteria: mustLines.length
-        ? mustLines.map(function (line, i) { return { id: "M" + (i + 1), label: { zh: line, en: line } }; })
+        ? mustLines.map(function (line, i) { const cl = scrubClientText(line); return { id: "M" + (i + 1), label: { zh: cl, en: cl } }; })
         : [{ id: "M1", label: { zh: "原厂直供并支持新加坡交付", en: "Direct OEM & Singapore delivery" } }],
       revisionHistory: [{ version: "Rev.1", date: todayIso(), note: { zh: "新建采购包", en: "Package created" } }],
       latestRfqDocument: ""
@@ -794,23 +933,35 @@
       let defaultPain = "";
       let defaultQty = "1 套 / 1 set";
       let defaultLead = 8;
+      let defaultIncoterms = "DDP Singapore";
+      let defaultMustPresets = ["CERT_CE_UL", "EN_DOCS_FAT", "SG_DELIVERY", "OEM_DIRECT"];
+
       if (pkg.id === "PKG-HAR") {
-        defaultSpecs = "线缆规格：26 条定制工业控制与传感器线束/套（含耐弯折/屏蔽层）\n工艺与检测：IPC/WHMA-A-620 Class 2，100% 导通与耐压测试\n认证要求：UL758 / RoHS 2.0 / 阻燃 VW-1\n交付包装：独立防静电标签分装，附出厂测试报告";
-        defaultPain = "需要打样快、一致性高、支持小批量多品种的直供线束工厂，避免贸易商转手导致交期失控。";
+        defaultSpecs = "线缆规格：26 条定制工业控制与传感器线束/套（含耐弯折/屏蔽层）\n工艺与检测：IPC/WHMA-A-620 Class 2，出厂 100% 导通、绝缘与耐压测试并附记录\n认证要求：UL758 / RoHS 2.0 / 阻燃 VW-1\n方案分工：按 BOM 图纸全包定制（原厂/等效认证连接器、独立防静电标签分装），首轮样品打样通过后转月度批次供货";
+        defaultPain = "需要打样快、一致性高、支持月度多品种批次交付的直供线束工厂，避免贸易商转手导致交期失控。";
         defaultQty = "100 套/月（26 条线缆/套）";
         defaultLead = 4;
       } else if (pkg.id === "PKG-CAR") {
-        defaultSpecs = "设备功能：自动装盒机 + 在线条码/二维码扫码校验 + 不良品自动剔除\n目标产能：30–60 盒/分钟，支持多尺寸快速换型\n场地与电气：占地 ≤ 2×2m，230V/50Hz（新加坡标准），PLC 品牌需注明\n安全防护：全封闭透明防护门 + 急停安全联锁";
-        defaultPain = "需同时满足紧凑占地、英文 HMI 界面、新加坡本地可维护性以及清晰的分项报价（主机/模具/运费/调试）。";
-        defaultQty = "1 套产线设备（含 2 套换型治具）";
+        defaultSpecs = "场景与产能：医院/社区药房小批量柔性包装（无泡罩成型），5–15 盒/分钟，每盒 10 板药板（数量可调）\n兼容盒型：盒A 约 150×69×55mm / 盒B 约 120×100×19mm，支持快速换型\n场地与电气：每站独立占地 ≤ 2m × 2m，新加坡 230V/50Hz，全封闭安全联锁\n方案分包：包A（人工托盘上料+自动装盒封盒站）+ 包B（Zebra ZE500类即打即贴+扫码校验+NG自动剔除站），两站可分置两间房，支持单报一包或两包合报";
+        defaultPain = "核心刚性约束为单站占地 ≤2×2m、英文 HMI 界面以及包A/包B 清晰分项报价（主机/换型治具/运费/调试）。";
+        defaultQty = "包A 装盒站 1 套 + 包B 贴标读码站 1 套";
         defaultLead = 8;
       } else if (pkg.id === "PKG-VIS") {
-        defaultSpecs = "检测对象：精密工业件外观缺陷与尺寸在线视觉检测\n精度与节拍：重复精度 ≤ ±0.02mm，检测节拍 ≤ 1.5s/件\n光学与软件：需列明相机分辨率、镜头、光源方案及英文操作界面\n验收标准：出厂前完成 500 件样品误判率/漏检率 FAT 验证";
-        defaultPain = "需原厂视觉集成商提供完整 BOM 明细与算法可维护方案，避免黑盒报价与后期二次开发隐性收费。";
-        defaultQty = "1 套视觉检测工作站（含光学治具与软件授权）";
+        defaultSpecs = "适配尺寸与节拍：兼容 11–17 寸笔记本电脑成品整机（支持快速调节换型），全流程检测节拍 ≤ 45 秒/台\n第一台（A/D/E 面检测机）：检测 A面（顶盖）、D面（底面）、E面（四周侧边与接口边缘）；含安全联锁防护门、柔性夹爪夹持、线扫相机匀速移动扫描（工件静止，明/暗场打光分离）及短边水平轴 180° 自动翻转机构\n第二台（B/C 面检测机）：开盖状态下检测 B面（屏幕）与 C面（键盘/掌托）划痕、磕碰、异物等外观缺陷\n配套控制机柜：工控机、运动控制系统、电气安全联锁及缺陷分级报告输出（新加坡 230V/50Hz 标准）\n合作方案分工：核心工业相机、镜头与光源由我方提供；合作方负责整机机械结构设计制造（含翻转/夹持治具与封罩）、运动控制与电气机柜、上位机控制/采图软件集成及整机联调（支持整机或分模块报价）";
+        defaultPain = "严禁对外透露终端客户名称；要求合作方具备精密外观检测整机案例，支持按「第一台(ADE)/第二台(BC)/控制机柜/上位机软件」分模块透明报价。";
+        defaultQty = "首台成品样机 1 套（验证后推进后续量产）";
+        defaultLead = 8;
+      } else if (pkg.id === "PKG-DF") {
+        defaultSpecs = "A包（纸质与照片扫描）：照片 10,000–15,000 张（600ppi 冷光 TIFF+JPEG）、报纸~300页、历史文件~1,600页、装订书籍/家谱~4,000页（书托非破坏不拆脊扫描，FADGI/Metamorfoze 标准）\nB包（音视频数字化）：模拟音频~40小时 + 视频磁带/胶片~80小时转录、降噪修复与时间轴归档\nC包（电子文件整理）：约 200,000 份历史电子文件介质提取、哈希校验、去重与目录索引\nD包（上门实物摄影）：约 25 件珍贵家族实物新加坡上门拍摄（原件不出门，每件6角度含微距铭文、色卡与比例尺，交付 RAW+TIFF+JPEG）\n方案与结算方式：100% 新加坡本地处理（原件与数据不出境），开工前签 NDA 并符合 PDPA 与监管链；先做付费小样试点（Paid Pilot）验收后再签全量批次，按分档单价结算（最终量以 Step Zero 清点为准）";
+        defaultPain = "必须确保 100% 新加坡本地安全作业与脆弱原件零损伤，支持分包（A/B/C/D）独立报价与付费小样试点。";
+        defaultQty = "付费小样试点（Paid Pilot）+ Case A 全量分档单价";
         defaultLead = 6;
+        defaultIncoterms = "On-Site / Local Singapore Custody";
+        defaultMustPresets = ["ISO_9001", "EN_DOCS_FAT", "OEM_DIRECT"];
       } else {
-        defaultSpecs = "核心用途与技术参数：\n电气与安全标准（新加坡 230V/50Hz）：\n验收与 FAT 测试标准：";
+        const customTech = (pkg.techSpecs && pkg.techSpecs.zh) || "";
+        const customPlan = (pkg.solutionPlan && pkg.solutionPlan.zh) || "";
+        defaultSpecs = customTech ? (customTech + (customPlan ? ("\n" + customPlan) : "")) : "核心用途与技术参数：\n电气与安全标准（新加坡 230V/50Hz）：\n验收与 FAT 测试标准：";
         defaultPain = "需筛选具备出口经验的原厂直供供应商，确保报价分项透明、交期可控。";
         defaultQty = "1 套 / 1 set";
         defaultLead = 6;
@@ -818,20 +969,20 @@
       const pkgMusts = (pkg.mustCriteria || []).map(function (m) { return m.id + ": " + m.label.zh; }).join("\n");
       return {
         pkgId: pkg.id,
-        titleZh: pkg.fullName.zh,
-        titleEn: pkg.fullName.en,
-        deliveryLocation: "Singapore (新加坡工厂)",
+        titleZh: scrubClientText(pkg.fullName.zh),
+        titleEn: scrubClientText(pkg.fullName.en),
+        deliveryLocation: pkg.id === "PKG-DF" ? "Singapore Local Facility / On-Site (新加坡本地境内)" : "Singapore (新加坡工厂)",
         currency: "SGD",
         budgetAmount: String(pkg.budgetSgd || 30000),
         quantity: defaultQty,
         leadTimeWeeks: String(defaultLead),
         deadline: pkg.deadline || addDaysIso(todayIso(), 21),
-        incoterms: "DDP Singapore",
-        paymentTerms: "30% Deposit / 60% Pre-FAT / 10% Acceptance",
-        warranty: "12 个月 / 12 months",
+        incoterms: defaultIncoterms,
+        paymentTerms: pkg.id === "PKG-DF" ? "100% Paid Pilot upon Acceptance / Batch Milestone Billing" : "30% Deposit / 60% Pre-FAT / 10% Acceptance",
+        warranty: pkg.id === "PKG-DF" ? "30 天数据校验与重扫质保 / 30-day QC re-scan warranty" : "12 个月 / 12 months",
         scopeSpecs: defaultSpecs,
         painPoints: defaultPain,
-        mustPresets: ["CERT_CE_UL", "EN_DOCS_FAT", "SG_DELIVERY", "OEM_DIRECT"],
+        mustPresets: defaultMustPresets,
         customMustText: pkgMusts,
         outputLang: "bilingual",
         vendorPreference: "factory_only",
@@ -852,7 +1003,7 @@
       incoterms: "DDP Singapore",
       paymentTerms: "30% Deposit / 60% Before Shipment / 10% Acceptance",
       warranty: "12 个月 / 12 months",
-      scopeSpecs: "核心用途与性能指标：\n尺寸/电气标准（230V 50Hz）：\n验收与测试标准：",
+      scopeSpecs: "核心用途与性能指标：\n尺寸/电气标准（230V 50Hz）：\n合作分工与验收标准：",
       painPoints: "希望筛选具备出口经验的原厂直供供应商，确保报价分项透明、交期可控。",
       mustPresets: ["CERT_CE_UL", "EN_DOCS_FAT", "SG_DELIVERY", "OEM_DIRECT"],
       customMustText: "",
@@ -1054,11 +1205,14 @@
       keywordsZh.push("工业定制线束 源头工厂", "UL758 屏蔽控制线缆 OEM", "IPC620 线束加工 深圳/苏州/新加坡");
       keywordsEn.push("\"custom industrial cable harness\" manufacturer UL758", "\"wire harness OEM\" IPC-A-620 Singapore export", "\"shielded sensor cable assembly\" factory");
     } else if (spec.pkgId === "PKG-CAR" || titleWords.indexOf("装盒") >= 0 || titleWords.indexOf("carton") >= 0 || titleWords.indexOf("扫码") >= 0) {
-      keywordsZh.push("自动装盒机 扫码剔除 生产厂家", "紧凑型装盒机 CE 出口新加坡", "贴标读码包装线 原厂");
-      keywordsEn.push("\"automatic cartoning machine\" barcode verification OEM", "\"compact cartoner machine\" CE export Singapore", "\"cartoning packaging line\" reject system manufacturer");
-    } else if (spec.pkgId === "PKG-VIS" || titleWords.indexOf("视觉") >= 0 || titleWords.indexOf("vision") >= 0 || titleWords.indexOf("aoi") >= 0) {
-      keywordsZh.push("工业机器视觉外观检测 源头集成商", "光学缺陷检测工作站 非标自动化 原厂", "在线 AOI 视觉尺寸检测 英文界面");
-      keywordsEn.push("\"machine vision inspection system\" OEM Singapore", "\"optical defect inspection workstation\" manufacturer", "\"automated visual inspection\" integrator FAT");
+      keywordsZh.push("自动装盒机 扫码剔除 生产厂家", "紧凑型装盒机 2x2m 药板装盒 原厂", "Zebra 即打即贴 读码剔除 包装站");
+      keywordsEn.push("\"automatic cartoning machine\" barcode verification OEM", "\"compact cartoner machine\" small batch pharmacy", "\"print and apply\" Zebra ZE500 barcode reject station");
+    } else if (spec.pkgId === "PKG-DF" || titleWords.indexOf("deepfamily") >= 0 || titleWords.indexOf("数字化") >= 0 || titleWords.indexOf("digitisation") >= 0) {
+      keywordsZh.push("新加坡 本地档案数字化扫描 FADGI 非破坏扫描", "新加坡 磁带胶片音视频转录修复 本地", "新加坡 商业静物微距上门摄影 RAW TIFF");
+      keywordsEn.push("\"archival scanning\" Singapore FADGI non-destructive book cradle", "\"audio video digitization\" tape transfer Singapore local", "\"on-site object photography\" Singapore heritage macro TIFF");
+    } else if (spec.pkgId === "PKG-VIS" || titleWords.indexOf("视觉") >= 0 || titleWords.indexOf("笔记本") >= 0 || titleWords.indexOf("vision") >= 0 || titleWords.indexOf("laptop") >= 0) {
+      keywordsZh.push("笔记本电脑六面外观检测设备 非标整机原厂", "3C 外观缺陷线扫翻转检测机 机械运动控制集成", "工业视觉整机机构 上位机软件合作方 苏州/深圳/昆山");
+      keywordsEn.push("\"laptop cosmetic inspection\" turnkey automation machine", "\"3C surface defect inspection\" flip mechanism line-scan", "\"vision inspection machine\" mechanical motion integrator");
     } else {
       keywordsZh.push((spec.titleZh || "工业设备") + " 源头工厂 OEM", (spec.titleZh || "工业设备") + " CE 认证 出口新加坡");
       keywordsEn.push("\"" + (spec.titleEn || "industrial equipment") + "\" OEM manufacturer", "\"" + (spec.titleEn || "industrial equipment") + "\" CE export Singapore");
@@ -1066,24 +1220,26 @@
 
     const exclusions = [
       "排除仅售标准现货、无法提供原厂车间视频/ISO 证书与 FAT 验收的纯贸易商",
-      "排除无法提供英文技术资料或拒绝 DDP/CIF 新加坡出口单证的内销厂",
-      "排除拒绝分项报价（一口价黑盒）或回避 MUST 门槛核对的供应商"
+      "排除无法提供英文技术资料或拒绝新加坡本地交付/合规条款的供应商",
+      "排除拒绝分模块/分项透明报价（一口价黑盒）或回避 MUST 门槛核对的供应商"
     ];
 
+    const specBrief = String(spec.scopeSpecs || "").split(/\r?\n/).filter(Boolean).slice(0, 3).join("\n- ");
     const emailHook =
-      "Subject / 主题：RFQ – " + (spec.titleEn || spec.titleZh) + " | " + spec.incoterms + " (3-Min Quick Check)\n\n" +
+      "Subject / 主题：RFQ – " + scrubClientText(spec.titleEn || spec.titleZh) + " | " + spec.incoterms + " (3-Min Quick Check)\n\n" +
       "您好 / Hello [Contact Name],\n" +
-      "我方正在为新加坡项目寻源「" + (spec.titleZh || spec.titleEn) + "」（数量：" + spec.quantity + "，目标交期 " + spec.leadTimeWeeks + " 周，条款 " + spec.incoterms + "）。\n" +
-      "诚邀先花 3 分钟回复以下 3 项，确认匹配后再发完整图纸：\n" +
-      "1) 贵司是否为原厂直供且可承接？\n" +
-      "2) 大致预算区间（" + spec.currency + "）与最快交期？\n" +
-      "3) 正式报价前需要我方补充哪项参数？\n" +
+      "我方正在为新加坡项目寻源「" + scrubClientText(spec.titleZh || spec.titleEn) + "」（规模：" + spec.quantity + "，目标交期 " + spec.leadTimeWeeks + " 周，条款 " + spec.incoterms + "）。\n" +
+      (specBrief ? ("\n【主要技术参数与方案要点】\n- " + scrubClientText(specBrief) + "\n\n") : "\n") +
+      "诚邀先花 3 分钟回复以下 3 项，确认匹配后再推进详细资料与线上会议：\n" +
+      "1) 是否有同类案例且可承接（整包或分模块）？\n" +
+      "2) 大致分项预算区间（" + spec.currency + "）与首台/试点最快交期？\n" +
+      "3) 是否方便约简短线上视频会，或需我方补充哪项参数？\n" +
       "（如暂不匹配告知一声即可，不再打扰。）";
 
     const wechatHook =
-      "您好，我是新加坡项目采购，在找「" + (spec.titleZh || spec.titleEn) + "」原厂（" + spec.quantity + "，" + spec.incoterms + "，期望 " + spec.leadTimeWeeks + " 周交期）。\n" +
-      "方便先确认 3 件事吗？① 贵司工厂能做吗 ② 大概区间和最快交期 ③ 报价前需要我们发什么资料？\n" +
-      "合适的话我马上发完整 RFQ 给您，不匹配说一声即可不打扰！";
+      "您好，我是新加坡项目采购，目前在找「" + scrubClientText(spec.titleZh || spec.titleEn) + "」合作方（" + spec.quantity + "，期望 " + spec.leadTimeWeeks + " 周交期）。\n" +
+      (specBrief ? ("核心参数与分工：" + scrubClientText(specBrief.replace(/\n- /g, "；")) + "。\n") : "") +
+      "方便先确认 3 件事吗？① 有无类似案例可承接 ② 能否分模块/分档给大致区间与交期 ③ 方便约简短线上视频会对接吗？（不匹配说一声即可不打扰！）";
 
     const tokens = (spec.titleZh + " " + spec.titleEn + " " + spec.scopeSpecs)
       .toLowerCase()
