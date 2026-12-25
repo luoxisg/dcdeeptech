@@ -401,7 +401,9 @@
     "dfplan/src/ui/views/handover.mjs",
     "dfplan/src/adapters/recording-drafts.mjs",
     "dfplan/src/application/messages.mjs",
-    "dfplan/src/domain/workspace.mjs"
+    "dfplan/src/domain/workspace.mjs",
+    "bd/index.html",
+    "senturianbd/index.html"
   ],
   "generated_files": {
     "DFplan/index.html": "scripts/pages/templates/dfplan-redirect.html"
