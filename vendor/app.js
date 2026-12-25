@@ -31,11 +31,12 @@
     collapseLeft: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><polyline points="15 9 12 12 15 15"/></svg>',
     collapseRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><polyline points="13 9 16 12 13 15"/></svg>',
     drawer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>',
-    alertInfo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+    alertInfo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+    sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3l.7 1.8L21.5 5.5l-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7L19 3z"/></svg>'
   };
 
   const VALID_ROUTES = [
-    "todo", "funnel", "sourcing", "queue", "rfq",
+    "todo", "funnel", "sourcing", "queue", "rfq", "rfq-builder",
     "inbox", "quotes", "calendar", "compare", "kb", "analytics"
   ];
 
@@ -45,7 +46,7 @@
   let mobileMenuOpen = false;
   let mobileInspectorOpen = false;
   let mobileBannerDismissed = false;
-  let mobileDropdownOpen = ""; // "" | "pkg" | "filter" | "sort" (Vant DropdownMenu)
+  let mobileDropdownOpen = ""; // "" | "pkg" | "filter" | "sort" | "rfq_preset" (Vant DropdownMenu)
   let desktopSiderCollapsed = false; // AntD ProLayout 可折叠侧栏
   let desktopDrawerOpen = false;     // AntD 右侧滑出 Drawer（默认收起以释放全宽主工作区）
   let desktopBannerDismissed = false;
@@ -65,6 +66,10 @@
   let quotePasteBuffer = state.sampleQuoteText;
   let quoteFilterPkg = "ALL";
   let inboxFilterType = "ALL";
+  let rfqBuilderSpec = Engine.buildDefaultRfqSpec(state, "PKG-CAR");
+  let rfqBuilderOutputTab = "direct"; // "direct" | "targeting" | "prompt" | "sync"
+  let rfqBuilderMobilePane = "form";  // "form" | "output"
+  let rfqSyncPasteBuffer = "";
 
   function isMobileViewport() {
     return window.innerWidth <= 960;
@@ -370,15 +375,47 @@
 
   function copyCurrentDeepLink() {
     const url = window.location.href;
+    copyTextToClipboard(url, t("deepLinkCopied"));
+  }
+
+  function fallbackCopyText(text, successMsg) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      toast(successMsg, "success");
+    } catch (e) {
+      toast(state.lang === "en" ? "Please select and copy from the text box." : "请在文本框中手动全选复制。", "info");
+    }
+  }
+
+  function copyTextToClipboard(text, successMsg) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () {
-        toast(t("deepLinkCopied"), "success");
+      navigator.clipboard.writeText(text).then(function () {
+        toast(successMsg, "success");
       }).catch(function () {
-        toast(url, "info");
+        fallbackCopyText(text, successMsg);
       });
     } else {
-      toast(url, "info");
+      fallbackCopyText(text, successMsg);
     }
+  }
+
+  function downloadMarkdownFile(filename, content) {
+    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
   /* ---------------------- 辅助徽章渲染 ---------------------- */
@@ -430,9 +467,25 @@
       ? bi(currentPkgObj.name)
       : (isEn ? "All Packages (" + state.records.length + ")" : "全部包 (" + state.records.length + ")");
 
-    const items = [
-      { key: "pkg", label: pkgLabel, active: state.pkgFilter !== "ALL" }
-    ];
+    const items = [];
+    if (currentRoute === "rfq-builder") {
+      const presetPkg = rfqBuilderSpec.pkgId && rfqBuilderSpec.pkgId !== "CUSTOM"
+        ? Engine.getPackage(state, rfqBuilderSpec.pkgId)
+        : null;
+      const presetLbl = presetPkg
+        ? (isEn ? "Preset: " : "模板: ") + bi(presetPkg.name)
+        : (isEn ? "Preset: Custom" : "模板: 自定义新建");
+      items.push({ key: "rfq_preset", label: presetLbl, active: rfqBuilderSpec.pkgId !== "CUSTOM" });
+      items.push({
+        key: "filter",
+        label: rfqBuilderMobilePane === "form"
+          ? (isEn ? "View: Input Form" : "模式: 填需求")
+          : (isEn ? "View: Outputs (4)" : "模式: 看结果 (4项)"),
+        active: rfqBuilderMobilePane === "output"
+      });
+    } else {
+      items.push({ key: "pkg", label: pkgLabel, active: state.pkgFilter !== "ALL" });
+    }
 
     // 路由上下文筛选菜单
     if (currentRoute === "funnel") {
@@ -488,7 +541,20 @@
     let panelHtml = "";
     if (mobileDropdownOpen) {
       let options = [];
-      if (mobileDropdownOpen === "pkg") {
+      if (mobileDropdownOpen === "rfq_preset") {
+        state.packages.forEach(function (p) {
+          options.push({
+            action: "rfq-load-preset-direct", attr: 'data-pkg="' + p.id + '"',
+            label: p.id + " · " + bi(p.name) + " (" + p.currentVersion + ")",
+            selected: rfqBuilderSpec.pkgId === p.id
+          });
+        });
+        options.push({
+          action: "rfq-load-preset-direct", attr: 'data-pkg="CUSTOM"',
+          label: isEn ? "Custom Blank RFQ Package" : "自定义空白新建采购包",
+          selected: rfqBuilderSpec.pkgId === "CUSTOM"
+        });
+      } else if (mobileDropdownOpen === "pkg") {
         options.push({
           action: "set-pkg", attr: 'data-pkg="ALL"',
           label: (isEn ? "All Packages" : "全部采购包") + " (" + state.records.length + ")",
@@ -502,7 +568,12 @@
           });
         });
       } else if (mobileDropdownOpen === "filter") {
-        if (currentRoute === "funnel") {
+        if (currentRoute === "rfq-builder") {
+          options = [
+            { action: "rfq-set-mobile-pane", attr: 'data-pane="form"', label: isEn ? "1. Input Requirements" : "1. 填写采购需求与 MUST", selected: rfqBuilderMobilePane === "form" },
+            { action: "rfq-set-mobile-pane", attr: 'data-pane="output"', label: isEn ? "2. View Outputs (RFQ / Targeting / GPT)" : "2. 查看直出 RFQ / 精准投放 / GPT Prompt", selected: rfqBuilderMobilePane === "output" }
+          ];
+        } else if (currentRoute === "funnel") {
           const m = Engine.computeFunnelMetrics(state, state.pkgFilter);
           options.push({ action: "set-stage-filter", attr: 'data-stage="ALL"', label: t("stageFilterAll") + " (" + m.total + ")", selected: state.stageFilter === "ALL" });
           Engine.STAGE_ORDER.forEach(function (code) {
@@ -592,7 +663,7 @@
     const banner = document.getElementById("demo-banner");
     const routeTitles = {
       todo: t("navTodo"), funnel: t("navFunnel"), sourcing: t("navSourcing"),
-      queue: t("navQueue"), rfq: t("navRfq"), inbox: t("navInbox"),
+      queue: t("navQueue"), rfq: t("navRfq"), "rfq-builder": t("navRfqBuilder"), inbox: t("navInbox"),
       quotes: t("navQuotes"), calendar: t("navCalendar"), compare: t("navCompare"),
       kb: t("navKb"), analytics: t("navAnalytics")
     };
@@ -720,6 +791,7 @@
         items: [
           { route: "queue", icon: ICONS.queue, label: t("navQueue"), badge: invalidatedDrafts ? (invalidatedDrafts + "!") : "", badgeCls: invalidatedDrafts ? "danger" : "" },
           { route: "rfq", icon: ICONS.rfq, label: t("navRfq"), badge: state.packages.length, badgeCls: "" },
+          { route: "rfq-builder", icon: ICONS.sparkle, label: t("navRfqBuilder"), badge: "NEW", badgeCls: "warn" },
           { route: "inbox", icon: ICONS.inbox, label: t("navInbox"), badge: unreadInbox || "", badgeCls: unreadInbox ? "warn" : "" },
           { route: "quotes", icon: ICONS.quotes, label: t("navQuotes"), badge: openGaps || "", badgeCls: openGaps ? "warn" : "" },
           { route: "calendar", icon: ICONS.calendar, label: t("navCalendar"), badge: dueRem || "", badgeCls: dueRem ? "danger" : "" }
@@ -1256,6 +1328,7 @@
 
   /* ---------------------- 视图 4：RFQ 活动与改版失效 (#/rfq) ---------------------- */
   function renderRfqView() {
+    const isEn = state.lang === "en";
     const pkgs = state.packages.filter(function (p) {
       return state.pkgFilter === "ALL" || p.id === state.pkgFilter;
     });
@@ -1263,7 +1336,9 @@
     return (
       '<div class="view-header">' +
       '<div><h1 class="view-title">' + esc(t("rfqTitle")) + '</h1><p class="view-desc">' + esc(t("rfqDesc")) + "</p></div>" +
-      "</div>" +
+      '<div class="view-actions">' +
+      '<button class="btn btn-sm btn-primary" data-action="nav" data-route="rfq-builder">+ ' + esc(t("navRfqBuilder")) + "</button>" +
+      "</div></div>" +
       pkgs.map(function (p) {
         const pkgRecs = state.records.filter(function (r) { return r.pkgId === p.id; });
         const approvedDrafts = state.drafts.filter(function (d) { return d.pkgId === p.id && d.status === "approved"; });
@@ -1275,10 +1350,11 @@
           '<div class="card-header">' +
           '<div><h2 class="card-title">' + esc(bi(p.fullName)) + ' <span class="badge badge-accent">' + esc(p.currentVersion) + "</span></h2>" +
           '<div class="card-subtitle">' + esc(p.id) + " · " + esc(t("budgetSgd")) + ": <strong>" + esc(I18N.fmtSgd(p.budgetSgd)) + "</strong> · " +
-          esc(state.lang === "en" ? "Deadline: " : "截止：") + esc(p.deadline) + " · " + esc(bi(p.owner)) + "</div></div>" +
+          esc(isEn ? "Deadline: " : "截止：") + esc(p.deadline) + " · " + esc(bi(p.owner)) + "</div></div>" +
           '<div class="flex-row">' +
-          '<span class="badge badge-neutral">' + esc(state.lang === "en" ? "Approved Drafts: " : "有效已审草稿：") + approvedDrafts.length + "</span>" +
-          '<span class="badge badge-success">' + esc(state.lang === "en" ? "Same-Rev Quotes: " : "同版报价：") + alignedQuotes + "/" + pkgQuotes.length + "</span>" +
+          '<span class="badge badge-neutral">' + esc(isEn ? "Approved Drafts: " : "有效已审草稿：") + approvedDrafts.length + "</span>" +
+          '<span class="badge badge-success">' + esc(isEn ? "Same-Rev Quotes: " : "同版报价：") + alignedQuotes + "/" + pkgQuotes.length + "</span>" +
+          '<button class="btn btn-xs" data-action="rfq-open-builder-for-pkg" data-pkg="' + p.id + '">' + esc(isEn ? "Open in RFQ Builder" : "在生成器编辑") + "</button>" +
           "</div></div>" +
           '<div class="form-grid">' +
           '<div><div class="fw-700 text-sm mb-8">' + esc(t("mustCriteria")) + "</div>" +
@@ -1292,9 +1368,15 @@
             return '<div class="timeline-item"><strong>' + esc(h.version) + "</strong> (" + esc(h.date) + ") — " + esc(bi(h.note)) + "</div>";
           }).join("") +
           "</div></div></div>" +
+          (p.latestRfqDocument
+            ? '<details class="mobile-optional-fields mt-10">' +
+              '<summary class="mobile-optional-summary">' + esc(isEn ? "View Synced Controlled RFQ Document (" + p.currentVersion + ")" : "查看已同步的受控 RFQ 正文（" + p.currentVersion + "）") + "</summary>" +
+              '<pre class="rfq-doc-preview mt-10">' + esc(p.latestRfqDocument) + "</pre>" +
+              "</details>"
+            : "") +
           '<div class="callout callout-warning mt-10" style="margin-bottom:0;align-items:center;justify-content:space-between;flex-wrap:wrap">' +
           '<div><strong>⚡ ' + esc(t("revisionImpactNote")) + "</strong><div class='text-xs'>" +
-          esc(state.lang === "en"
+          esc(isEn
             ? "Publishing next revision will invalidate " + approvedDrafts.length + " approved draft(s) and mark " + pkgRecs.length + " suppliers for S5 re-alignment."
             : "点击升版将立即使本包 " + approvedDrafts.length + " 份已审批草稿自动失效，并将旧版报价标为版本滞后。") +
           "</div></div>" +
@@ -1302,6 +1384,370 @@
           "</div></div>"
         );
       }).join("")
+    );
+  }
+
+  /* ---------------------- 视图 4.5：智能 RFQ 生成与精准投放 (#/rfq-builder) ---------------------- */
+  function renderRfqScoreBarInner(scoreInfo) {
+    const isEn = state.lang === "en";
+    const scoreCls = scoreInfo.level === "success" ? "badge-success" : (scoreInfo.level === "warning" ? "badge-warning" : "badge-danger");
+    const guardHtml = scoreInfo.forbiddenHits.length > 0
+      ? '<span class="badge badge-danger">⛔ ' + esc((isEn ? "Forbidden phrases: " : "检出禁承诺词：") + scoreInfo.forbiddenHits.join(", ")) + "</span>"
+      : '<span class="badge badge-success">✓ ' + esc(isEn ? "Zero Forbidden Commitments" : "无禁承诺违规词") + "</span>";
+    return (
+      '<span class="rfq-score-pill badge ' + scoreCls + '">' +
+      esc((isEn ? "Readiness Score: " : "回复率完整度：") + scoreInfo.score + " / 100") +
+      "</span>" +
+      guardHtml +
+      '<span class="badge badge-neutral">' + esc((isEn ? "MUST Gates: " : "MUST 门槛：") + scoreInfo.mustCount) + "</span>"
+    );
+  }
+
+  function renderRfqScoreChecklistInner(scoreInfo) {
+    const isEn = state.lang === "en";
+    return (
+      '<div class="rfq-check-head">' +
+      '<span class="fw-700 text-sm">' + esc(isEn ? "Response-Rate Readiness Checklist" : "精准投放与回复率诊断清单") + "</span>" +
+      '<strong class="' + (scoreInfo.level === "success" ? "text-success" : (scoreInfo.level === "warning" ? "text-warning" : "text-danger")) + '">' + scoreInfo.score + "/100</strong>" +
+      "</div>" +
+      (scoreInfo.forbiddenHits.length > 0
+        ? '<div class="callout callout-danger compact-callout mt-6"><strong>⛔</strong><div>' +
+          esc((isEn ? "Remove prohibited commitment phrases: " : "请移除以下禁承诺违规词（已扣 25 分）：") + scoreInfo.forbiddenHits.join("、")) +
+          "</div></div>"
+        : "") +
+      '<ul class="rfq-check-list">' +
+      scoreInfo.checks.map(function (c) {
+        return (
+          '<li class="' + (c.ok ? "ok" : "miss") + '">' +
+          '<span class="rfq-check-dot">' + (c.ok ? "✓" : "○") + "</span>" +
+          '<span>' + esc(isEn ? c.en : c.zh) + "</span>" +
+          '<span class="rfq-check-weight">+' + c.weight + "</span>" +
+          "</li>"
+        );
+      }).join("") +
+      "</ul>"
+    );
+  }
+
+  function renderRfqSyncGuardrailInner() {
+    const isEn = state.lang === "en";
+    const text = (rfqSyncPasteBuffer || "").trim();
+    const hits = text ? Engine.checkForbiddenCommitments(text) : [];
+    const targetPkg = rfqBuilderSpec.pkgId && rfqBuilderSpec.pkgId !== "CUSTOM"
+      ? Engine.getPackage(state, rfqBuilderSpec.pkgId)
+      : null;
+    const canRevise = Boolean(targetPkg) && hits.length === 0;
+    const canCreateNew = hits.length === 0;
+
+    return (
+      (hits.length > 0
+        ? '<div class="callout callout-danger compact-callout mt-10"><strong>⛔</strong><div>' +
+          esc((isEn ? "Blocked! Prohibited commitment phrases found in pasted RFQ: " : "同步拦截：粘贴的 RFQ 文本检出禁承诺违规词：") + hits.join("、")) +
+          "</div></div>"
+        : (text
+            ? '<div class="callout callout-success compact-callout mt-10"><strong>✓</strong><div>' +
+              esc(isEn ? "Compliance check passed (" + text.length + " chars). Ready to sync into Controlled RFQ Workbench." : "合规校验通过（共 " + text.length + " 字），可安全写入受控 RFQ 工作台。") +
+              "</div></div>"
+            : '<div class="text-xs text-muted mt-10">' +
+              esc(isEn ? "Tip: Paste ChatGPT's refined RFQ above, or click 'Fill from Direct RFQ' to sync the built-in template." : "提示：可将 ChatGPT 精修后的 RFQ 粘贴到上方，或点击「填入当前直出 RFQ」直接使用内置模板同步。") +
+              "</div>")) +
+      '<div class="flex-row mt-10">' +
+      '<button type="button" class="btn btn-primary" ' + (!canRevise ? "disabled" : "") + ' data-action="rfq-sync-workbench" data-mode="revise_pkg">' +
+      esc(targetPkg
+        ? (isEn ? "Sync & Revise " + targetPkg.id + " (" + targetPkg.currentVersion + "→Next)" : "同步并升版 " + targetPkg.id + "（" + targetPkg.currentVersion + "→新版）")
+        : (isEn ? "Select Existing Package to Revise" : "选择已有包才可升版")) +
+      "</button>" +
+      '<button type="button" class="btn btn-success" ' + (!canCreateNew ? "disabled" : "") + ' data-action="rfq-sync-workbench" data-mode="new_pkg">' +
+      esc(isEn ? "Create as New Package (PKG-NEW)" : "创建为新采购包（PKG-NEW）") +
+      "</button>" +
+      "</div>"
+    );
+  }
+
+  function renderRfqOutputPaneInner(scoreInfo) {
+    const isEn = state.lang === "en";
+    const directMd = Engine.generateDirectRfqMarkdown(state, rfqBuilderSpec);
+    const targeting = Engine.generateTargetingPlan(state, rfqBuilderSpec);
+    const gptPrompt = Engine.generateChatGptPrompt(state, rfqBuilderSpec);
+
+    if (rfqBuilderOutputTab === "direct") {
+      const langBadge = rfqBuilderSpec.outputLang === "zh"
+        ? (isEn ? "Chinese" : "中文版")
+        : (rfqBuilderSpec.outputLang === "en" ? "English" : (isEn ? "Bilingual ZH/EN" : "中英双语版"));
+      return (
+        '<div class="rfq-pane-toolbar">' +
+        '<div class="flex-row">' +
+        '<span class="badge badge-accent">' + esc(langBadge) + "</span>" +
+        '<span class="text-xs text-muted">' + esc(isEn ? "Zero external API · Instant local generation" : "纯本地规则直出 · 零外部调用 · 立即可发") + "</span>" +
+        "</div>" +
+        '<div class="flex-row">' +
+        '<button type="button" class="btn btn-sm btn-primary" data-action="rfq-copy-direct">' + esc(isEn ? "Copy RFQ" : "复制标准 RFQ") + "</button>" +
+        '<button type="button" class="btn btn-sm" data-action="rfq-download-md">' + esc(isEn ? "Download .md" : "下载 .md") + "</button>" +
+        "</div></div>" +
+        (scoreInfo.forbiddenHits.length > 0
+          ? '<div class="callout callout-danger compact-callout"><strong>⛔</strong><div>' +
+            esc((isEn ? "Warning: Forbidden commitment phrases detected in inputs: " : "警告：当前输入含禁承诺违规词，请清理后再外发：") + scoreInfo.forbiddenHits.join("、")) +
+            "</div></div>"
+          : "") +
+        '<textarea id="rfq-direct-output" class="textarea rfq-code-output" readonly>' + esc(directMd) + "</textarea>"
+      );
+    }
+
+    if (rfqBuilderOutputTab === "targeting") {
+      return (
+        '<div class="rfq-targeting-stack">' +
+        // 1. 理想供应商画像与排除信号
+        '<div class="rfq-subcard">' +
+        '<div class="flex-between mb-8"><span class="fw-700 text-sm">' + esc(isEn ? "1. Ideal Factory Profile & Trader Exclusions" : "1. 精准画像与防贸易商排除规则") + '</span><span class="badge badge-accent">' + esc(targeting.vendorPreferenceLabel) + "</span></div>" +
+        '<ul class="rfq-bullet-list">' +
+        targeting.exclusions.map(function (ex) { return "<li>" + esc(ex) + "</li>"; }).join("") +
+        "</ul></div>" +
+        // 2. 双语检索关键词
+        '<div class="rfq-subcard">' +
+        '<div class="flex-between mb-8"><span class="fw-700 text-sm">' + esc(isEn ? "2. Precision Search Queries (Google / 1688 / Alibaba)" : "2. 双语精准寻源检索词（Google / 1688 / Alibaba）") + '</span>' +
+        '<button type="button" class="btn btn-xs" data-action="rfq-copy-keywords">' + esc(isEn ? "Copy Queries" : "复制全部检索词") + "</button></div>" +
+        '<div class="rfq-kw-chips">' +
+        targeting.keywordsZh.map(function (kw) { return '<span class="rfq-kw-chip">' + esc(kw) + "</span>"; }).join("") +
+        targeting.keywordsEn.map(function (kw) { return '<span class="rfq-kw-chip en">' + esc(kw) + "</span>"; }).join("") +
+        "</div></div>" +
+        // 3. 投放触达脚本（Email + WeChat/WhatsApp）
+        '<div class="rfq-subcard">' +
+        '<div class="flex-between mb-8"><span class="fw-700 text-sm">' + esc(isEn ? "3. High-Response-Rate First-Touch Scripts" : "3. 高回复率首轮触达脚本（双通道）") + "</span></div>" +
+        '<div class="rfq-script-grid">' +
+        '<div class="rfq-script-box">' +
+        '<div class="flex-between mb-8"><span class="badge badge-accent">Email</span><button type="button" class="btn btn-xs" data-action="rfq-copy-email">' + esc(isEn ? "Copy Email" : "复制邮件脚本") + "</button></div>" +
+        '<pre class="rfq-script-pre">' + esc(targeting.emailHook) + "</pre>" +
+        "</div>" +
+        '<div class="rfq-script-box">' +
+        '<div class="flex-between mb-8"><span class="badge badge-success">WeChat / WhatsApp</span><button type="button" class="btn btn-xs" data-action="rfq-copy-wechat">' + esc(isEn ? "Copy Short Msg" : "复制微信/WA短消息") + "</button></div>" +
+        '<pre class="rfq-script-pre">' + esc(targeting.wechatHook) + "</pre>" +
+        "</div></div></div>" +
+        // 4. 投放节奏
+        '<div class="rfq-subcard">' +
+        '<div class="fw-700 text-sm mb-8">' + esc(isEn ? "4. Recommended D+0 / D+2 / D+5 / D+8 Cadence" : "4. 推荐投放与追进节奏（对齐工作台跟进日历）") + "</div>" +
+        '<div class="timeline">' +
+        targeting.cadence.map(function (c) { return '<div class="timeline-item">' + esc(c) + "</div>"; }).join("") +
+        "</div></div>" +
+        // 5. 现有 83 家实查库实时匹配候选
+        '<div class="rfq-subcard">' +
+        '<div class="flex-between mb-8">' +
+        '<span class="fw-700 text-sm">' + esc(isEn ? "5. Live Match from 83 Real Vendors (DNC Excluded)" : "5. 库内 83 家实查供应商实时匹配（已自动剔除 DNC 止联）") + "</span>" +
+        '<span class="badge badge-success">' + esc((isEn ? "Top " : "命中 ") + targeting.matchedVendors.length) + "</span>" +
+        "</div>" +
+        (targeting.matchedVendors.length === 0
+          ? '<div class="text-xs text-muted">' + esc(isEn ? "No high-score matches in current database for these keywords. Use the search queries above to source new vendors in #/sourcing." : "当前 83 家库中暂无高分匹配企业，请使用上方检索词寻源后在「合法寻源」录入。") + "</div>"
+          : '<div class="rfq-match-list">' +
+            targeting.matchedVendors.map(function (m) {
+              const r = m.record;
+              return (
+                '<div class="rfq-match-item">' +
+                '<div class="rfq-match-main">' +
+                '<div class="flex-row">' +
+                '<span class="fw-700 text-sm">' + esc(bi(r.companyName)) + "</span>" +
+                pkgShortBadge(r.pkgId) +
+                '<span class="badge badge-success">' + esc((isEn ? "Match " : "匹配 ") + m.matchScore) + "</span>" +
+                deliveryBadge(r.deliveryStatus) +
+                "</div>" +
+                '<div class="text-xs text-secondary mt-6">' + esc(m.reasons.join(" · ")) + "</div>" +
+                "</div>" +
+                '<div class="rfq-match-actions">' +
+                '<button type="button" class="btn btn-xs" data-action="inspect-record" data-record="' + r.id + '">' + esc(isEn ? "Details" : "档案") + "</button>" +
+                '<button type="button" class="btn btn-xs btn-primary" data-action="open-queue-record" data-record="' + r.id + '" data-strategy="first_invite">' + esc(isEn ? "Draft Invite" : "六策略拟稿") + "</button>" +
+                "</div></div>"
+              );
+            }).join("") +
+            "</div>") +
+        "</div></div>"
+      );
+    }
+
+    if (rfqBuilderOutputTab === "prompt") {
+      return (
+        '<div class="callout callout-info compact-callout"><strong>🤖</strong><div>' +
+        esc(isEn
+          ? "Copy this structured prompt into ChatGPT (or any LLM) to polish technical details, expand search queries, and tailor scripts. Then paste the result into the 'Sync Workbench' tab."
+          : "一键复制下方规范 Prompt 粘贴给 ChatGPT，可获得 5 段标准精修输出（受控 RFQ + MUST 矩阵 + 报价表 + 精准检索词 + 邮件/微信话术）；完成后切到「回填同步」即可写回工作台。") +
+        "</div></div>" +
+        '<div class="rfq-pane-toolbar">' +
+        '<div class="flex-row">' +
+        '<span class="badge badge-accent">JSON + 5-Section Schema</span>' +
+        '<span class="text-xs text-muted">' + esc(gptPrompt.length + (isEn ? " chars" : " 字符")) + "</span>" +
+        "</div>" +
+        '<button type="button" class="btn btn-sm btn-primary" data-action="rfq-copy-prompt">' + esc(isEn ? "Copy Prompt for ChatGPT" : "一键复制给 ChatGPT") + "</button>" +
+        "</div>" +
+        '<textarea id="rfq-prompt-output" class="textarea rfq-code-output" readonly>' + esc(gptPrompt) + "</textarea>"
+      );
+    }
+
+    // Tab 4: 回填同步
+    return (
+      '<div class="callout callout-warning compact-callout"><strong>🔄</strong><div>' +
+      esc(isEn
+        ? "Paste your ChatGPT-refined RFQ below (or load the built-in Direct RFQ) to revise the selected package to Rev.N+1 or create a new in-memory package in #/rfq."
+        : "将 ChatGPT 精修后的 RFQ 粘贴到下方（或一键填入当前直出 RFQ），即可直接同步至「RFQ 活动与改版」：升版当前采购包会自动触发旧审批草稿改版失效，也可新建独立采购包。") +
+      "</div></div>" +
+      '<div class="rfq-pane-toolbar">' +
+      '<span class="fw-700 text-sm">' + esc(isEn ? "Refined RFQ Markdown Buffer" : "待同步的受控 RFQ 正文") + "</span>" +
+      '<div class="flex-row">' +
+      '<button type="button" class="btn btn-xs" data-action="rfq-fill-sync-from-direct">' + esc(isEn ? "Fill from Direct RFQ" : "填入当前直出 RFQ") + "</button>" +
+      '<button type="button" class="btn btn-xs" data-action="rfq-clear-sync">' + esc(isEn ? "Clear" : "清空") + "</button>" +
+      "</div></div>" +
+      '<textarea id="rfq-sync-paste" class="textarea rfq-code-output" placeholder="' + esc(isEn ? "Paste ChatGPT refined RFQ markdown here..." : "在此粘贴 ChatGPT 输出的 RFQ 正文，或点击上方「填入当前直出 RFQ」...") + '">' + esc(rfqSyncPasteBuffer) + "</textarea>" +
+      '<div id="rfq-sync-guardrail">' + renderRfqSyncGuardrailInner() + "</div>"
+    );
+  }
+
+  function refreshRfqBuilderLiveRegions() {
+    if (currentRoute !== "rfq-builder") return;
+    const scoreInfo = Engine.scoreRfqSpec(rfqBuilderSpec);
+    const barEl = document.getElementById("rfq-score-bar");
+    if (barEl) barEl.innerHTML = renderRfqScoreBarInner(scoreInfo);
+    const checkEl = document.getElementById("rfq-score-checklist");
+    if (checkEl) checkEl.innerHTML = renderRfqScoreChecklistInner(scoreInfo);
+    const outEl = document.getElementById("rfq-output-pane-inner");
+    if (outEl && rfqBuilderOutputTab !== "sync") {
+      outEl.innerHTML = renderRfqOutputPaneInner(scoreInfo);
+    } else if (rfqBuilderOutputTab === "sync") {
+      const guardEl = document.getElementById("rfq-sync-guardrail");
+      if (guardEl) guardEl.innerHTML = renderRfqSyncGuardrailInner();
+    }
+  }
+
+  function renderRfqBuilderView() {
+    const mobile = isMobileViewport();
+    const isEn = state.lang === "en";
+    const scoreInfo = Engine.scoreRfqSpec(rfqBuilderSpec);
+
+    const secondaryFieldsHtml =
+      '<div class="form-grid mt-10">' +
+      '<div class="form-field"><label class="form-label">' + esc(isEn ? "Delivery Location" : "交付地点") + '</label><input class="input" data-rfq-field="deliveryLocation" value="' + esc(rfqBuilderSpec.deliveryLocation) + '" /></div>' +
+      '<div class="form-field"><label class="form-label">' + esc(isEn ? "Incoterms" : "贸易条款") + '</label><select class="select" data-rfq-field="incoterms">' +
+      ["DDP Singapore", "CIF Singapore", "FOB Shenzhen", "EXW Factory"].map(function (inc) {
+        return '<option value="' + inc + '" ' + (rfqBuilderSpec.incoterms === inc ? "selected" : "") + ">" + esc(inc) + "</option>";
+      }).join("") +
+      "</select></div>" +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn ? "Payment Terms" : "付款里程碑") + '</label><input class="input" data-rfq-field="paymentTerms" value="' + esc(rfqBuilderSpec.paymentTerms) + '" /></div>' +
+      '<div class="form-field"><label class="form-label">' + esc(isEn ? "Warranty" : "质保要求") + '</label><input class="input" data-rfq-field="warranty" value="' + esc(rfqBuilderSpec.warranty) + '" /></div>' +
+      '<div class="form-field"><label class="form-label">' + esc(isEn ? "Output Language" : "RFQ 输出语言") + '</label><select class="select" data-rfq-field="outputLang">' +
+      '<option value="bilingual" ' + (rfqBuilderSpec.outputLang === "bilingual" ? "selected" : "") + ">" + esc(isEn ? "Bilingual (ZH + EN)" : "中英双语（推荐跨境）") + "</option>" +
+      '<option value="zh" ' + (rfqBuilderSpec.outputLang === "zh" ? "selected" : "") + ">" + esc(isEn ? "Chinese Only" : "纯中文版") + "</option>" +
+      '<option value="en" ' + (rfqBuilderSpec.outputLang === "en" ? "selected" : "") + ">" + esc(isEn ? "English Only" : "纯英文版") + "</option>" +
+      "</select></div>" +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn ? "Supplier Type Preference" : "目标供应商画像") + '</label><select class="select" data-rfq-field="vendorPreference">' +
+      '<option value="factory_only" ' + (rfqBuilderSpec.vendorPreference === "factory_only" ? "selected" : "") + ">" + esc(isEn ? "Direct OEM Factories Only (Exclude Traders)" : "仅原厂制造工厂（严格过滤纯贸易商）") + "</option>" +
+      '<option value="factory_or_integrator" ' + (rfqBuilderSpec.vendorPreference === "factory_or_integrator" ? "selected" : "") + ">" + esc(isEn ? "Factories + Authorized Integrators" : "原厂工厂 + 授权系统集成商") + "</option>" +
+      "</select></div>" +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn ? "Scenario Priorities / Pain Points" : "项目核心痛点与关注重点") + '</label><textarea class="textarea rfq-small-textarea" data-rfq-field="painPoints">' + esc(rfqBuilderSpec.painPoints) + "</textarea></div>" +
+      '<div class="form-field full">' +
+      '<label class="rfq-checkbox-pill ' + (rfqBuilderSpec.responseBoost3Min ? "checked" : "") + '">' +
+      '<input type="checkbox" data-rfq-field="responseBoost3Min" ' + (rfqBuilderSpec.responseBoost3Min ? "checked" : "") + " />" +
+      '<span><strong>' + esc(isEn ? "Enable 3-Minute Quick First-Reply Checklist" : "嵌入「3 分钟快速首回确认清单」") + "</strong> · " +
+      esc(isEn ? "Boosts factory substantive reply rate" : "显著提升工厂首轮回复率") + "</span></label></div>" +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn ? "Mandatory MUST Gate Presets" : "MUST 硬性门槛勾选（不满足禁推荐）") + "</label>" +
+      '<div class="rfq-must-grid">' +
+      Engine.RFQ_MUST_PRESETS.map(function (m) {
+        const isChecked = (rfqBuilderSpec.mustPresets || []).indexOf(m.id) >= 0;
+        return (
+          '<label class="rfq-must-option ' + (isChecked ? "checked" : "") + '">' +
+          '<input type="checkbox" data-action="rfq-toggle-must" data-must-id="' + m.id + '" ' + (isChecked ? "checked" : "") + " />" +
+          '<span>' + esc(isEn ? m.en : m.zh) + "</span></label>"
+        );
+      }).join("") +
+      "</div></div>" +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn ? "Custom MUST Clauses (1 per line)" : "补充自定义 MUST 条款（每行一条）") + '</label><textarea class="textarea rfq-small-textarea" data-rfq-field="customMustText" placeholder="' + esc(isEn ? "e.g., Must support offline local storage..." : "例如：须支持本地离线部署，不得强制云端回连") + '">' + esc(rfqBuilderSpec.customMustText) + "</textarea></div>" +
+      "</div>";
+
+    const formPaneHtml =
+      '<div class="rfq-form-col">' +
+      '<div class="card">' +
+      '<div class="card-header">' +
+      '<h2 class="card-title">' + esc(isEn ? "1. Requirement Intake" : "1. 采购需求与门槛录入") + "</h2>" +
+      '<select class="ant-mini-select rfq-preset-select" data-action="rfq-load-preset" aria-label="' + esc(isEn ? "Load Package Preset" : "导入采购包模板") + '">' +
+      state.packages.map(function (p) {
+        return '<option value="' + p.id + '" ' + (rfqBuilderSpec.pkgId === p.id ? "selected" : "") + ">" + esc(p.id + " · " + bi(p.name)) + "</option>";
+      }).join("") +
+      '<option value="CUSTOM" ' + (rfqBuilderSpec.pkgId === "CUSTOM" ? "selected" : "") + ">" + esc(isEn ? "CUSTOM · New Blank RFQ" : "自定义 · 新建空白采购包") + "</option>" +
+      "</select></div>" +
+      '<div class="form-grid">' +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn ? "RFQ Title (Chinese)" : "采购标的名称（中文）") + '</label><input class="input" data-rfq-field="titleZh" value="' + esc(rfqBuilderSpec.titleZh) + '" /></div>' +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn ? "RFQ Title (English)" : "采购标的名称（英文）") + '</label><input class="input" data-rfq-field="titleEn" value="' + esc(rfqBuilderSpec.titleEn) + '" /></div>' +
+      '<div class="form-field"><label class="form-label">' + esc(isEn ? "Quantity / Scale" : "采购数量 / 规模") + '</label><input class="input" data-rfq-field="quantity" value="' + esc(rfqBuilderSpec.quantity) + '" /></div>' +
+      '<div class="form-field"><label class="form-label">' + esc(isEn ? "Target Lead Time (wks)" : "期望交期（周）") + '</label><input class="input" type="number" min="1" max="52" data-rfq-field="leadTimeWeeks" value="' + esc(rfqBuilderSpec.leadTimeWeeks) + '" /></div>' +
+      '<div class="form-field"><label class="form-label">' + esc(isEn ? "Currency" : "报价币种") + '</label><select class="select" data-rfq-field="currency">' +
+      ["SGD", "USD", "EUR", "CNY"].map(function (cur) {
+        return '<option value="' + cur + '" ' + (rfqBuilderSpec.currency === cur ? "selected" : "") + ">" + cur + "</option>";
+      }).join("") +
+      "</select></div>" +
+      '<div class="form-field"><label class="form-label">' + esc(isEn ? "Reference Budget" : "参考预算金额") + '</label><input class="input" type="number" min="0" data-rfq-field="budgetAmount" value="' + esc(rfqBuilderSpec.budgetAmount) + '" /></div>' +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn ? "Quote Deadline" : "报价截止日期") + '</label><input class="input" type="date" data-rfq-field="deadline" value="' + esc(rfqBuilderSpec.deadline) + '" /></div>' +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn ? "Core Technical Specs & Acceptance Criteria" : "核心技术规格与验收指标") + '</label><textarea class="textarea rfq-spec-textarea" data-rfq-field="scopeSpecs">' + esc(rfqBuilderSpec.scopeSpecs) + "</textarea></div>" +
+      "</div>" +
+      (mobile
+        ? '<details class="mobile-optional-fields mt-10">' +
+          '<summary class="mobile-optional-summary">' + esc(isEn ? "+ Commercial Terms, Language & MUST Gates (" + scoreInfo.mustCount + ")" : "+ 展开商务条款、语言与 MUST 硬性门槛（已选 " + scoreInfo.mustCount + " 项）") + "</summary>" +
+          secondaryFieldsHtml +
+          "</details>"
+        : secondaryFieldsHtml) +
+      "</div>" +
+      '<div class="card" id="rfq-score-checklist">' + renderRfqScoreChecklistInner(scoreInfo) + "</div>" +
+      "</div>";
+
+    const outputTabs = [
+      { key: "direct", label: isEn ? "Direct RFQ" : "直出标准 RFQ" },
+      { key: "targeting", label: isEn ? "Targeting & Match" : "精准投放 & 匹配" },
+      { key: "prompt", label: isEn ? "ChatGPT Prompt" : "ChatGPT 规范 Prompt" },
+      { key: "sync", label: isEn ? "Sync Workbench" : "回填同步" }
+    ];
+
+    const outputPaneHtml =
+      '<div class="rfq-output-col">' +
+      '<div class="card rfq-output-sticky">' +
+      '<div class="rfq-output-tabs" role="tablist">' +
+      outputTabs.map(function (tb) {
+        const active = rfqBuilderOutputTab === tb.key;
+        return (
+          '<button type="button" class="rfq-output-tab ' + (active ? "active" : "") + '" role="tab" aria-selected="' + (active ? "true" : "false") + '" data-action="rfq-set-output-tab" data-tab="' + tb.key + '">' +
+          esc(tb.label) +
+          "</button>"
+        );
+      }).join("") +
+      "</div>" +
+      '<div id="rfq-output-pane-inner">' + renderRfqOutputPaneInner(scoreInfo) + "</div>" +
+      "</div></div>";
+
+    const mobileActionBarHtml = mobile
+      ? '<div class="rfq-mobile-action-bar">' +
+        '<button type="button" class="btn btn-sm rfq-mobile-sec-btn" data-action="rfq-copy-prompt">' + esc(isEn ? "Copy GPT Prompt" : "复制 GPT Prompt") + "</button>" +
+        (rfqBuilderMobilePane === "form"
+          ? '<button type="button" class="btn btn-sm btn-primary rfq-mobile-pri-btn" data-action="rfq-set-mobile-pane" data-pane="output">' + esc(isEn ? "View Outputs & Copy" : "查看生成结果") + "</button>"
+          : '<button type="button" class="btn btn-sm btn-primary rfq-mobile-pri-btn" data-action="rfq-copy-direct">' + esc(isEn ? "Copy Direct RFQ" : "复制直出 RFQ") + "</button>") +
+        "</div>"
+      : "";
+
+    return (
+      '<div class="rfq-builder-wrap">' +
+      '<div class="view-header">' +
+      '<div><h1 class="view-title">' + esc(t("rfqBuilderTitle")) + "</h1>" +
+      (mobile ? "" : '<p class="view-desc">' + esc(t("rfqBuilderDesc")) + "</p>") +
+      "</div>" +
+      (!mobile
+        ? '<div class="view-actions">' +
+          '<button type="button" class="btn btn-sm" data-action="rfq-copy-prompt">' + esc(isEn ? "Copy ChatGPT Prompt" : "复制 GPT Prompt") + "</button>" +
+          '<button type="button" class="btn btn-sm" data-action="rfq-download-md">' + esc(isEn ? "Download .md" : "下载 .md") + "</button>" +
+          '<button type="button" class="btn btn-sm btn-primary" data-action="rfq-copy-direct">' + esc(isEn ? "Copy Direct RFQ" : "复制直出 RFQ") + "</button>" +
+          "</div>"
+        : "") +
+      "</div>" +
+      '<div class="rfq-score-bar mb-12" id="rfq-score-bar">' + renderRfqScoreBarInner(scoreInfo) + "</div>" +
+      (mobile
+        ? '<div class="seg-tabs rfq-mobile-subtabs mb-12" role="tablist">' +
+          '<button type="button" class="seg-tab ' + (rfqBuilderMobilePane === "form" ? "active" : "") + '" data-action="rfq-set-mobile-pane" data-pane="form">' + esc(isEn ? "1. Requirements" : "1. 填需求") + "</button>" +
+          '<button type="button" class="seg-tab ' + (rfqBuilderMobilePane === "output" ? "active" : "") + '" data-action="rfq-set-mobile-pane" data-pane="output">' + esc(isEn ? "2. Outputs (4)" : "2. 看结果 (4项)") + "</button>" +
+          "</div>" +
+          (rfqBuilderMobilePane === "form" ? formPaneHtml : outputPaneHtml)
+        : '<div class="rfq-builder-grid">' + formPaneHtml + outputPaneHtml + "</div>") +
+      mobileActionBarHtml +
+      "</div>"
     );
   }
 
@@ -2082,6 +2528,7 @@
       case "sourcing": html = renderSourcingView(); break;
       case "queue": html = renderQueueView(); break;
       case "rfq": html = renderRfqView(); break;
+      case "rfq-builder": html = renderRfqBuilderView(); break;
       case "inbox": html = renderInboxView(); break;
       case "quotes": html = renderQuotesView(); break;
       case "calendar": html = renderCalendarView(); break;
@@ -2090,7 +2537,7 @@
       case "analytics": html = renderAnalyticsView(); break;
       default: html = renderFunnelView(); break;
     }
-    const prefix = isMobileViewport() ? "" : renderDesktopPageTabsHtml();
+    const prefix = (isMobileViewport() || currentRoute === "rfq-builder") ? "" : renderDesktopPageTabsHtml();
     main.innerHTML = prefix + html;
   }
 
@@ -2339,6 +2786,10 @@
           desktopDrawerOpen = false;
           sourcingCsvBuffer = state.sampleCsv;
           quotePasteBuffer = state.sampleQuoteText;
+          rfqBuilderSpec = Engine.buildDefaultRfqSpec(state, "PKG-CAR");
+          rfqBuilderOutputTab = "direct";
+          rfqBuilderMobilePane = "form";
+          rfqSyncPasteBuffer = "";
           mobileMenuOpen = false;
           toast(t("resetDone"), "success");
           renderAll();
@@ -2689,6 +3140,118 @@
       openAddKbModal();
     } else if (action === "close-modal") {
       closeModal();
+    } else if (action === "rfq-open-builder-for-pkg") {
+      const pkgId = target.getAttribute("data-pkg") || "PKG-CAR";
+      rfqBuilderSpec = Engine.buildDefaultRfqSpec(state, pkgId);
+      rfqBuilderMobilePane = "form";
+      navigate("rfq-builder", {});
+    } else if (action === "rfq-load-preset-direct") {
+      const pkgId = target.getAttribute("data-pkg") || "CUSTOM";
+      rfqBuilderSpec = Engine.buildDefaultRfqSpec(state, pkgId);
+      mobileDropdownOpen = "";
+      toast(state.lang === "en" ? "Loaded template: " + pkgId : "已载入采购包模板：" + pkgId, "info");
+      renderAll();
+    } else if (action === "rfq-set-output-tab") {
+      rfqBuilderOutputTab = target.getAttribute("data-tab") || "direct";
+      renderMainWorkspace();
+    } else if (action === "rfq-set-mobile-pane") {
+      rfqBuilderMobilePane = target.getAttribute("data-pane") === "output" ? "output" : "form";
+      mobileDropdownOpen = "";
+      renderAll();
+      scrollPageToTop();
+    } else if (action === "rfq-copy-direct") {
+      const md = Engine.generateDirectRfqMarkdown(state, rfqBuilderSpec);
+      copyTextToClipboard(
+        md,
+        state.lang === "en" ? "Direct standard RFQ Markdown copied!" : "标准 RFQ Markdown 已复制到剪贴板！"
+      );
+    } else if (action === "rfq-copy-prompt") {
+      const prompt = Engine.generateChatGptPrompt(state, rfqBuilderSpec);
+      copyTextToClipboard(
+        prompt,
+        state.lang === "en" ? "Structured ChatGPT Prompt copied! Paste directly into ChatGPT." : "规范 ChatGPT Prompt 已复制，可直接粘贴给 ChatGPT 生成精修版！"
+      );
+    } else if (action === "rfq-copy-keywords") {
+      const tp = Engine.generateTargetingPlan(state, rfqBuilderSpec);
+      const kwText = "ZH:\n" + tp.keywordsZh.join("\n") + "\n\nEN:\n" + tp.keywordsEn.join("\n");
+      copyTextToClipboard(
+        kwText,
+        state.lang === "en" ? "Bilingual search queries copied!" : "双语精准寻源检索词已复制！"
+      );
+    } else if (action === "rfq-copy-email") {
+      const tp = Engine.generateTargetingPlan(state, rfqBuilderSpec);
+      copyTextToClipboard(
+        tp.emailHook,
+        state.lang === "en" ? "High-response email script copied!" : "高回复率首触邮件脚本已复制！"
+      );
+    } else if (action === "rfq-copy-wechat") {
+      const tp = Engine.generateTargetingPlan(state, rfqBuilderSpec);
+      copyTextToClipboard(
+        tp.wechatHook,
+        state.lang === "en" ? "WeChat / WhatsApp short message copied!" : "微信 / WhatsApp 3 行短消息已复制！"
+      );
+    } else if (action === "rfq-download-md") {
+      const md = Engine.generateDirectRfqMarkdown(state, rfqBuilderSpec);
+      const safeCode = (rfqBuilderSpec.pkgId || "CUSTOM").replace(/[^A-Za-z0-9_-]/g, "");
+      const fname = "RFQ_" + safeCode + "_" + (state.demoToday || "2026-12-25") + ".md";
+      downloadMarkdownFile(fname, md);
+      toast(state.lang === "en" ? "Downloaded " + fname : "已下载标准询价单：" + fname, "success");
+    } else if (action === "rfq-fill-sync-from-direct") {
+      rfqSyncPasteBuffer = Engine.generateDirectRfqMarkdown(state, rfqBuilderSpec);
+      renderMainWorkspace();
+      toast(state.lang === "en" ? "Loaded Direct RFQ into sync buffer." : "已将当前直出 RFQ 填入回填同步框。", "info");
+    } else if (action === "rfq-clear-sync") {
+      rfqSyncPasteBuffer = "";
+      renderMainWorkspace();
+    } else if (action === "rfq-sync-workbench") {
+      const mode = target.getAttribute("data-mode") || "new_pkg";
+      const docText = (rfqSyncPasteBuffer || "").trim() || Engine.generateDirectRfqMarkdown(state, rfqBuilderSpec);
+      const hits = Engine.checkForbiddenCommitments(docText);
+      if (hits.length > 0) {
+        toast(
+          state.lang === "en"
+            ? "Blocked: remove prohibited phrases (" + hits.join(", ") + ") before syncing."
+            : "同步拦截：请先移除禁承诺违规词（" + hits.join("、") + "）。",
+          "danger"
+        );
+        return;
+      }
+      const isRevise = mode === "revise_pkg" && rfqBuilderSpec.pkgId && rfqBuilderSpec.pkgId !== "CUSTOM";
+      const targetPkg = isRevise ? Engine.getPackage(state, rfqBuilderSpec.pkgId) : null;
+      openConfirmModal({
+        title: isRevise
+          ? (state.lang === "en" ? "Sync & Revise Package " + targetPkg.id + "?" : "确认同步并升版采购包 " + targetPkg.id + "？")
+          : (state.lang === "en" ? "Create New Controlled RFQ Package?" : "确认在工作台创建新采购包？"),
+        message: isRevise
+          ? (state.lang === "en"
+              ? "This will write the RFQ & MUST criteria into " + targetPkg.id + ", bump its revision from " + targetPkg.currentVersion + ", and auto-invalidate previously approved drafts in this package."
+              : "将把当前 RFQ 正文与 MUST 门槛写入【" + targetPkg.name.zh + "】并从 " + targetPkg.currentVersion + " 升版，同时自动作废该包旧版已审批草稿。")
+          : (state.lang === "en"
+              ? "This will create a new in-memory RFQ package (PKG-NEW) with Rev.1 and your MUST gate criteria in #/rfq."
+              : "将在「RFQ 活动与改版」中新增一个独立的内存受控采购包（Rev.1），包含当前预算、截止日期、MUST 门槛与完整 RFQ 正文。"),
+        confirmLabel: isRevise
+          ? (state.lang === "en" ? "Sync & Revise" : "确认同步升版")
+          : (state.lang === "en" ? "Create Package" : "确认创建采购包"),
+        danger: isRevise,
+        onConfirm: function () {
+          const res = Engine.syncRfqToWorkbench(state, rfqBuilderSpec, docText, isRevise ? "revise_pkg" : "new_pkg");
+          if (res && res.ok) {
+            rfqBuilderSpec.pkgId = res.pkg.id;
+            state.pkgFilter = "ALL";
+            toast(
+              res.mode === "new_pkg"
+                ? (state.lang === "en"
+                    ? "Created " + res.pkg.id + " (Rev.1) in Controlled RFQ Workbench!"
+                    : "已创建新受控采购包 " + res.pkg.id + "（Rev.1）并跳转查看！")
+                : (state.lang === "en"
+                    ? "Synced " + res.pkg.id + " → " + res.newVersion + " (" + res.invalidatedCount + " draft(s) invalidated)."
+                    : "已同步并升版 " + res.pkg.id + " → " + res.newVersion + "（自动失效旧草稿 " + res.invalidatedCount + " 份）。"),
+              "success"
+            );
+            navigate("rfq", { pkg: "ALL" });
+          }
+        }
+      });
     }
   });
 
@@ -2719,6 +3282,31 @@
       tablePageSize = isNaN(sz) ? 20 : sz;
       tablePage = 1;
       renderMainWorkspace();
+    } else if (e.target.matches('[data-action="rfq-load-preset"]')) {
+      const pkgId = e.target.value || "CUSTOM";
+      rfqBuilderSpec = Engine.buildDefaultRfqSpec(state, pkgId);
+      toast(state.lang === "en" ? "Loaded preset: " + pkgId : "已载入采购包模板：" + pkgId, "info");
+      renderAll();
+    } else if (e.target.matches('[data-action="rfq-toggle-must"]')) {
+      const mustId = e.target.getAttribute("data-must-id");
+      const list = (rfqBuilderSpec.mustPresets || []).slice();
+      const idx = list.indexOf(mustId);
+      if (e.target.checked && idx < 0) list.push(mustId);
+      else if (!e.target.checked && idx >= 0) list.splice(idx, 1);
+      rfqBuilderSpec.mustPresets = list;
+      const lbl = e.target.closest(".rfq-must-option");
+      if (lbl) lbl.classList.toggle("checked", e.target.checked);
+      refreshRfqBuilderLiveRegions();
+    } else if (e.target.matches("[data-rfq-field]")) {
+      const field = e.target.getAttribute("data-rfq-field");
+      if (e.target.type === "checkbox") {
+        rfqBuilderSpec[field] = e.target.checked;
+        const pill = e.target.closest(".rfq-checkbox-pill");
+        if (pill) pill.classList.toggle("checked", e.target.checked);
+      } else {
+        rfqBuilderSpec[field] = e.target.value;
+      }
+      refreshRfqBuilderLiveRegions();
     }
   });
 
@@ -2758,6 +3346,14 @@
       sourcingCsvBuffer = e.target.value;
     } else if (e.target.id === "quote-paste-input") {
       quotePasteBuffer = e.target.value;
+    } else if (e.target.id === "rfq-sync-paste") {
+      rfqSyncPasteBuffer = e.target.value;
+      const guardEl = document.getElementById("rfq-sync-guardrail");
+      if (guardEl) guardEl.innerHTML = renderRfqSyncGuardrailInner();
+    } else if (e.target.matches("[data-rfq-field]") && e.target.type !== "checkbox") {
+      const field = e.target.getAttribute("data-rfq-field");
+      rfqBuilderSpec[field] = e.target.value;
+      refreshRfqBuilderLiveRegions();
     }
   });
 

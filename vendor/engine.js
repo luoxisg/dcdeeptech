@@ -1065,8 +1065,549 @@
     return todos;
   }
 
+  /* ---------------------- 10. 智能 RFQ 生成与精准投放引擎（Phase 1 纯本地） ---------------------- */
+  const RFQ_MUST_PRESETS = [
+    { id: "CERT_CE_UL", zh: "具备 CE / UL 或等效安规认证并可提供证书副本", en: "Valid CE / UL or equivalent safety certificate with copy" },
+    { id: "ISO_9001", zh: "具备 ISO 9001 质量管理体系认证及出厂检验报告", en: "ISO 9001 QMS certified with outgoing QC report" },
+    { id: "EN_DOCS_FAT", zh: "提供英文技术图纸、操作手册并支持远程/现场 FAT 验收", en: "English technical docs/manuals & remote/on-site FAT" },
+    { id: "SG_DELIVERY", zh: "支持 DDP / CIF 新加坡交付及完整清关单证", en: "Supports DDP / CIF Singapore delivery with customs docs" },
+    { id: "WARRANTY_12M", zh: "不少于 12 个月整机质保及关键易损件清单", en: "Minimum 12-month warranty with critical spares list" },
+    { id: "OEM_DIRECT", zh: "原厂直供或授权系统集成商（须明确制造基地与产能）", en: "Direct OEM factory or authorized integrator (state plant)" }
+  ];
+
+  function buildDefaultRfqSpec(state, pkgId) {
+    const pkg = pkgId && pkgId !== "CUSTOM" ? getPackage(state, pkgId) : null;
+    if (pkg) {
+      let defaultSpecs = "";
+      let defaultPain = "";
+      let defaultQty = "1 套 / 1 set";
+      let defaultLead = 8;
+      if (pkg.id === "PKG-HAR") {
+        defaultSpecs = "线缆规格：26 条定制工业控制与传感器线束/套（含耐弯折/屏蔽层）\n工艺与检测：IPC/WHMA-A-620 Class 2，100% 导通与耐压测试\n认证要求：UL758 / RoHS 2.0 / 阻燃 VW-1\n交付包装：独立防静电标签分装，附出厂测试报告";
+        defaultPain = "需要打样快、一致性高、支持小批量多品种的直供线束工厂，避免贸易商转手导致交期失控。";
+        defaultQty = "100 套/月（26 条线缆/套）";
+        defaultLead = 4;
+      } else if (pkg.id === "PKG-CAR") {
+        defaultSpecs = "设备功能：自动装盒机 + 在线条码/二维码扫码校验 + 不良品自动剔除\n目标产能：30–60 盒/分钟，支持多尺寸快速换型\n电气与气源：230V/50Hz（新加坡标准），PLC 品牌需注明\n安全防护：全封闭透明防护门 + 急停安全联锁";
+        defaultPain = "需同时满足紧凑占地、英文 HMI 界面、新加坡本地可维护性以及清晰的分项报价（主机/模具/运费/调试）。";
+        defaultQty = "1 套产线设备（含 2 套换型治具）";
+        defaultLead = 8;
+      } else if (pkg.id === "PKG-VIS") {
+        defaultSpecs = "检测对象：精密工业件外观缺陷与尺寸在线视觉检测\n精度与节拍：重复精度 ≤ ±0.02mm，检测节拍 ≤ 1.5s/件\n光学与软件：需列明相机分辨率、镜头、光源方案及英文操作界面\n验收标准：出厂前完成 500 件样品误判率/漏检率 FAT 验证";
+        defaultPain = "需原厂视觉集成商提供完整 BOM 明细与算法可维护方案，避免黑盒报价与后期二次开发隐性收费。";
+        defaultQty = "1 套视觉检测工作站（含光学治具与软件授权）";
+        defaultLead = 6;
+      } else {
+        defaultSpecs = "核心用途与技术参数：\n电气与安全标准（新加坡 230V/50Hz）：\n验收与 FAT 测试标准：";
+        defaultPain = "需筛选具备出口经验的原厂直供供应商，确保报价分项透明、交期可控。";
+        defaultQty = "1 套 / 1 set";
+        defaultLead = 6;
+      }
+      const pkgMusts = (pkg.mustCriteria || []).map(function (m) { return m.id + ": " + m.label.zh; }).join("\n");
+      return {
+        pkgId: pkg.id,
+        titleZh: pkg.fullName.zh,
+        titleEn: pkg.fullName.en,
+        deliveryLocation: "Singapore (新加坡工厂)",
+        currency: "SGD",
+        budgetAmount: String(pkg.budgetSgd || 30000),
+        quantity: defaultQty,
+        leadTimeWeeks: String(defaultLead),
+        deadline: pkg.deadline || "2027-01-15",
+        incoterms: "DDP Singapore",
+        paymentTerms: "30% Deposit / 60% Pre-FAT / 10% Acceptance",
+        warranty: "12 个月 / 12 months",
+        scopeSpecs: defaultSpecs,
+        painPoints: defaultPain,
+        mustPresets: ["CERT_CE_UL", "EN_DOCS_FAT", "SG_DELIVERY", "OEM_DIRECT"],
+        customMustText: pkgMusts,
+        outputLang: "bilingual",
+        channels: ["email", "wechat", "whatsapp"],
+        vendorPreference: "factory_only",
+        responseBoost3Min: true
+      };
+    }
+
+    return {
+      pkgId: "CUSTOM",
+      titleZh: "新建工业设备/物料采购询价包",
+      titleEn: "New Industrial Equipment / Material RFQ Package",
+      deliveryLocation: "Singapore (新加坡)",
+      currency: "SGD",
+      budgetAmount: "25000",
+      quantity: "1 套 / 1 set",
+      leadTimeWeeks: "6",
+      deadline: "2027-01-20",
+      incoterms: "DDP Singapore",
+      paymentTerms: "30% Deposit / 60% Before Shipment / 10% Acceptance",
+      warranty: "12 个月 / 12 months",
+      scopeSpecs: "核心用途与性能指标：\n尺寸/电气标准（230V 50Hz）：\n验收与测试标准：",
+      painPoints: "希望筛选具备出口经验的原厂直供供应商，确保报价分项透明、交期可控。",
+      mustPresets: ["CERT_CE_UL", "EN_DOCS_FAT", "SG_DELIVERY", "OEM_DIRECT"],
+      customMustText: "",
+      outputLang: "bilingual",
+      channels: ["email", "wechat", "whatsapp"],
+      vendorPreference: "factory_only",
+      responseBoost3Min: true
+    };
+  }
+
+  function getEffectiveMustList(spec) {
+    const list = [];
+    const presetMap = {};
+    RFQ_MUST_PRESETS.forEach(function (p) { presetMap[p.id] = p; });
+    (spec.mustPresets || []).forEach(function (id, idx) {
+      if (presetMap[id]) {
+        list.push({
+          code: "M" + (idx + 1),
+          zh: presetMap[id].zh,
+          en: presetMap[id].en
+        });
+      }
+    });
+    const extraLines = String(spec.customMustText || "").split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    extraLines.forEach(function (line) {
+      list.push({
+        code: "M" + (list.length + 1),
+        zh: line,
+        en: line
+      });
+    });
+    return list;
+  }
+
+  function scoreRfqSpec(spec) {
+    let score = 0;
+    const checks = [];
+    const titleOk = String(spec.titleZh || "").trim().length >= 4 || String(spec.titleEn || "").trim().length >= 4;
+    if (titleOk) score += 15;
+    checks.push({ ok: titleOk, weight: 15, zh: "明确采购标的与名称", en: "Clear RFQ item/package title" });
+
+    const specsLen = String(spec.scopeSpecs || "").trim().length;
+    const specsOk = specsLen >= 30;
+    if (specsOk) score += 25;
+    else if (specsLen >= 10) score += 12;
+    checks.push({ ok: specsOk, weight: 25, zh: "核心技术规格与验收指标 ≥ 30 字", en: "Technical specs & acceptance criteria (>=30 chars)" });
+
+    const qtyLeadOk = String(spec.quantity || "").trim().length > 0 && Number(spec.leadTimeWeeks) > 0;
+    if (qtyLeadOk) score += 15;
+    checks.push({ ok: qtyLeadOk, weight: 15, zh: "已明确数量与期望交期（周）", en: "Quantity & target lead time specified" });
+
+    const commOk = String(spec.incoterms || "").trim().length > 0 && String(spec.deadline || "").trim().length > 0 && String(spec.paymentTerms || "").trim().length > 0;
+    if (commOk) score += 15;
+    checks.push({ ok: commOk, weight: 15, zh: "贸易条款、付款与截止日期齐全", en: "Incoterms, payment terms & deadline set" });
+
+    const musts = getEffectiveMustList(spec);
+    const mustOk = musts.length >= 2;
+    if (mustOk) score += 15;
+    else if (musts.length === 1) score += 8;
+    checks.push({ ok: mustOk, weight: 15, zh: "至少设置 2 条 MUST 硬性门槛（防无效报价）", en: "At least 2 MUST gate criteria defined" });
+
+    const boostOk = !!spec.responseBoost3Min;
+    if (boostOk) score += 15;
+    checks.push({ ok: boostOk, weight: 15, zh: "启用「3 分钟快速首回清单」提升实质回复率", en: "3-Minute Quick First-Reply checklist enabled" });
+
+    const combinedText = [spec.titleZh, spec.titleEn, spec.scopeSpecs, spec.painPoints, spec.customMustText, spec.paymentTerms].join(" ");
+    const forbiddenHits = checkForbiddenCommitments(combinedText);
+    if (forbiddenHits.length > 0) {
+      score = Math.max(0, score - 25);
+    }
+
+    return {
+      score: Math.min(100, score),
+      level: forbiddenHits.length > 0 ? "danger" : (score >= 85 ? "success" : (score >= 60 ? "warning" : "danger")),
+      checks: checks,
+      forbiddenHits: forbiddenHits,
+      mustCount: musts.length
+    };
+  }
+
+  function generateDirectRfqMarkdown(state, spec) {
+    const pkg = spec.pkgId && spec.pkgId !== "CUSTOM" ? getPackage(state, spec.pkgId) : null;
+    const rev = pkg ? pkg.currentVersion : "Rev.1";
+    const rfqCode = (pkg ? pkg.id : "PKG-CUSTOM") + "-" + rev.replace(/\./g, "") + "-" + (state.demoToday || "2026-12-25");
+    const musts = getEffectiveMustList(spec);
+    const specLines = String(spec.scopeSpecs || "").split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    const lang = spec.outputLang || "bilingual";
+    const budgetStr = spec.budgetAmount ? (spec.currency + " " + Number(spec.budgetAmount).toLocaleString() + " (Reference Band / 参考预算口径)") : "Open / 开放竞价";
+    const lines = [];
+
+    if (lang === "zh") {
+      lines.push("# 正式询价单（RFQ）｜" + (spec.titleZh || spec.titleEn));
+      lines.push("");
+      lines.push("> **询价编号**：`" + rfqCode + "` ｜ **交付地**：" + spec.deliveryLocation + " ｜ **贸易条款**：" + spec.incoterms + " ｜ **截止日期**：" + spec.deadline);
+      lines.push("");
+      lines.push("## 1. 项目需求与采购范围");
+      lines.push("- **采购数量 / 规模**：" + spec.quantity);
+      lines.push("- **期望交期**：" + spec.leadTimeWeeks + " 周内交付");
+      lines.push("- **参考币种与预算口径**：" + budgetStr);
+      if (spec.painPoints) lines.push("- **核心关注点 / 场景痛点**：" + spec.painPoints);
+      lines.push("");
+      lines.push("## 2. 核心技术规格与验收要求");
+      specLines.forEach(function (l, i) { lines.push((i + 1) + ". " + l); });
+      lines.push("");
+      lines.push("## 3. MUST 硬性准入门槛（不满足不进入同版比价）");
+      lines.push("| 编号 | 硬性要求 | 供应商确认（满足/偏离说明） |");
+      lines.push("| :--- | :--- | :--- |");
+      musts.forEach(function (m) { lines.push("| " + m.code + " | " + m.zh + " | [ ] 满足 / [ ] 偏离：____ |"); });
+      lines.push("");
+      lines.push("## 4. 商务条款与统一报价回填表");
+      lines.push("- **付款条件**：" + spec.paymentTerms);
+      lines.push("- **质保要求**：" + spec.warranty);
+      lines.push("- **报价要求**：请明确标注为**正式报价（Formal）**或**估算报价（Budgetary）**，并分项列明主机/物料价、备件/治具、新加坡运输清关费及税费。");
+      lines.push("");
+      lines.push("| 报价项 | 币种 | 单价 | 总价 | 交期（周） | 偏离或备注 |");
+      lines.push("| :--- | :--- | ---: | ---: | ---: | :--- |");
+      lines.push("| 1. 主设备 / 核心物料 | " + spec.currency + " | | | | |");
+      lines.push("| 2. 备件 / 治具 / 培训 | " + spec.currency + " | | | | |");
+      lines.push("| 3. 运输与清关（" + spec.incoterms + "） | " + spec.currency + " | | | | |");
+      if (spec.responseBoost3Min) {
+        lines.push("");
+        lines.push("## 5. 3 分钟快速首回确认（请先回复以下 3 项，无需等完整方案）");
+        lines.push("1. **是否可承接**：[ ] 原厂可做  [ ] 集成商可做  [ ] 暂不匹配（我们将立即停止打扰）");
+        lines.push("2. **粗略价格区间与最快交期**：约 ________（" + spec.currency + "），交期约 ____ 周");
+        lines.push("3. **是否需要补充图纸/样品信息**：________（预计完整正式报价提交日期：____）");
+      }
+      lines.push("");
+      lines.push("---");
+      lines.push("*合规声明：本询价单仅用于同版本公平技术与商务比价，不构成任何授标、采购数量或价格锁定承诺。*");
+      return lines.join("\n");
+    }
+
+    if (lang === "en") {
+      lines.push("# Request for Quotation (RFQ) | " + (spec.titleEn || spec.titleZh));
+      lines.push("");
+      lines.push("> **RFQ Ref**: `" + rfqCode + "` | **Delivery**: " + spec.deliveryLocation + " | **Incoterms**: " + spec.incoterms + " | **Due**: " + spec.deadline);
+      lines.push("");
+      lines.push("## 1. Scope & Delivery Summary");
+      lines.push("- **Estimated Quantity**: " + spec.quantity);
+      lines.push("- **Target Lead Time**: " + spec.leadTimeWeeks + " weeks");
+      lines.push("- **Currency / Reference Band**: " + budgetStr);
+      if (spec.painPoints) lines.push("- **Key Priorities**: " + spec.painPoints);
+      lines.push("");
+      lines.push("## 2. Key Technical Specifications");
+      specLines.forEach(function (l, i) { lines.push((i + 1) + ". " + l); });
+      lines.push("");
+      lines.push("## 3. Mandatory Gate Criteria (MUST — Required for Comparison)");
+      lines.push("| ID | Mandatory Requirement | Compliance (Pass / Deviation) |");
+      lines.push("| :--- | :--- | :--- |");
+      musts.forEach(function (m) { lines.push("| " + m.code + " | " + m.en + " | [ ] Pass / [ ] Deviation: ____ |"); });
+      lines.push("");
+      lines.push("## 4. Commercial Terms & Standardized Quote Breakdown");
+      lines.push("- **Payment Terms**: " + spec.paymentTerms);
+      lines.push("- **Warranty**: " + spec.warranty);
+      lines.push("- **Quote Classification**: Please clearly indicate **Formal Quote** vs **Budgetary Estimate**, itemized by base unit, spares/tooling, and freight/customs.");
+      lines.push("");
+      lines.push("| Line Item | Currency | Unit Price | Total | Lead Time (wks) | Deviations / Notes |");
+      lines.push("| :--- | :--- | ---: | ---: | ---: | :--- |");
+      lines.push("| 1. Main Equipment / Materials | " + spec.currency + " | | | | |");
+      lines.push("| 2. Spares / Tooling / FAT | " + spec.currency + " | | | | |");
+      lines.push("| 3. Freight & Customs (" + spec.incoterms + ") | " + spec.currency + " | | | | |");
+      if (spec.responseBoost3Min) {
+        lines.push("");
+        lines.push("## 5. 3-Minute Quick First-Reply (Reply First Before Full Proposal)");
+        lines.push("1. **Fit & Capability**: [ ] Direct OEM Factory  [ ] Integrator  [ ] Out of Scope (we will stop follow-ups)");
+        lines.push("2. **Ballpark Price & Fastest Lead Time**: ~________ (" + spec.currency + "), ~____ weeks");
+        lines.push("3. **Clarifications Needed & Formal Quote ETA**: ________ (ETA: ____)");
+      }
+      lines.push("");
+      lines.push("---");
+      lines.push("*Compliance Notice: This RFQ is issued solely for fair same-revision technical and commercial evaluation and implies no award, order volume, or price-lock commitment.*");
+      return lines.join("\n");
+    }
+
+    // Bilingual (中英双语，最适合新加坡/中国跨境工业品寻源)
+    lines.push("# 受控询价单 / Request for Quotation (RFQ)");
+    lines.push("## " + (spec.titleZh || "") + " / " + (spec.titleEn || ""));
+    lines.push("");
+    lines.push("> **RFQ Ref**: `" + rfqCode + "` ｜ **交付地 Delivery**: " + spec.deliveryLocation + " ｜ **条款 Incoterms**: " + spec.incoterms + " ｜ **截止 Due**: " + spec.deadline);
+    lines.push("");
+    lines.push("### 1. 采购概要 / Procurement Summary");
+    lines.push("- **数量 Quantity**：" + spec.quantity);
+    lines.push("- **期望交期 Target Lead Time**：" + spec.leadTimeWeeks + " 周 / weeks");
+    lines.push("- **币种与参考口径 Currency / Band**：" + budgetStr);
+    lines.push("- **付款与质保 Commercial**：" + spec.paymentTerms + " ｜ 质保 Warranty: " + spec.warranty);
+    if (spec.painPoints) lines.push("- **项目背景与重点 Context**：" + spec.painPoints);
+    lines.push("");
+    lines.push("### 2. 核心技术规格 / Technical Specifications");
+    specLines.forEach(function (l, i) { lines.push((i + 1) + ". " + l); });
+    lines.push("");
+    lines.push("### 3. MUST 硬性准入门槛 / Mandatory Gate Criteria");
+    lines.push("| ID | 硬性要求 / Requirement | 供应商确认 / Compliance |");
+    lines.push("| :--- | :--- | :--- |");
+    musts.forEach(function (m) {
+      const label = m.zh === m.en ? m.zh : (m.zh + " / " + m.en);
+      lines.push("| " + m.code + " | " + label + " | [ ] 满足 Pass / [ ] 偏离 Dev: ____ |");
+    });
+    lines.push("");
+    lines.push("### 4. 统一报价回填表 / Standardized Quote Breakdown");
+    lines.push("请标明 **正式报价 (Formal)** 或 **预算报价 (Budgetary)**，并按以下分项报价以便同版横向对比：");
+    lines.push("");
+    lines.push("| 分项 Item | 币种 Cur | 总价 Total | 交期 Wks | 品牌/偏离 Notes |");
+    lines.push("| :--- | :--- | ---: | ---: | :--- |");
+    lines.push("| 1. 主设备/核心物料 Base Unit | " + spec.currency + " | | | |");
+    lines.push("| 2. 治具/备件/FAT Tooling & FAT | " + spec.currency + " | | | |");
+    lines.push("| 3. 运保与清关 Freight (" + spec.incoterms + ") | " + spec.currency + " | | | |");
+    if (spec.responseBoost3Min) {
+      lines.push("");
+      lines.push("### 5. 3 分钟快速首回确认 / 3-Minute Quick First-Reply (Boosts Response Rate)");
+      lines.push("为节省贵司时间，收到后请先回复以下 3 行，再提交完整正式报价：");
+      lines.push("1. **匹配度 Fit**：[ ] 原厂直供 OEM  [ ] 系统集成商 Integrator  [ ] 不匹配 Out of Scope（告知后立即止联）");
+      lines.push("2. **区间与交期 Ballpark**：约 ________ (" + spec.currency + ")，最快 ____ 周");
+      lines.push("3. **缺项提问与报价日期 ETA**：需补充 ________，正式报价预计 ____ 提交");
+    }
+    lines.push("");
+    lines.push("---");
+    lines.push("*合规声明 Compliance Notice：本询价单仅用于同版本公平技术与商务比价，不构成任何授标、采购量或价格锁定承诺。This RFQ is for fair same-revision evaluation only and makes no award or volume commitment.*");
+    return lines.join("\n");
+  }
+
+  function generateTargetingPlan(state, spec) {
+    const pkg = spec.pkgId && spec.pkgId !== "CUSTOM" ? getPackage(state, spec.pkgId) : null;
+    const titleWords = (spec.titleZh + " " + spec.titleEn + " " + spec.scopeSpecs).toLowerCase();
+    const keywordsZh = [];
+    const keywordsEn = [];
+    if (spec.pkgId === "PKG-HAR" || titleWords.indexOf("线") >= 0 || titleWords.indexOf("cable") >= 0 || titleWords.indexOf("harness") >= 0) {
+      keywordsZh.push("工业定制线束 源头工厂", "UL758 屏蔽控制线缆 OEM", "传感器线束 打样 深圳/苏州/新加坡");
+      keywordsEn.push("\"custom industrial cable harness\" manufacturer UL758", "\"wire harness OEM\" ISO9001 Singapore export", "\"shielded sensor cable assembly\" factory");
+    } else if (spec.pkgId === "PKG-CAR" || titleWords.indexOf("装盒") >= 0 || titleWords.indexOf("carton") >= 0 || titleWords.indexOf("扫码") >= 0) {
+      keywordsZh.push("自动装盒机 扫码剔除 生产厂家", "立式/卧式装盒机 CE 出口新加坡", "包装产线 视觉读码集成 原厂");
+      keywordsEn.push("\"automatic cartoning machine\" barcode verification OEM", "\"cartoner machine\" CE export Singapore factory", "\"cartoning packaging line\" reject system manufacturer");
+    } else if (spec.pkgId === "PKG-VIS" || titleWords.indexOf("视觉") >= 0 || titleWords.indexOf("vision") >= 0 || titleWords.indexOf("aoi") >= 0) {
+      keywordsZh.push("工业机器视觉外观检测 源头集成商", "光学缺陷检测工作站 非标自动化 原厂", "在线 AOI 视觉尺寸检测 英文界面");
+      keywordsEn.push("\"machine vision inspection system\" OEM Singapore", "\"optical defect inspection workstation\" manufacturer", "\"automated visual inspection\" integrator FAT");
+    } else {
+      keywordsZh.push((spec.titleZh || "工业设备") + " 源头工厂 OEM", (spec.titleZh || "工业设备") + " CE 认证 出口新加坡");
+      keywordsEn.push("\"" + (spec.titleEn || "industrial equipment") + "\" OEM manufacturer", "\"" + (spec.titleEn || "industrial equipment") + "\" CE export Singapore");
+    }
+
+    const exclusions = [
+      "排除仅售标准现货、无法提供原厂车间视频/ISO 证书与 FAT 验收的纯贸易商",
+      "排除无法提供英文技术资料或拒绝 DDP/CIF 新加坡出口单证的本地内销厂",
+      "排除拒绝分项报价（一口价黑盒）或回避 MUST 硬性条款核对的供应商"
+    ];
+
+    const emailHook =
+      "Subject / 主题：RFQ (" + (pkg ? pkg.currentVersion : "Rev.1") + ") – " + (spec.titleEn || spec.titleZh) + " | " + spec.incoterms + " (3-Min Quick Check)\n\n" +
+      "您好 / Hello [Contact Name],\n" +
+      "我方正在为新加坡项目寻源「" + (spec.titleZh || spec.titleEn) + "」（数量：" + spec.quantity + "，目标交期 " + spec.leadTimeWeeks + " 周，条款 " + spec.incoterms + "）。\n" +
+      "鉴于贵司在该领域的原厂制造经验，诚邀先用 3 分钟回复以下 3 项，确认匹配后再发完整图纸：\n" +
+      "1) 贵司是否为原厂直供且可承接？\n" +
+      "2) 大致预算区间（" + spec.currency + "）与最快交期？\n" +
+      "3) 提交正式报价前需要我方补充哪项参数？\n" +
+      "（如暂不匹配请回复“不参与”，我方将立即停止打扰。本询价仅用于公平比价，不含授标或订单量承诺。）";
+
+    const wechatHook =
+      "您好，我是新加坡项目采购，目前在找「" + (spec.titleZh || spec.titleEn) + "」原厂（" + spec.quantity + "，" + spec.incoterms + "，期望 " + spec.leadTimeWeeks + " 周交期）。\n" +
+      "方便先确认 3 件事吗？① 贵司工厂能做吗 ② 大概区间和最快交期 ③ 报价前需要我们提供什么资料？\n" +
+      "合适的话我马上把完整 RFQ 发您邮箱，感谢！（不匹配告诉我一声即可，不打扰）";
+
+    // 实时扫描现有 83 家实查供应商库，找出最匹配的投放候选（自动剔除已止联 DNC）
+    const tokens = (spec.titleZh + " " + spec.titleEn + " " + spec.scopeSpecs)
+      .toLowerCase()
+      .split(/[\s,，。；;、:/()（）\-\n]+/)
+      .filter(function (w) { return w.length >= 2; })
+      .slice(0, 24);
+
+    const matchedVendors = state.records
+      .filter(function (r) { return !r.dnc; })
+      .map(function (r) {
+        let matchScore = 0;
+        const reasons = [];
+        if (pkg && r.pkgId === pkg.id) {
+          matchScore += 50;
+          reasons.push("同采购包实查命中");
+        }
+        const hay = [
+          r.companyName && r.companyName.zh, r.companyName && r.companyName.en,
+          r.scope, r.rawStatus, r.notes && r.notes.zh, r.region && r.region.zh
+        ].filter(Boolean).join(" ").toLowerCase();
+        let kwHits = 0;
+        tokens.forEach(function (tk) {
+          if (hay.indexOf(tk) >= 0) kwHits += 1;
+        });
+        if (kwHits > 0) {
+          matchScore += Math.min(25, kwHits * 6);
+          reasons.push("关键词匹配 " + kwHits + " 项");
+        }
+        if (typeof r.score === "number" && r.score > 0) {
+          matchScore += Math.round(r.score * 0.25);
+          reasons.push("实查评分 " + r.score + "分");
+        } else if (String(r.score || "").toUpperCase().indexOf("A") === 0) {
+          matchScore += 22;
+          reasons.push("实查评级 " + r.score);
+        }
+        if (r.deliveryStatus === "confirmed") {
+          matchScore += 10;
+          reasons.push("渠道已确认可达");
+        }
+        if (r.replyType === "substantive") {
+          matchScore += 8;
+          reasons.push("历史有实质回复");
+        }
+        return { record: r, matchScore: matchScore, reasons: reasons };
+      })
+      .filter(function (item) { return item.matchScore >= 30; })
+      .sort(function (a, b) { return b.matchScore - a.matchScore; })
+      .slice(0, 8);
+
+    return {
+      vendorPreferenceLabel: spec.vendorPreference === "factory_only"
+        ? "仅原厂制造工厂（严格剔除纯贸易商）"
+        : "原厂工厂 + 授权系统集成商",
+      keywordsZh: keywordsZh,
+      keywordsEn: keywordsEn,
+      exclusions: exclusions,
+      cadence: [
+        "D+0：邮件发送标准 RFQ + 微信/WhatsApp 发送 3 行短消息触达（双通道触达率提升 2x）",
+        "D+2：核实「送达未知」名单，确认负责人邮箱/微信号，更新至确认送达基数",
+        "D+5：针对已读未回或报价缺项供应商，触发「补齐 / 催报」六策略草稿",
+        "D+8~10：截止前 48h 最终催报；明确婉拒者立即标记 DNC 止联"
+      ],
+      emailHook: emailHook,
+      wechatHook: wechatHook,
+      matchedVendors: matchedVendors
+    };
+  }
+
+  function generateChatGptPrompt(state, spec) {
+    const pkg = spec.pkgId && spec.pkgId !== "CUSTOM" ? getPackage(state, spec.pkgId) : null;
+    const musts = getEffectiveMustList(spec);
+    const inputPayload = {
+      package_id: spec.pkgId || "CUSTOM",
+      rfq_revision: pkg ? pkg.currentVersion : "Rev.1",
+      title_zh: spec.titleZh,
+      title_en: spec.titleEn,
+      delivery_location: spec.deliveryLocation,
+      incoterms: spec.incoterms,
+      currency: spec.currency,
+      reference_budget: spec.budgetAmount || "Open",
+      quantity: spec.quantity,
+      target_lead_time_weeks: Number(spec.leadTimeWeeks) || 6,
+      quote_deadline: spec.deadline,
+      payment_terms: spec.paymentTerms,
+      warranty: spec.warranty,
+      vendor_preference: spec.vendorPreference,
+      target_channels: spec.channels || ["email", "wechat"],
+      output_language: spec.outputLang || "bilingual",
+      include_3min_quick_reply: !!spec.responseBoost3Min,
+      technical_specs: String(spec.scopeSpecs || "").split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean),
+      pain_points_context: spec.painPoints || "",
+      must_gate_criteria: musts.map(function (m) { return m.code + ": " + m.zh; })
+    };
+
+    return [
+      "[ROLE]",
+      "You are a Senior Industrial Procurement & Global Strategic Sourcing Specialist serving a Singapore-based hardware/automation buyer. Your goal is to write an unambiguous, factory-ready RFQ and precision outreach kit that maximizes substantive supplier reply rate and enforces apples-to-apples quote comparability.",
+      "",
+      "[OBJECTIVE]",
+      "1. Refine the user's structured requirements below into an audit-ready RFQ (fill in any obvious missing engineering parameters as clearly marked `[BUYER TO CONFIRM]` placeholders — never invent binding tolerances silently).",
+      "2. Design a precision supplier targeting pack to filter out trading houses and reach qualified direct factories/integrators.",
+      "3. Maximize first-touch substantive response rate by keeping the opening concise and embedding a low-friction 3-Minute Quick First-Reply checklist.",
+      "",
+      "[STRUCTURED_INPUT_JSON]",
+      "```json",
+      JSON.stringify(inputPayload, null, 2),
+      "```",
+      "",
+      "[COMPLIANCE_GUARDRAILS — STRICT]",
+      "- NEVER include prohibited commercial commitment phrases (no 'guaranteed award', 'committed volume', 'final price locked', '保证中标', '承诺订单量', '锁定最终价格').",
+      "- Explicitly require suppliers to label their quote as either `Formal Quote` or `Budgetary Estimate`, aligned to the stated RFQ revision.",
+      "- Clearly separate Mandatory Gate Criteria (`MUST`) from commercial pricing so non-compliant quotes cannot be recommended.",
+      "",
+      "[RESPONSE_RATE_OPTIMIZATION_RULES]",
+      "- Lead with scope, quantity, delivery destination (" + spec.deliveryLocation + "), and target lead time in the first 3 lines.",
+      "- Provide a 3-Minute Quick First-Reply block (Fit / Ballpark Price & Lead Time / Clarifications & ETA) so busy factory engineers respond immediately.",
+      "- Include a respectful opt-out / Do-Not-Contact (DNC) line to build trust and maintain clean response metrics.",
+      "",
+      "[REQUIRED_OUTPUT_FORMAT]",
+      "Respond STRICTLY using the following 5 Markdown sections in order (language mode: `" + (spec.outputLang || "bilingual") + "`):",
+      "",
+      "## 1. Controlled RFQ Document",
+      "(Complete RFQ ready to send, including Technical Specs table with any `[BUYER TO CONFIRM]` flags, Commercial Terms, and the 3-Minute Quick First-Reply block.)",
+      "",
+      "## 2. MUST Gate Verification Matrix",
+      "(Markdown table with columns: `MUST ID | Requirement | Verification Evidence Required | Pass/Deviation`.)",
+      "",
+      "## 3. Standardized Quote Sheet Template",
+      "(Itemized quote table aligned to `" + spec.currency + "` and `" + spec.incoterms + "` separating Base Unit, Tooling/Spares/FAT, Freight/Customs, Lead Time, and Payment Terms.)",
+      "",
+      "## 4. Precision Sourcing & Targeting Pack",
+      "(Include: 5 English + 5 Chinese exact search queries for Google/Alibaba/1688/LinkedIn, 4 red flags to exclude trading houses, and D+0/D+2/D+5/D+8 channel cadence.)",
+      "",
+      "## 5. High-Response-Rate Outreach Scripts",
+      "(Provide TWO copy-paste versions: (a) Concise B2B Email with high-open subject line, and (b) Short WeChat / WhatsApp first message under 120 words.)"
+    ].join("\n");
+  }
+
+  function syncRfqToWorkbench(state, spec, rfqDocText, mode) {
+    const musts = getEffectiveMustList(spec);
+    if (mode === "new_pkg" || !spec.pkgId || spec.pkgId === "CUSTOM") {
+      const idx = state.packages.length + 1;
+      const newId = "PKG-NEW-" + idx;
+      const newPkg = {
+        id: newId,
+        name: { zh: (spec.titleZh || "新建采购包").slice(0, 14), en: (spec.titleEn || "New Pkg " + idx).slice(0, 18) },
+        fullName: { zh: spec.titleZh || ("新建采购包 " + idx), en: spec.titleEn || ("New RFQ Package " + idx) },
+        currentVersion: "Rev.1",
+        budgetSgd: Number(spec.budgetAmount) || 25000,
+        deadline: spec.deadline || "2027-01-20",
+        owner: { zh: "采购寻源组（RFQ生成器创建）", en: "Sourcing Team (RFQ Builder)" },
+        mustCriteria: musts.slice(0, 4).map(function (m, i) {
+          return { id: "M" + (i + 1), label: { zh: m.zh, en: m.en } };
+        }),
+        revisionHistory: [{
+          version: "Rev.1",
+          date: state.demoToday,
+          note: {
+            zh: "通过智能 RFQ 生成器创建首版受控询价单（" + spec.incoterms + "）",
+            en: "Created Rev.1 via Smart RFQ Builder (" + spec.incoterms + ")"
+          }
+        }],
+        latestRfqDocument: rfqDocText || ""
+      };
+      state.packages.push(newPkg);
+      addAuditLog(
+        state,
+        "rfq_create",
+        "info",
+        "新建 RFQ 采购包：" + newPkg.id + "「" + newPkg.name.zh + "」Rev.1",
+        "Created RFQ Package: " + newPkg.id + " (" + newPkg.name.en + ") Rev.1"
+      );
+      return { ok: true, mode: "new_pkg", pkg: newPkg, newVersion: "Rev.1", invalidatedCount: 0, laggedQuotes: 0 };
+    }
+
+    const pkg = getPackage(state, spec.pkgId);
+    if (!pkg) return { ok: false };
+    pkg.deadline = spec.deadline || pkg.deadline;
+    if (Number(spec.budgetAmount) > 0 && spec.currency === "SGD") {
+      pkg.budgetSgd = Number(spec.budgetAmount);
+    }
+    if (musts.length > 0) {
+      pkg.mustCriteria = musts.slice(0, 5).map(function (m, i) {
+        return { id: "M" + (i + 1), label: { zh: m.zh, en: m.en } };
+      });
+    }
+    pkg.latestRfqDocument = rfqDocText || "";
+    const revRes = publishRfqRevision(
+      state,
+      pkg.id,
+      "通过智能 RFQ 生成器同步新版需求与 MUST 门槛（" + spec.incoterms + "）",
+      "Synced revised RFQ & MUST gates via Smart RFQ Builder (" + spec.incoterms + ")"
+    );
+    return {
+      ok: true,
+      mode: "revise_pkg",
+      pkg: pkg,
+      newVersion: revRes ? revRes.newVersion : pkg.currentVersion,
+      invalidatedCount: revRes ? revRes.invalidatedCount : 0,
+      laggedQuotes: revRes ? revRes.laggedQuotes : 0
+    };
+  }
+
   global.VendorEngine = {
     STAGE_ORDER: STAGE_ORDER,
+    RFQ_MUST_PRESETS: RFQ_MUST_PRESETS,
     getPackage: getPackage,
     getRecord: getRecord,
     getFilteredRecords: getFilteredRecords,
@@ -1089,6 +1630,12 @@
     evaluateComparisonRow: evaluateComparisonRow,
     setDncStatus: setDncStatus,
     computeAnalytics: computeAnalytics,
-    buildMobileTodos: buildMobileTodos
+    buildMobileTodos: buildMobileTodos,
+    buildDefaultRfqSpec: buildDefaultRfqSpec,
+    scoreRfqSpec: scoreRfqSpec,
+    generateDirectRfqMarkdown: generateDirectRfqMarkdown,
+    generateTargetingPlan: generateTargetingPlan,
+    generateChatGptPrompt: generateChatGptPrompt,
+    syncRfqToWorkbench: syncRfqToWorkbench
   };
 })(window);
