@@ -23,7 +23,8 @@
     compare: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
     kb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
     analytics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
-    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>'
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
   };
 
   const VALID_ROUTES = [
@@ -31,11 +32,18 @@
     "inbox", "quotes", "calendar", "compare", "kb", "analytics"
   ];
 
-  // 纯内存状态（不写入浏览器持久化存储，防止意外留存真实业务资料）
+  // 纯内存状态（不写入浏览器持久化存储）
   let state = Data.createInitialState();
   let currentRoute = "funnel";
   let mobileMenuOpen = false;
   let mobileInspectorOpen = false;
+  let mobileBannerDismissed = false;
+  let globalSearchQuery = "";
+  let compareViewMode = "matrix"; // "matrix" | "cards" on mobile
+  let sourcingActiveTab = "url";  // "url" | "csv" on mobile
+  let quotePasteOpen = false;     // collapsed by default on mobile
+  let inspectorMobileTab = "overview"; // "overview" | "draft" | "audit"
+  let pendingConfirmAction = null;
   let sourcingCsvBuffer = state.sampleCsv;
   let quotePasteBuffer = state.sampleQuoteText;
   let quoteFilterPkg = "ALL";
@@ -71,6 +79,62 @@
     setTimeout(function () {
       if (el.parentNode) el.parentNode.removeChild(el);
     }, 3600);
+  }
+
+  function scrollPageToTop() {
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    } catch (e) {
+      window.scrollTo(0, 0);
+    }
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+
+  function matchesGlobalSearch(rec, extraText) {
+    const q = (globalSearchQuery || "").trim().toLowerCase();
+    if (!q) return true;
+    const parts = [];
+    if (rec) {
+      parts.push(
+        rec.id,
+        rec.companyName && rec.companyName.zh,
+        rec.companyName && rec.companyName.en,
+        rec.contactName && rec.contactName.zh,
+        rec.contactName && rec.contactName.en,
+        rec.contactEmail,
+        rec.phone,
+        rec.wechat,
+        rec.region && rec.region.zh,
+        rec.scope,
+        rec.rawStatus,
+        rec.stage,
+        rec.notes && rec.notes.zh,
+        rec.notes && rec.notes.en
+      );
+    }
+    if (extraText) parts.push(extraText);
+    return parts.filter(Boolean).join(" ").toLowerCase().indexOf(q) >= 0;
+  }
+
+  function renderSearchBarHtml(matchedCount, totalCount) {
+    const q = globalSearchQuery || "";
+    const placeholder = state.lang === "en"
+      ? "Search vendor, contact, phone, WeChat, status..."
+      : "搜索供应商、联系人、电话、微信、状态、范围…";
+    const countLabel = q.trim()
+      ? (state.lang === "en" ? (matchedCount + " / " + totalCount) : ("命中 " + matchedCount + " / " + totalCount))
+      : (state.lang === "en" ? (totalCount + " total") : ("共 " + totalCount + " 条"));
+    return (
+      '<div class="search-bar-wrap">' +
+      '<div class="search-input-shell">' +
+      '<span class="search-icon" aria-hidden="true">' + ICONS.search + "</span>" +
+      '<input id="global-search-input" class="search-input" type="search" value="' + esc(q) + '" placeholder="' + esc(placeholder) + '" autocomplete="off" />' +
+      (q ? '<button type="button" class="search-clear-btn" data-action="clear-search" aria-label="' + esc(state.lang === "en" ? "Clear search" : "清空搜索") + '">✕</button>' : "") +
+      "</div>" +
+      '<span class="search-count-pill">' + esc(countLabel) + "</span>" +
+      "</div>"
+    );
   }
 
   /* ---------------------- Hash 路由与深链管理 ---------------------- */
@@ -116,6 +180,8 @@
   }
 
   function applyHashAndRender() {
+    const prevRoute = currentRoute;
+    const prevPkg = state.pkgFilter;
     const parsed = parseHash();
     currentRoute = parsed.route;
 
@@ -144,6 +210,11 @@
 
     mobileMenuOpen = false;
     renderAll();
+
+    // P0 修复：切换页面或采购包时立即重置滚动位置，彻底避免串页滚动
+    if (currentRoute !== prevRoute || state.pkgFilter !== prevPkg) {
+      scrollPageToTop();
+    }
   }
 
   function copyCurrentDeepLink() {
@@ -189,32 +260,37 @@
     );
   }
 
-  function renderMobileUtilityBar() {
-    if (!isMobileViewport()) return "";
-    return (
-      '<div class="mobile-utility-bar" aria-label="' + esc(state.lang === "en" ? "Demo Controls" : "演示控制条") + '">' +
-      '<div class="mobile-utility-role">' + renderRoleSelectHtml() + "</div>" +
-      '<div class="mobile-utility-actions">' +
-      '<button class="btn btn-sm" data-action="copy-deeplink">' + esc(t("copyDeepLink")) + "</button>" +
-      '<button class="btn btn-sm btn-warning" data-action="reset-demo">' + esc(t("resetBtn")) + "</button>" +
-      "</div></div>"
-    );
-  }
-
   /* ---------------------- 顶部演示条 & Header & 导航 ---------------------- */
   function renderBannerAndHeader() {
     const mobile = isMobileViewport();
     const banner = document.getElementById("demo-banner");
-    banner.innerHTML =
-      '<div class="demo-banner-left">' +
-      '<span class="demo-pill">' + esc(t("demoBadge")) + "</span>" +
-      "<span>" + esc(t("demoBannerText")) + "</span>" +
-      "</div>" +
-      '<div class="demo-banner-right">' +
-      '<span>' + esc(mobile ? t("mobileModeBadge") : t("desktopModeBadge")) + "</span>" +
-      "<span>·</span>" +
-      "<span>" + esc(t("demoBannerRight")) + "</span>" +
-      "</div>";
+    if (mobile && mobileBannerDismissed) {
+      banner.classList.add("hidden");
+    } else {
+      banner.classList.remove("hidden");
+      if (mobile) {
+        const shortNotice = state.lang === "en"
+          ? "2026-12-24 · 83 real vendors · in-memory UI"
+          : "2026-12-24 实查数据 · 83家 · 仅本地内存";
+        banner.innerHTML =
+          '<div class="demo-banner-mobile">' +
+          '<span class="demo-pill">LIVE</span>' +
+          '<span class="demo-banner-compact-text">' + esc(shortNotice) + "</span>" +
+          '<button type="button" class="banner-dismiss-btn" data-action="dismiss-banner" aria-label="' + esc(t("close")) + '">✕</button>' +
+          "</div>";
+      } else {
+        banner.innerHTML =
+          '<div class="demo-banner-left">' +
+          '<span class="demo-pill">' + esc(t("demoBadge")) + "</span>" +
+          "<span>" + esc(t("demoBannerText")) + "</span>" +
+          "</div>" +
+          '<div class="demo-banner-right">' +
+          '<span>' + esc(t("desktopModeBadge")) + "</span>" +
+          "<span>·</span>" +
+          "<span>" + esc(t("demoBannerRight")) + "</span>" +
+          "</div>";
+      }
+    }
 
     const header = document.getElementById("app-header");
     const pkgTabs = [{ id: "ALL", label: t("allPackages") }].concat(
@@ -236,18 +312,24 @@
 
     const langToggleHtml =
       '<div class="lang-toggle" role="group" aria-label="' + esc(state.lang === "en" ? "Language" : "语言切换") + '">' +
-      '<button class="' + (state.lang === "zh" ? "active" : "") + '" data-action="set-lang" data-lang="zh">中文</button>' +
+      '<button class="' + (state.lang === "zh" ? "active" : "") + '" data-action="set-lang" data-lang="zh">中</button>' +
       '<button class="' + (state.lang === "en" ? "active" : "") + '" data-action="set-lang" data-lang="en">EN</button>' +
       "</div>";
 
     if (mobile) {
+      // P0/P1 修复：移除顶栏重复汉堡菜单键（统一由底部“更多”入口打开抽屉），释放首屏空间
+      const routeTitles = {
+        todo: t("navTodo"), funnel: t("navFunnel"), sourcing: t("navSourcing"),
+        queue: t("navQueue"), rfq: t("navRfq"), inbox: t("navInbox"),
+        quotes: t("navQuotes"), calendar: t("navCalendar"), compare: t("navCompare"),
+        kb: t("navKb"), analytics: t("navAnalytics")
+      };
       header.innerHTML =
         '<div class="header-top-row">' +
         '<div class="header-brand">' +
-        '<button class="btn btn-sm mobile-menu-trigger" data-action="toggle-mobile-menu" aria-label="' + esc(t("openMenu")) + '">' + ICONS.menu + '<span>' + esc(t("openMenu")) + "</span></button>" +
         '<div class="brand-mark">VW</div>' +
         '<div style="min-width:0;flex:1">' +
-        '<div class="brand-title">' + esc(t("appTitle")) + "</div>" +
+        '<div class="brand-title">' + esc(routeTitles[currentRoute] || t("appTitle")) + "</div>" +
         "</div>" +
         "</div>" +
         '<div class="header-quick-actions">' +
@@ -270,7 +352,10 @@
       '<div class="header-controls">' +
       pkgSwitcherHtml +
       renderRoleSelectHtml() +
-      langToggleHtml +
+      '<div class="lang-toggle" role="group" aria-label="' + esc(state.lang === "en" ? "Language" : "语言切换") + '">' +
+      '<button class="' + (state.lang === "zh" ? "active" : "") + '" data-action="set-lang" data-lang="zh">中文</button>' +
+      '<button class="' + (state.lang === "en" ? "active" : "") + '" data-action="set-lang" data-lang="en">EN</button>' +
+      "</div>" +
       '<button class="btn btn-sm" data-action="copy-deeplink">' + esc(t("copyDeepLink")) + "</button>" +
       '<button class="btn btn-sm btn-warning" data-action="reset-demo">' + esc(t("resetBtn")) + "</button>" +
       "</div>";
@@ -321,16 +406,23 @@
         items: [
           { route: "compare", icon: ICONS.compare, label: t("navCompare"), badge: "", badgeCls: "" },
           { route: "kb", icon: ICONS.kb, label: t("navKb"), badge: state.kbItems.length, badgeCls: "" },
-          { route: "analytics", icon: ICONS.analytics, label: t("navAnalytics"), badge: "A/B/C", badgeCls: "" }
+          { route: "analytics", icon: ICONS.analytics, label: t("navAnalytics"), badge: "3", badgeCls: "" }
         ]
       }
     ];
 
     const drawerHeaderHtml = mobile
       ? '<div class="drawer-header">' +
-        '<div class="header-brand"><div class="brand-mark">VW</div><div class="brand-title">' + esc(t("appTitle")) + "</div></div>" +
+        '<div class="header-brand"><div class="brand-mark">VW</div><div class="brand-title">' + esc(state.lang === "en" ? "Menu & Controls" : "功能导航与设置") + "</div></div>" +
         '<button class="btn btn-sm drawer-close-btn" data-action="close-drawers" aria-label="' + esc(t("close")) + '">✕</button>' +
-        "</div>"
+        "</div>" +
+        '<div class="drawer-tools-card">' +
+        '<div class="nav-group-label" style="padding:0 0 6px">' + esc(state.lang === "en" ? "Workbench Controls" : "工作台控制") + "</div>" +
+        renderRoleSelectHtml() +
+        '<div class="drawer-tools-actions mt-6">' +
+        '<button class="btn btn-sm" data-action="copy-deeplink">' + esc(t("copyDeepLink")) + "</button>" +
+        '<button class="btn btn-sm btn-warning" data-action="reset-demo">' + esc(t("resetBtn")) + "</button>" +
+        "</div></div>"
       : "";
 
     sidebar.innerHTML =
@@ -351,7 +443,7 @@
       }).join("") +
       '<div class="sidebar-card">' +
       '<div class="sidebar-card-title"><span>' + esc(state.lang === "en" ? "Live Intersection KPI" : "实时交集口径") + "</span>" +
-      '<span class="badge badge-sim">DEMO</span></div>' +
+      '<span class="badge badge-accent">2026-12-24</span></div>' +
       '<div class="sidebar-stat-row"><span>' + esc(t("kpiConfirmedDelivered")) + "</span><strong>" + metrics.confirmedDelivered.length + "</strong></div>" +
       '<div class="sidebar-stat-row"><span>' + esc(t("kpiUnknownDelivered")) + '</span><strong style="color:var(--unknown)">' + metrics.unknownDelivered.length + "</strong></div>" +
       '<div class="sidebar-stat-row"><span>' + esc(state.lang === "en" ? "Confirmed ∩ Reply" : "确认送达∩实质回复") + "</span><strong>" + metrics.confirmedAndSubstantive.length + " (" + I18N.fmtPct(metrics.substantiveRate) + ")</strong></div>" +
@@ -391,69 +483,75 @@
   /* ---------------------- 视图 0：手机待办中心 (#/todo) ---------------------- */
   function renderTodoView() {
     const mobile = isMobileViewport();
-    const todos = Engine.buildMobileTodos(state, mobile);
+    const allTodos = Engine.buildMobileTodos(state, mobile);
+    const todos = allTodos.filter(function (item) {
+      const rec = Engine.getRecord(state, item.recordId);
+      return matchesGlobalSearch(rec, (item.title && item.title.zh) + " " + (item.title && item.title.en) + " " + (item.detail && item.detail.zh));
+    });
 
     return (
       '<div class="view-header">' +
-      '<div><h1 class="view-title">' + esc(t("todoTitle")) + '</h1><p class="view-desc">' + esc(t("todoDesc")) + "</p></div>" +
+      '<div><h1 class="view-title">' + esc(t("todoTitle")) + '</h1>' +
+      (mobile ? "" : '<p class="view-desc">' + esc(t("todoDesc")) + "</p>") +
+      "</div>" +
       '<div class="view-actions">' +
-      '<span class="badge ' + (mobile ? "badge-danger" : "badge-accent") + '">' + esc(mobile ? t("mobileModeBadge") : t("desktopModeBadge")) + "</span>" +
-      '<button class="btn btn-sm" data-action="nav" data-route="funnel">' + esc(t("navFunnel")) + "</button>" +
+      '<span class="badge ' + (mobile ? "badge-danger" : "badge-accent") + '">' + esc(mobile ? (state.simRole === "manager" ? (state.lang === "en" ? "Mgr" : "经理") : (state.lang === "en" ? "Buyer" : "专员")) : t("desktopModeBadge")) + "</span>" +
+      (mobile ? '<button class="btn btn-sm" data-action="quick-toggle-role">' + esc(state.lang === "en" ? "Switch Role" : "切角色") + "</button>" : '<button class="btn btn-sm" data-action="nav" data-route="funnel">' + esc(t("navFunnel")) + "</button>") +
       "</div></div>" +
+      renderSearchBarHtml(todos.length, allTodos.length) +
       (mobile
-        ? '<div class="callout callout-warning"><strong>⚠</strong><div>' + esc(t("mobileBlockBanner")) + "</div></div>"
+        ? '<div class="callout callout-warning compact-callout"><strong>⚠</strong><div>' + esc(state.lang === "en" ? "Mobile gate: approval locked for missing perm or complex deviation." : "移动端门禁：缺审批权限或存在复杂偏离时禁止审批。") + "</div></div>"
         : '<div class="callout callout-info"><strong>ℹ</strong><div>' +
           esc(state.lang === "en"
             ? "Resize viewport ≤960px to test strict mobile approval lock for missing permissions or complex deviations."
             : "将浏览器窗口缩窄至 ≤960px 手机视口，即可实时触发“缺权限及复杂偏离移动端禁批”强制门禁。") +
           "</div></div>") +
       (todos.length === 0
-        ? '<div class="card text-muted">' + esc(t("todoEmpty")) + "</div>"
+        ? '<div class="card text-muted">' + esc(globalSearchQuery.trim() ? (state.lang === "en" ? "No matching todo items." : "未找到匹配的待办事项。") : t("todoEmpty")) + "</div>"
         : '<div class="todo-list">' +
           todos.map(function (item) {
             let actionHtml = "";
             if (item.kind === "draft_approval") {
               const gate = item.gate;
               actionHtml =
-                '<div class="flex-row mt-6">' +
+                '<div class="card-action-row">' +
                 '<button class="btn btn-sm btn-success" ' + (!gate.allowed ? "disabled" : "") + ' data-action="approve-draft" data-draft="' + item.draftId + '">' +
                 esc(t("approveDraftBtn")) +
                 "</button>" +
-                '<button class="btn btn-sm" data-action="inspect-record" data-record="' + item.recordId + '">' + esc(t("openDetail")) + "</button>" +
+                '<button class="btn btn-sm" data-action="inspect-record" data-record="' + item.recordId + '" data-tab="draft">' + esc(t("openDetail")) + "</button>" +
                 "</div>" +
                 (!gate.allowed
-                  ? '<div class="callout callout-danger mt-6" style="margin-bottom:0"><strong>⛔</strong><div>' +
-                    gate.reasons.map(function (r) { return esc(bi(r)); }).join("<br/>") +
+                  ? '<div class="callout callout-danger compact-callout" style="margin:6px 0 0"><strong>⛔</strong><div>' +
+                    gate.reasons.map(function (r) { return esc(bi(r)); }).join(" · ") +
                     "</div></div>"
                   : "");
             } else if (item.kind === "unknown_delivery") {
               actionHtml =
-                '<div class="flex-row mt-6">' +
+                '<div class="card-action-row">' +
                 '<button class="btn btn-sm btn-primary" data-action="set-delivery" data-record="' + item.recordId + '" data-delivery="confirmed">' + esc(t("markConfirmed")) + "</button>" +
                 '<button class="btn btn-sm btn-danger-outline" data-action="set-delivery" data-record="' + item.recordId + '" data-delivery="bounced">' + esc(t("markBounced")) + "</button>" +
-                '<button class="btn btn-sm" data-action="inspect-record" data-record="' + item.recordId + '">' + esc(t("openDetail")) + "</button>" +
                 "</div>";
             } else if (item.kind === "reminder") {
               actionHtml =
-                '<div class="flex-row mt-6">' +
+                '<div class="card-action-row">' +
                 '<button class="btn btn-sm btn-primary" data-action="done-reminder" data-rem="' + item.reminderId + '">' + esc(t("markDone")) + "</button>" +
                 '<button class="btn btn-sm" data-action="inspect-record" data-record="' + item.recordId + '">' + esc(t("openDetail")) + "</button>" +
                 "</div>";
             } else if (item.kind === "quote_gap") {
               actionHtml =
-                '<div class="flex-row mt-6">' +
+                '<div class="card-action-row">' +
                 '<button class="btn btn-sm btn-primary" data-action="draft-gap" data-record="' + item.recordId + '">' + esc(t("generateCompleteDraft")) + "</button>" +
                 '<button class="btn btn-sm" data-action="nav" data-route="quotes">' + esc(t("navQuotes")) + "</button>" +
                 "</div>";
             }
 
             return (
-              '<div class="todo-card ' + item.priority + '">' +
-              '<div class="flex-between">' +
-              '<div class="fw-700">' + esc(bi(item.title)) + "</div>" +
+              '<div class="todo-card ' + item.priority + '" data-action="inspect-record" data-record="' + item.recordId + '">' +
+              '<div class="compact-card-head">' +
+              '<div class="fw-700 compact-card-title">' + esc(bi(item.title)) + "</div>" +
               pkgShortBadge(item.pkgId) +
               "</div>" +
-              '<div class="text-sm text-secondary">' + esc(bi(item.detail)) + "</div>" +
+              '<div class="compact-card-sub">' + esc(bi(item.detail)) + "</div>" +
               actionHtml +
               "</div>"
             );
@@ -464,22 +562,27 @@
 
   /* ---------------------- 视图 1：漏斗与送达未知独列 (#/funnel) ---------------------- */
   function renderFunnelView() {
+    const mobile = isMobileViewport();
     const metrics = Engine.computeFunnelMetrics(state, state.pkgFilter);
-    const recs = Engine.getFilteredRecords(state, state.pkgFilter).filter(function (r) {
+    const stageRecs = Engine.getFilteredRecords(state, state.pkgFilter).filter(function (r) {
       return state.stageFilter === "ALL" || r.stage === state.stageFilter;
     });
+    const recs = stageRecs.filter(function (r) { return matchesGlobalSearch(r); });
 
     return (
       '<div class="view-header">' +
-      '<div><h1 class="view-title">' + esc(t("funnelTitle")) + '</h1><p class="view-desc">' + esc(t("funnelDesc")) + "</p></div>" +
+      '<div><h1 class="view-title">' + esc(t("funnelTitle")) + '</h1>' +
+      (mobile ? "" : '<p class="view-desc">' + esc(t("funnelDesc")) + "</p>") +
+      "</div>" +
       '<div class="view-actions">' +
       '<button class="btn btn-sm btn-primary" data-action="nav" data-route="sourcing">+ ' + esc(t("navSourcing")) + "</button>" +
       "</div></div>" +
+      renderSearchBarHtml(recs.length, stageRecs.length) +
       '<div class="kpi-grid">' +
       '<div class="kpi-card"><div class="kpi-label">' + esc(t("kpiTotalRecords")) + '</div><div class="kpi-value">' + metrics.total + '</div><div class="kpi-meta">' + esc(state.lang === "en" ? "Unique Package × Company" : "按采购包×企业复合去重") + "</div></div>" +
       '<div class="kpi-card"><div class="kpi-label">' + esc(t("kpiConfirmedDelivered")) + '</div><div class="kpi-value">' + metrics.confirmedDelivered.length + '</div><div class="kpi-meta">' + esc(state.lang === "en" ? "Denominator for reply rate" : "实质回复率有效分母") + "</div></div>" +
       '<div class="kpi-card highlight-unknown"><div class="kpi-label" style="color:var(--unknown)">' + esc(t("kpiUnknownDelivered")) + '</div><div class="kpi-value" style="color:var(--unknown)">' + metrics.unknownDelivered.length + '</div><div class="kpi-meta">' + esc(state.lang === "en" ? "Isolated column, excluded" : "独立成列，不混入确认送达") + "</div></div>" +
-      '<div class="kpi-card"><div class="kpi-label">' + esc(t("kpiSubstantiveRate")) + '</div><div class="kpi-value" style="color:var(--accent)">' + esc(I18N.fmtPct(metrics.substantiveRate)) + '</div><div class="kpi-meta">' + esc(metrics.confirmedAndSubstantive.length + " ÷ " + metrics.confirmedDelivered.length + " · " + t("kpiFormulaTip")) + "</div></div>" +
+      '<div class="kpi-card"><div class="kpi-label">' + esc(t("kpiSubstantiveRate")) + '</div><div class="kpi-value" style="color:var(--accent)">' + esc(I18N.fmtPct(metrics.substantiveRate)) + '</div><div class="kpi-meta">' + esc(metrics.confirmedAndSubstantive.length + " ÷ " + metrics.confirmedDelivered.length) + "</div></div>" +
       '<div class="kpi-card"><div class="kpi-label">' + esc(t("kpiComparableReady")) + '</div><div class="kpi-value" style="color:var(--success)">' + metrics.comparableQualifiedCount + '</div><div class="kpi-meta">' + esc(state.lang === "en" ? "Same-Rev + All MUST Pass" : "同版对齐且 MUST 全过") + "</div></div>" +
       "</div>" +
       '<div class="card mb-12"><div class="chart-box">' + Charts.renderFunnelSvg(state, metrics) + "</div></div>" +
@@ -520,37 +623,38 @@
       '<div class="filter-group">' +
       '<button class="pill-btn ' + (state.stageFilter === "ALL" ? "active" : "") + '" data-action="set-stage-filter" data-stage="ALL">' + esc(t("stageFilterAll")) + "</button>" +
       "</div></div>" +
-      (isMobileViewport()
-        ? '<div class="mobile-record-list">' +
-          recs.map(function (r) {
-            const selected = state.selectedRecordId === r.id;
-            const stInfo = I18N.t(state, "stages." + r.stage);
-            const canAdvance = Engine.STAGE_ORDER.indexOf(r.stage) < 7 && !r.dnc;
-            return (
-              '<div class="mobile-record-card ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
-              '<div class="flex-between">' +
-              '<div class="fw-700 mobile-card-title">' + esc(bi(r.companyName)) + "</div>" +
-              '<span class="badge badge-accent">' + r.stage + " · " + esc(stInfo.name) + "</span>" +
-              "</div>" +
-              '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
-              (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? " pts" : "分") : "")) + "</span>" : "") +
-              (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
-              (r.crossPackage ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Cross-Pkg" : "跨包复用") + "</span>" : "") +
-              (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
-              (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
-              "</div>" +
-              '<div class="mobile-meta-grid mt-10">' +
-              '<div><span class="mobile-meta-label">' + esc(t("deliveryCol")) + "</span><div>" + deliveryBadge(r.deliveryStatus) + "</div></div>" +
-              '<div><span class="mobile-meta-label">' + esc(t("replyCol")) + "</span><div>" + replyBadge(r.replyType) + "</div></div>" +
-              '<div><span class="mobile-meta-label">' + esc(t("experimentCol")) + '</span><div class="cell-mono fw-700">' + esc(r.experimentArm) + "</div></div>" +
-              "</div>" +
-              '<div class="mobile-card-actions mt-10">' +
-              (canAdvance ? '<button class="btn btn-sm" data-action="advance-stage" data-record="' + r.id + '">' + esc(t("advanceStage")) + "</button>" : "") +
-              '<button class="btn btn-sm btn-primary" data-action="open-queue-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Draft" : "拟稿") + "</button>" +
-              "</div></div>"
-            );
-          }).join("") +
-          "</div>"
+      (mobile
+        ? (recs.length === 0
+            ? '<div class="text-muted text-sm">' + esc(state.lang === "en" ? "No matching vendors." : "未找到匹配的供应商记录。") + "</div>"
+            : '<div class="mobile-record-list">' +
+              recs.map(function (r) {
+                const selected = state.selectedRecordId === r.id;
+                const stInfo = I18N.t(state, "stages." + r.stage);
+                const canAdvance = Engine.STAGE_ORDER.indexOf(r.stage) < 7 && !r.dnc;
+                const metaContact = [bi(r.contactName), r.phone || r.wechat || (r.contactEmail !== "—" ? r.contactEmail : "")].filter(Boolean).join(" · ");
+                return (
+                  '<div class="mobile-record-card ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
+                  '<div class="compact-card-head">' +
+                  '<div class="fw-700 compact-card-title">' + esc(bi(r.companyName)) + "</div>" +
+                  '<div class="compact-head-pills">' +
+                  (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? "p" : "分") : "")) + "</span>" : "") +
+                  '<span class="badge badge-accent">' + esc(r.stage + " " + stInfo.name) + "</span>" +
+                  "</div></div>" +
+                  '<div class="compact-inline-meta">' +
+                  pkgShortBadge(r.pkgId) +
+                  deliveryBadge(r.deliveryStatus) +
+                  (r.replyType && r.replyType !== "none" ? replyBadge(r.replyType) : "") +
+                  (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+                  (r.rawStatus ? '<span class="compact-status-text">' + esc(r.rawStatus) + "</span>" : "") +
+                  "</div>" +
+                  (metaContact ? '<div class="compact-card-sub">' + esc(metaContact) + "</div>" : "") +
+                  '<div class="card-action-row">' +
+                  (canAdvance ? '<button class="btn btn-sm" data-action="advance-stage" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Advance" : "推进阶段") + "</button>" : "") +
+                  '<button class="btn btn-sm btn-primary" data-action="open-queue-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Draft" : "六策略拟稿") + "</button>" +
+                  "</div></div>"
+                );
+              }).join("") +
+              "</div>")
         : '<div class="table-wrap"><table class="data-table"><thead><tr>' +
           "<th>" + esc(t("vendorCol")) + "</th>" +
           "<th>" + esc(t("stageCol")) + "</th>" +
@@ -590,14 +694,10 @@
 
   /* ---------------------- 视图 2：合法寻源 URL / CSV 手工导入去重 (#/sourcing) ---------------------- */
   function renderSourcingView() {
+    const mobile = isMobileViewport();
     const rep = state.lastDedupReport;
-    return (
-      '<div class="view-header">' +
-      '<div><h1 class="view-title">' + esc(t("sourcingTitle")) + '</h1><p class="view-desc">' + esc(t("sourcingDesc")) + "</p></div>" +
-      "</div>" +
-      '<div class="callout callout-info"><strong>🔒</strong><div>' + esc(t("dedupRuleBanner")) + "</div></div>" +
-      '<div class="form-grid">' +
-      // 左侧：合法公开 URL 手工登记表单
+
+    const urlCardHtml =
       '<div class="card">' +
       '<div class="card-header"><h2 class="card-title">' + esc(t("urlFormTitle")) + "</h2></div>" +
       '<form id="url-sourcing-form" class="form-grid">' +
@@ -608,23 +708,47 @@
       "</select></div>" +
       '<div class="form-field"><label class="form-label">' + esc(t("fieldExperiment")) + '</label><select class="select" name="experimentArm">' +
       '<option value="EXP-A">EXP-A</option><option value="EXP-B" selected>EXP-B</option><option value="EXP-C">EXP-C</option></select></div>' +
-      '<div class="form-field"><label class="form-label">' + esc(t("fieldCompanyZh")) + '</label><input class="input" name="companyZh" required placeholder="如：星云机电集成（演示）" /></div>' +
-      '<div class="form-field"><label class="form-label">' + esc(t("fieldCompanyEn")) + '</label><input class="input" name="companyEn" placeholder="e.g., Nebula Mechatronics (Demo)" /></div>' +
-      '<div class="form-field full"><label class="form-label">' + esc(t("fieldSourceUrl")) + '</label><input class="input" name="sourceUrl" required placeholder="https://example-vendor.example.invalid/catalog" /></div>' +
-      '<div class="form-field"><label class="form-label">' + esc(t("fieldContactName")) + '</label><input class="input" name="contactName" placeholder="张三（虚构）" /></div>' +
-      '<div class="form-field"><label class="form-label">' + esc(t("fieldContactEmail")) + '</label><input class="input" name="contactEmail" placeholder="demo@vendor.example.invalid" /></div>' +
-      '<div class="form-field full"><label class="form-label">' + esc(t("fieldRegion")) + '</label><input class="input" name="region" value="新加坡 / Singapore" /></div>' +
-      '<div class="form-field full"><button type="submit" class="btn btn-primary">' + esc(t("submitUrlEntry")) + "</button></div>" +
-      "</form></div>" +
-      // 右侧：CSV 手工粘贴与去重演练
+      '<div class="form-field full"><label class="form-label">' + esc(t("fieldCompanyZh")) + '</label><input class="input" name="companyZh" required placeholder="如：深圳某某精密科技" /></div>' +
+      '<div class="form-field full"><label class="form-label">' + esc(t("fieldSourceUrl")) + '</label><input class="input" name="sourceUrl" required placeholder="https://vendor.example.com" /></div>' +
+      (mobile
+        ? '<details class="form-field full mobile-optional-fields">' +
+          '<summary class="mobile-optional-summary">' + esc(state.lang === "en" ? "+ Optional fields (EN Name, Contact, Email, Region)" : "+ 展开选填项（英文名 / 联系人 / 邮箱 / 地区）") + "</summary>" +
+          '<div class="form-grid mt-10">' +
+          '<div class="form-field full"><label class="form-label">' + esc(t("fieldCompanyEn")) + '</label><input class="input" name="companyEn" placeholder="Optional EN name" /></div>' +
+          '<div class="form-field"><label class="form-label">' + esc(t("fieldContactName")) + '</label><input class="input" name="contactName" placeholder="联系人" /></div>' +
+          '<div class="form-field"><label class="form-label">' + esc(t("fieldRegion")) + '</label><input class="input" name="region" value="新加坡 / Singapore" /></div>' +
+          '<div class="form-field full"><label class="form-label">' + esc(t("fieldContactEmail")) + '</label><input class="input" name="contactEmail" placeholder="sales@vendor.com" /></div>' +
+          "</div></details>"
+        : '<div class="form-field"><label class="form-label">' + esc(t("fieldCompanyEn")) + '</label><input class="input" name="companyEn" placeholder="e.g., Precision Tech Ltd" /></div>' +
+          '<div class="form-field"><label class="form-label">' + esc(t("fieldContactName")) + '</label><input class="input" name="contactName" placeholder="联系人" /></div>' +
+          '<div class="form-field"><label class="form-label">' + esc(t("fieldContactEmail")) + '</label><input class="input" name="contactEmail" placeholder="sales@vendor.com" /></div>' +
+          '<div class="form-field"><label class="form-label">' + esc(t("fieldRegion")) + '</label><input class="input" name="region" value="新加坡 / Singapore" /></div>') +
+      '<div class="form-field full"><button type="submit" class="btn btn-primary mobile-btn-full">' + esc(t("submitUrlEntry")) + "</button></div>" +
+      "</form></div>";
+
+    const csvCardHtml =
       '<div class="card">' +
       '<div class="card-header"><h2 class="card-title">' + esc(t("csvFormTitle")) + '</h2>' +
       '<button class="btn btn-xs" data-action="fill-sample-csv">' + esc(t("loadSampleCsv")) + "</button></div>" +
-      '<textarea id="csv-import-input" class="textarea" style="min-height:190px">' + esc(sourcingCsvBuffer) + "</textarea>" +
+      '<textarea id="csv-import-input" class="textarea" style="min-height:' + (mobile ? "140px" : "190px") + '">' + esc(sourcingCsvBuffer) + "</textarea>" +
       '<div class="flex-between mt-10">' +
       '<span class="text-xs text-muted csv-cols-hint">Cols: package_id,company_zh,company_en,source_url,contact_name,contact_email,region,experiment_arm</span>' +
-      '<button class="btn btn-primary" data-action="run-csv-import">' + esc(t("runCsvImport")) + "</button>" +
-      "</div></div></div>" +
+      '<button class="btn btn-primary ' + (mobile ? "mobile-btn-full" : "") + '" data-action="run-csv-import">' + esc(t("runCsvImport")) + "</button>" +
+      "</div></div>";
+
+    return (
+      '<div class="view-header">' +
+      '<div><h1 class="view-title">' + esc(t("sourcingTitle")) + '</h1>' +
+      (mobile ? "" : '<p class="view-desc">' + esc(t("sourcingDesc")) + "</p>") +
+      "</div></div>" +
+      '<div class="callout callout-info compact-callout"><strong>🔒</strong><div>' + esc(t("dedupRuleBanner")) + "</div></div>" +
+      (mobile
+        ? '<div class="seg-tabs mb-12" role="tablist">' +
+          '<button class="seg-tab ' + (sourcingActiveTab === "url" ? "active" : "") + '" data-action="set-sourcing-tab" data-tab="url">' + esc(state.lang === "en" ? "Manual URL" : "手工录入 URL") + "</button>" +
+          '<button class="seg-tab ' + (sourcingActiveTab === "csv" ? "active" : "") + '" data-action="set-sourcing-tab" data-tab="csv">' + esc(state.lang === "en" ? "Bulk CSV" : "CSV 批量导入") + "</button>" +
+          "</div>" +
+          (sourcingActiveTab === "url" ? urlCardHtml : csvCardHtml)
+        : '<div class="form-grid">' + urlCardHtml + csvCardHtml + "</div>") +
       (rep
         ? '<div class="card mt-14">' +
           '<div class="card-header"><h2 class="card-title">' + esc(t("dedupReportTitle")) + "</h2></div>" +
@@ -659,7 +783,8 @@
 
   /* ---------------------- 视图 3：联系队列 (#/queue) ---------------------- */
   function renderQueueView() {
-    const recs = Engine.getFilteredRecords(state, state.pkgFilter);
+    const allRecs = Engine.getFilteredRecords(state, state.pkgFilter);
+    const recs = allRecs.filter(function (r) { return matchesGlobalSearch(r); });
     const mobile = isMobileViewport();
 
     function getDraftBadge(r) {
@@ -681,35 +806,38 @@
 
     return (
       '<div class="view-header">' +
-      '<div><h1 class="view-title">' + esc(t("queueTitle")) + '</h1><p class="view-desc">' + esc(t("queueDesc")) + "</p></div>" +
-      "</div>" +
+      '<div><h1 class="view-title">' + esc(t("queueTitle")) + '</h1>' +
+      (mobile ? "" : '<p class="view-desc">' + esc(t("queueDesc")) + "</p>") +
+      "</div></div>" +
+      renderSearchBarHtml(recs.length, allRecs.length) +
       (mobile
-        ? '<div class="mobile-record-list">' +
-          recs.map(function (r) {
-            const selected = state.selectedRecordId === r.id;
-            return (
-              '<div class="mobile-record-card ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
-              '<div class="flex-between">' +
-              '<div class="fw-700 mobile-card-title">' + esc(bi(r.companyName)) + "</div>" +
-              '<span class="badge badge-accent">' + esc(r.stage) + "</span>" +
-              "</div>" +
-              '<div class="text-xs text-muted mt-6">' + esc(formatContactLine(r)) + "</div>" +
-              '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
-              (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? " pts" : "分") : "")) + "</span>" : "") +
-              (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
-              (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
-              (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
-              "</div>" +
-              '<div class="mobile-meta-grid cols-2 mt-10">' +
-              '<div><span class="mobile-meta-label">' + esc(t("deliveryCol")) + "</span><div>" + deliveryBadge(r.deliveryStatus) + "</div></div>" +
-              '<div><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Latest Sim Draft" : "最新模拟草稿状态") + "</span><div>" + getDraftBadge(r) + "</div></div>" +
-              "</div>" +
-              '<div class="mobile-card-actions mt-10">' +
-              '<button class="btn btn-sm btn-primary" data-action="inspect-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Open 6-Strategy" : "打开六策略草稿") + "</button>" +
-              "</div></div>"
-            );
-          }).join("") +
-          "</div>"
+        ? (recs.length === 0
+            ? '<div class="card text-muted">' + esc(state.lang === "en" ? "No matching vendors." : "未找到匹配的供应商记录。") + "</div>"
+            : '<div class="mobile-record-list">' +
+              recs.map(function (r) {
+                const selected = state.selectedRecordId === r.id;
+                return (
+                  '<div class="mobile-record-card ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
+                  '<div class="compact-card-head">' +
+                  '<div class="fw-700 compact-card-title">' + esc(bi(r.companyName)) + "</div>" +
+                  '<div class="compact-head-pills">' +
+                  (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? "p" : "分") : "")) + "</span>" : "") +
+                  '<span class="badge badge-accent">' + esc(r.stage) + "</span>" +
+                  "</div></div>" +
+                  '<div class="compact-card-sub">' + esc(formatContactLine(r)) + "</div>" +
+                  '<div class="compact-inline-meta">' +
+                  pkgShortBadge(r.pkgId) +
+                  deliveryBadge(r.deliveryStatus) +
+                  getDraftBadge(r) +
+                  (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+                  "</div>" +
+                  '<div class="card-action-row">' +
+                  '<button class="btn btn-sm btn-primary" data-action="inspect-record" data-record="' + r.id + '" data-tab="draft">' + esc(state.lang === "en" ? "6-Strategy Draft" : "打开六策略草稿") + "</button>" +
+                  '<button class="btn btn-sm" data-action="inspect-record" data-record="' + r.id + '" data-tab="overview">' + esc(t("openDetail")) + "</button>" +
+                  "</div></div>"
+                );
+              }).join("") +
+              "</div>")
         : '<div class="card"><div class="table-wrap"><table class="data-table"><thead><tr>' +
           "<th>" + esc(t("vendorCol")) + "</th>" +
           "<th>" + esc(t("stageCol")) + "</th>" +
@@ -793,59 +921,80 @@
 
   /* ---------------------- 视图 5：模拟收件箱 (#/inbox) ---------------------- */
   function renderInboxView() {
-    const items = state.inbox.filter(function (m) {
+    const mobile = isMobileViewport();
+    const baseItems = state.inbox.filter(function (m) {
       const okPkg = state.pkgFilter === "ALL" || m.pkgId === state.pkgFilter;
       const okType = inboxFilterType === "ALL" || m.type === inboxFilterType;
       return okPkg && okType;
     });
+    const items = baseItems.filter(function (m) {
+      const rec = Engine.getRecord(state, m.recordId);
+      return matchesGlobalSearch(rec, bi(m.subject) + " " + bi(m.snippet));
+    });
 
     return (
       '<div class="view-header">' +
-      '<div><h1 class="view-title">' + esc(t("inboxTitle")) + '</h1><p class="view-desc">' + esc(t("inboxDesc")) + "</p></div>" +
+      '<div><h1 class="view-title">' + esc(t("inboxTitle")) + '</h1>' +
+      (mobile ? "" : '<p class="view-desc">' + esc(t("inboxDesc")) + "</p>") +
+      "</div>" +
       '<div class="filter-group">' +
       ["ALL", "substantive", "auto_reply"].map(function (tp) {
         const lbl = tp === "ALL" ? (state.lang === "en" ? "All" : "全部") : (tp === "substantive" ? t("substantiveBadge") : t("autoReplyBadge"));
         return '<button class="pill-btn ' + (inboxFilterType === tp ? "active" : "") + '" data-action="set-inbox-filter" data-type="' + tp + '">' + esc(lbl) + "</button>";
       }).join("") +
       "</div></div>" +
-      items.map(function (m) {
-        const rec = Engine.getRecord(state, m.recordId);
-        return (
-          '<div class="card">' +
-          '<div class="flex-between">' +
-          '<div><span class="fw-700">' + esc(bi(m.subject)) + "</span> " +
-          (!m.read ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Unread" : "未读") + "</span>" : "") + "</div>" +
-          '<div class="flex-row">' + replyBadge(m.type) + pkgShortBadge(m.pkgId) + '<span class="text-xs text-muted">' + esc(m.date) + "</span></div>" +
-          "</div>" +
-          '<div class="text-xs text-muted mt-6">' + esc(rec ? (bi(rec.companyName) + " · " + rec.contactEmail) : m.recordId) + "</div>" +
-          '<p class="text-sm mt-6" style="margin-bottom:10px">' + esc(bi(m.snippet)) + "</p>" +
-          '<div class="flex-row">' +
-          '<button class="btn btn-xs btn-success" data-action="inbox-classify" data-msg="' + m.id + '" data-type="substantive">' + esc(t("markSubstantiveBtn")) + "</button>" +
-          '<button class="btn btn-xs" data-action="inbox-classify" data-msg="' + m.id + '" data-type="auto_reply">' + esc(t("markAutoReplyBtn")) + "</button>" +
-          '<button class="btn btn-xs btn-danger-outline" data-action="inbox-dnc" data-msg="' + m.id + '">' + esc(t("triggerDncFromInbox")) + "</button>" +
-          '<button class="btn btn-xs btn-primary" data-action="open-queue-record" data-record="' + m.recordId + '" data-strategy="clarify">' + esc(t("jumpToDraft")) + "</button>" +
-          "</div></div>"
-        );
-      }).join("")
+      renderSearchBarHtml(items.length, baseItems.length) +
+      (items.length === 0
+        ? '<div class="card text-muted">' + esc(state.lang === "en" ? "No matching messages." : "未找到匹配的消息。") + "</div>"
+        : items.map(function (m) {
+            const rec = Engine.getRecord(state, m.recordId);
+            return (
+              '<div class="card compact-card">' +
+              '<div class="compact-card-head">' +
+              '<div class="fw-700 compact-card-title">' + esc(bi(m.subject)) + " " +
+              (!m.read ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Unread" : "未读") + "</span>" : "") + "</div>" +
+              '<span class="text-xs text-muted">' + esc(m.date) + "</span>" +
+              "</div>" +
+              '<div class="compact-inline-meta">' + replyBadge(m.type) + pkgShortBadge(m.pkgId) +
+              '<span class="compact-status-text">' + esc(rec ? bi(rec.companyName) : m.recordId) + "</span></div>" +
+              '<p class="compact-card-sub" style="margin:4px 0 8px">' + esc(bi(m.snippet)) + "</p>" +
+              '<div class="card-action-row">' +
+              '<button class="btn btn-xs btn-success" data-action="inbox-classify" data-msg="' + m.id + '" data-type="substantive">' + esc(t("markSubstantiveBtn")) + "</button>" +
+              '<button class="btn btn-xs" data-action="inbox-classify" data-msg="' + m.id + '" data-type="auto_reply">' + esc(t("markAutoReplyBtn")) + "</button>" +
+              '<button class="btn btn-xs btn-danger-outline" data-action="inbox-dnc" data-msg="' + m.id + '">' + esc(t("triggerDncFromInbox")) + "</button>" +
+              '<button class="btn btn-xs btn-primary" data-action="open-queue-record" data-record="' + m.recordId + '" data-strategy="clarify">' + esc(t("jumpToDraft")) + "</button>" +
+              "</div></div>"
+            );
+          }).join(""))
     );
   }
 
   /* ---------------------- 视图 6：报价导入抽取与缺项 (#/quotes) ---------------------- */
   function renderQuotesView() {
+    const mobile = isMobileViewport();
     const quotes = Engine.getFilteredQuotes(state, state.pkgFilter);
-    return (
-      '<div class="view-header">' +
-      '<div><h1 class="view-title">' + esc(t("quotesTitle")) + '</h1><p class="view-desc">' + esc(t("quotesDesc")) + "</p></div>" +
-      "</div>" +
-      '<div class="callout callout-info"><strong>💱</strong><div>' + esc(t("fxNote")) + "</div></div>" +
+    const pasteBoxHtml =
       '<div class="card">' +
       '<div class="card-header"><h2 class="card-title">' + esc(t("quotePasteTitle")) + '</h2>' +
-      '<button class="btn btn-xs" data-action="fill-sample-quote">' + esc(t("loadSampleQuote")) + "</button></div>" +
+      '<div class="flex-row">' +
+      '<button class="btn btn-xs" data-action="fill-sample-quote">' + esc(t("loadSampleQuote")) + "</button>" +
+      (mobile ? '<button class="btn btn-xs" data-action="toggle-quote-paste">' + esc(state.lang === "en" ? "Hide" : "收起") + "</button>" : "") +
+      "</div></div>" +
       '<textarea id="quote-paste-input" class="textarea" style="min-height:130px">' + esc(quotePasteBuffer) + "</textarea>" +
       '<div class="flex-between mt-10">' +
       '<span class="text-xs text-muted">' + esc(state.lang === "en" ? "Pure local regex/rule parser; supports SGD/USD/EUR/CNY & auto gap detection." : "纯本地规则抽取，支持 SGD/USD/EUR/CNY 自动折算与缺项识别。") + "</span>" +
-      '<button class="btn btn-primary" data-action="run-quote-extract">' + esc(t("runQuoteExtract")) + "</button>" +
-      "</div></div>" +
+      '<button class="btn btn-primary ' + (mobile ? "mobile-btn-full" : "") + '" data-action="run-quote-extract">' + esc(t("runQuoteExtract")) + "</button>" +
+      "</div></div>";
+
+    return (
+      '<div class="view-header">' +
+      '<div><h1 class="view-title">' + esc(t("quotesTitle")) + '</h1>' +
+      (mobile ? "" : '<p class="view-desc">' + esc(t("quotesDesc")) + "</p>") +
+      "</div>" +
+      (mobile ? '<div class="view-actions"><button class="btn btn-sm btn-primary" data-action="toggle-quote-paste">' + esc(quotePasteOpen ? (state.lang === "en" ? "Hide Extractor" : "收起抽取框") : (state.lang === "en" ? "+ Paste Quote" : "+ 粘贴抽取新报价")) + "</button></div>" : "") +
+      "</div>" +
+      '<div class="callout callout-info compact-callout"><strong>💱</strong><div>' + esc(t("fxNote")) + "</div></div>" +
+      (!mobile || quotePasteOpen ? pasteBoxHtml : "") +
       quotes.map(function (q) {
         const rec = Engine.getRecord(state, q.recordId);
         const pkg = Engine.getPackage(state, q.pkgId);
@@ -853,31 +1002,25 @@
         const openGaps = q.missingItems.filter(function (m) { return !m.resolved; });
 
         return (
-          '<div class="card">' +
-          '<div class="flex-between">' +
-          '<div><span class="fw-700">' + esc(rec ? bi(rec.companyName) : q.recordId) + '</span> <span class="cell-mono text-muted">(' + esc(q.id) + ")</span></div>" +
-          '<div class="flex-row">' +
+          '<div class="card compact-card">' +
+          '<div class="compact-card-head">' +
+          '<div class="fw-700 compact-card-title">' + esc(rec ? bi(rec.companyName) : q.recordId) + ' <span class="cell-mono text-muted text-xs">(' + esc(q.id) + ")</span></div>" +
+          '<strong style="color:var(--accent);white-space:nowrap">' + esc(I18N.fmtSgd(q.sgdAmount)) + "</strong>" +
+          "</div>" +
+          '<div class="compact-inline-meta">' +
           pkgShortBadge(q.pkgId) +
           '<span class="badge ' + (q.quoteType === "formal" ? "badge-success" : "badge-warning") + '">' + esc(q.quoteType === "formal" ? t("quoteFormal") : t("quoteBudgetary")) + "</span>" +
           '<span class="badge ' + (isSameVer ? "badge-accent" : "badge-danger") + '">' + esc(q.rfqVersion) + (isSameVer ? "" : " ⚠") + "</span>" +
-          "</div></div>" +
-          '<div class="flex-row mt-10 text-sm">' +
-          '<span><strong>' + esc(q.currency + " " + q.originalAmount.toLocaleString()) + "</strong> → <strong style='color:var(--accent)'>" + esc(I18N.fmtSgd(q.sgdAmount)) + "</strong></span>" +
-          "<span>·</span>" +
-          '<span>' + esc((state.lang === "en" ? "Lead: " : "交期：") + q.leadTimeWeeks + (state.lang === "en" ? " wks" : " 周")) + "</span>" +
-          "<span>·</span>" +
-          '<span>' + esc((state.lang === "en" ? "Warranty: " : "质保：") + q.warrantyMonths + (state.lang === "en" ? " mos" : " 个月")) + "</span>" +
-          "<span>·</span>" +
-          '<span>' + esc(bi(q.paymentTerms)) + "</span>" +
+          '<span class="compact-status-text">' + esc(q.currency + " " + q.originalAmount.toLocaleString() + " · " + q.leadTimeWeeks + (state.lang === "en" ? "w" : "周")) + "</span>" +
           "</div>" +
-          '<div class="mt-10">' +
-          '<div class="fw-700 text-xs text-muted mb-8">' + esc(t("missingItemsTitle")) + " (" + openGaps.length + ")</div>" +
+          '<div class="compact-card-sub">' + esc(bi(q.paymentTerms)) + "</div>" +
+          '<div class="mt-6">' +
           (q.missingItems.length === 0
             ? '<span class="badge badge-success">✓ ' + esc(t("noMissingItems")) + "</span>"
             : q.missingItems.map(function (gap) {
                 return (
                   '<div class="flex-between mb-8" style="background:var(--bg-subtle);padding:6px 10px;border-radius:6px">' +
-                  '<span class="text-sm" style="' + (gap.resolved ? "text-decoration:line-through;color:var(--text-muted)" : "") + '">' + esc(bi(gap.text)) + "</span>" +
+                  '<span class="text-xs" style="' + (gap.resolved ? "text-decoration:line-through;color:var(--text-muted)" : "") + '">' + esc(bi(gap.text)) + "</span>" +
                   (!gap.resolved
                     ? '<button class="btn btn-xs" data-action="resolve-gap" data-quote="' + q.id + '" data-gap="' + gap.id + '">' + esc(t("markMissingResolved")) + "</button>"
                     : '<span class="badge badge-success">✓</span>') +
@@ -885,7 +1028,7 @@
                 );
               }).join("")) +
           "</div>" +
-          '<div class="flex-row mt-10">' +
+          '<div class="card-action-row">' +
           '<button class="btn btn-xs btn-primary" data-action="draft-gap" data-record="' + q.recordId + '">' + esc(t("generateCompleteDraft")) + "</button>" +
           '<button class="btn btn-xs" data-action="nav" data-route="compare">' + esc(t("navCompare")) + "</button>" +
           "</div></div>"
@@ -896,8 +1039,13 @@
 
   /* ---------------------- 视图 7：跟进日历 D+2/5/8-10 与止联 (#/calendar) ---------------------- */
   function renderCalendarView() {
-    const rems = state.reminders.filter(function (r) {
+    const mobile = isMobileViewport();
+    const baseRems = state.reminders.filter(function (r) {
       return state.pkgFilter === "ALL" || r.pkgId === state.pkgFilter;
+    });
+    const rems = baseRems.filter(function (r) {
+      const rec = Engine.getRecord(state, r.recordId);
+      return matchesGlobalSearch(rec, bi(r.note) + " " + r.cadence);
     });
     const cols = [
       { key: "D+2", title: t("cadenceD2"), badgeCls: "badge-unknown" },
@@ -915,9 +1063,12 @@
 
     return (
       '<div class="view-header">' +
-      '<div><h1 class="view-title">' + esc(t("calendarTitle")) + '</h1><p class="view-desc">' + esc(t("calendarDesc")) + "</p></div>" +
-      '<div class="badge badge-neutral">' + esc((state.lang === "en" ? "Demo Today: " : "演示基准日：") + state.demoToday) + "</div>" +
+      '<div><h1 class="view-title">' + esc(t("calendarTitle")) + '</h1>' +
+      (mobile ? "" : '<p class="view-desc">' + esc(t("calendarDesc")) + "</p>") +
       "</div>" +
+      '<div class="badge badge-neutral">' + esc((state.lang === "en" ? "Today: " : "基准日：") + state.demoToday) + "</div>" +
+      "</div>" +
+      renderSearchBarHtml(rems.length, baseRems.length) +
       '<div class="cadence-grid">' +
       cols.map(function (col) {
         const items = rems.filter(function (r) { return r.cadence === col.key; });
@@ -931,11 +1082,11 @@
                 const isDnc = rec && rec.dnc;
                 const cls = isDnc || rem.status === "cancelled_dnc" ? "dnc" : rem.status;
                 return (
-                  '<div class="reminder-item ' + cls + '">' +
-                  '<div class="flex-between"><span class="fw-700 text-sm">' + esc(rec ? bi(rec.companyName) : rem.recordId) + "</span>" + statusBadge(rem.status) + "</div>" +
+                  '<div class="reminder-item ' + cls + '" data-action="inspect-record" data-record="' + rem.recordId + '">' +
+                  '<div class="compact-card-head"><span class="fw-700 text-sm">' + esc(rec ? bi(rec.companyName) : rem.recordId) + "</span>" + statusBadge(rem.status) + "</div>" +
                   '<div class="text-xs text-muted">' + esc(rem.pkgId + " · " + rem.dueDate) + "</div>" +
-                  '<div class="text-xs">' + esc(bi(rem.note)) + "</div>" +
-                  '<div class="flex-row mt-6">' +
+                  '<div class="compact-card-sub">' + esc(bi(rem.note)) + "</div>" +
+                  '<div class="card-action-row">' +
                   (rem.status !== "done" && !isDnc
                     ? '<button class="btn btn-xs btn-success" data-action="done-reminder" data-rem="' + rem.id + '">' + esc(t("markDone")) + "</button>"
                     : "") +
@@ -957,78 +1108,197 @@
 
   /* ---------------------- 视图 8：比较与 MUST 门禁 (#/compare) ---------------------- */
   function renderCompareView() {
-    const quotes = Engine.getFilteredQuotes(state, state.pkgFilter);
+    const allQuotes = Engine.getFilteredQuotes(state, state.pkgFilter);
+    const quotes = allQuotes.filter(function (q) {
+      const rec = Engine.getRecord(state, q.recordId);
+      return matchesGlobalSearch(rec, q.id + " " + bi(q.deviations) + " " + bi(q.paymentTerms));
+    });
     const mobile = isMobileViewport();
+
+    function renderMobileCompareMatrix(list) {
+      if (list.length === 0) {
+        return '<div class="card text-muted">' + esc(state.lang === "en" ? "No matching quotes to compare." : "当前筛选下暂无可比报价。") + "</div>";
+      }
+      const rowsData = list.map(function (q) {
+        const ev = Engine.evaluateComparisonRow(state, q);
+        const gate = Engine.evaluateApprovalGate(state, ev.record, mobile);
+        const deltaPct = (ev.comparable.budgetDeltaRatio * 100).toFixed(1) + "%";
+        const deltaCls = ev.comparable.budgetDeltaRatio > 0 ? "text-danger" : "text-success";
+        return {
+          q: q,
+          ev: ev,
+          gate: gate,
+          deltaStr: (ev.comparable.budgetDeltaRatio > 0 ? "+" : "") + deltaPct,
+          deltaCls: deltaCls,
+          canClickRec: ev.canRecommend && gate.allowed
+        };
+      });
+
+      return (
+        '<div class="matrix-hint">' +
+        esc(state.lang === "en"
+          ? "← Swipe horizontally to compare " + list.length + " quotes side-by-side →"
+          : "← 左右滑动横向对比 " + list.length + " 家报价（首列指标固定） →") +
+        "</div>" +
+        '<div class="mobile-matrix-wrap"><table class="mobile-compare-matrix">' +
+        "<thead><tr>" +
+        '<th class="matrix-sticky-col">' + esc(state.lang === "en" ? "Metric" : "对比项") + "</th>" +
+        rowsData.map(function (item) {
+          const name = item.ev.record ? bi(item.ev.record.companyName) : item.q.recordId;
+          return (
+            '<th class="matrix-vendor-col ' + (state.selectedRecordId === item.q.recordId ? "selected" : "") + '" data-action="inspect-record" data-record="' + item.q.recordId + '">' +
+            '<div class="matrix-vendor-name">' + esc(name) + "</div>" +
+            '<div class="mt-6">' + pkgShortBadge(item.q.pkgId) + "</div>" +
+            "</th>"
+          );
+        }).join("") +
+        "</tr></thead><tbody>" +
+        // Row 1: SGD 折算价与预算差
+        '<tr><th class="matrix-sticky-col">' + esc(state.lang === "en" ? "SGD Cost" : "SGD 报价") + "</th>" +
+        rowsData.map(function (item) {
+          return (
+            '<td class="matrix-vendor-col">' +
+            '<div class="fw-700" style="font-size:14px">' + esc(I18N.fmtSgd(item.q.sgdAmount)) + "</div>" +
+            '<div class="text-xs text-muted">' + esc(item.q.currency + " " + item.q.originalAmount.toLocaleString()) + "</div>" +
+            '<div class="text-xs fw-700 ' + item.deltaCls + '">' + esc(item.deltaStr + " " + t("budgetDelta")) + "</div>" +
+            "</td>"
+          );
+        }).join("") +
+        "</tr>" +
+        // Row 2: 版本与类型
+        '<tr><th class="matrix-sticky-col">' + esc(state.lang === "en" ? "Rev / Type" : "版本/类型") + "</th>" +
+        rowsData.map(function (item) {
+          return (
+            '<td class="matrix-vendor-col">' +
+            '<div><span class="badge ' + (item.ev.comparable.isSameVersion ? "badge-success" : "badge-danger") + '">' + esc(item.q.rfqVersion + " · " + (item.ev.comparable.isSameVersion ? (state.lang === "en" ? "Same" : "同版") : (state.lang === "en" ? "Lag" : "滞后"))) + "</span></div>" +
+            '<div class="mt-6"><span class="badge ' + (item.ev.comparable.isFormal ? "badge-accent" : "badge-warning") + '">' + esc(item.ev.comparable.isFormal ? t("quoteFormal") : t("quoteBudgetary")) + "</span></div>" +
+            "</td>"
+          );
+        }).join("") +
+        "</tr>" +
+        // Row 3: 交期 / 缺项
+        '<tr><th class="matrix-sticky-col">' + esc(state.lang === "en" ? "Lead / Gap" : "交期/缺项") + "</th>" +
+        rowsData.map(function (item) {
+          return (
+            '<td class="matrix-vendor-col">' +
+            '<div class="fw-700">' + esc(item.q.leadTimeWeeks + (state.lang === "en" ? " wks" : " 周")) + "</div>" +
+            '<div class="text-xs ' + (item.ev.comparable.unresolvedGaps ? "text-warning" : "text-success") + '">' +
+            esc(item.ev.comparable.unresolvedGaps ? (item.ev.comparable.unresolvedGaps + (state.lang === "en" ? " gap(s)" : " 项缺失")) : (state.lang === "en" ? "0 gaps" : "无缺项")) + "</div>" +
+            "</td>"
+          );
+        }).join("") +
+        "</tr>" +
+        // Row 4: MUST 核验
+        '<tr><th class="matrix-sticky-col">' + esc(state.lang === "en" ? "MUST Gate" : "MUST 核验") + "</th>" +
+        rowsData.map(function (item) {
+          return (
+            '<td class="matrix-vendor-col"><div class="matrix-must-stack">' +
+            item.ev.qualification.mustStatuses.map(function (m) {
+              const cls = m.status === "pass" ? "badge-success" : (m.status === "fail" ? "badge-danger" : "badge-warning");
+              const sym = m.status === "pass" ? "✓" : (m.status === "fail" ? "✕" : "?");
+              return '<span class="badge ' + cls + '">' + sym + " " + esc(m.id) + "</span>";
+            }).join("") +
+            "</div></td>"
+          );
+        }).join("") +
+        "</tr>" +
+        // Row 5: 偏离摘要
+        '<tr><th class="matrix-sticky-col">' + esc(state.lang === "en" ? "Deviations" : "关键偏离") + "</th>" +
+        rowsData.map(function (item) {
+          return (
+            '<td class="matrix-vendor-col">' +
+            '<span class="badge ' + (item.ev.comparable.complexDev ? "badge-warning" : "badge-success") + '">' + esc(item.ev.comparable.complexDev ? t("complexDeviationTag") : t("cleanDeviationTag")) + "</span>" +
+            '<div class="text-xs text-secondary mt-6">' + esc(bi(item.q.deviations)) + "</div>" +
+            "</td>"
+          );
+        }).join("") +
+        "</tr>" +
+        // Row 6: 推荐门禁操作
+        '<tr><th class="matrix-sticky-col">' + esc(state.lang === "en" ? "Decision" : "推荐门禁") + "</th>" +
+        rowsData.map(function (item) {
+          const q = item.q;
+          const ev = item.ev;
+          const gate = item.gate;
+          return (
+            '<td class="matrix-vendor-col">' +
+            (q.recommended
+              ? '<div class="mb-8"><span class="badge badge-success">★ ' + esc(t("recommendedTag")) + "</span></div>" +
+                '<button class="btn btn-sm mobile-btn-full" data-action="toggle-recommend" data-quote="' + q.id + '">' + esc(t("cancelRecommendBtn")) + "</button>"
+              : '<button class="btn btn-sm btn-primary mobile-btn-full" ' + (!item.canClickRec ? "disabled" : "") + ' data-action="toggle-recommend" data-quote="' + q.id + '">' +
+                esc(t("recommendBtn")) + "</button>" +
+                (!item.canClickRec
+                  ? '<div class="text-xs text-danger mt-6">' +
+                    (ev.blockReasons.length ? esc(bi(ev.blockReasons[0])) : esc(bi(gate.reasons[0]))) + "</div>"
+                  : "")) +
+            "</td>"
+          );
+        }).join("") +
+        "</tr></tbody></table></div>"
+      );
+    }
+
+    function renderMobileCompareCards(list) {
+      if (list.length === 0) {
+        return '<div class="card text-muted">' + esc(state.lang === "en" ? "No matching quotes." : "当前筛选下暂无报价。") + "</div>";
+      }
+      return (
+        '<div class="mobile-record-list">' +
+        list.map(function (q) {
+          const ev = Engine.evaluateComparisonRow(state, q);
+          const gate = Engine.evaluateApprovalGate(state, ev.record, mobile);
+          const deltaPct = (ev.comparable.budgetDeltaRatio * 100).toFixed(1) + "%";
+          const deltaCls = ev.comparable.budgetDeltaRatio > 0 ? "text-danger" : "text-success";
+          const canClickRec = ev.canRecommend && gate.allowed;
+          return (
+            '<div class="mobile-compare-card ' + (state.selectedRecordId === q.recordId ? "selected" : "") + '" data-action="inspect-record" data-record="' + q.recordId + '">' +
+            '<div class="compact-card-head">' +
+            '<div class="fw-700 compact-card-title">' + esc(ev.record ? bi(ev.record.companyName) : q.recordId) + "</div>" +
+            '<div class="text-right"><strong style="color:var(--accent)">' + esc(I18N.fmtSgd(q.sgdAmount)) + '</strong> <span class="text-xs fw-700 ' + deltaCls + '">' + esc((ev.comparable.budgetDeltaRatio > 0 ? "+" : "") + deltaPct) + "</span></div>" +
+            "</div>" +
+            '<div class="compact-inline-meta">' +
+            pkgShortBadge(q.pkgId) +
+            '<span class="badge ' + (ev.comparable.isSameVersion ? "badge-success" : "badge-danger") + '">' + esc(q.rfqVersion) + "</span>" +
+            '<span class="badge ' + (ev.comparable.isFormal ? "badge-accent" : "badge-warning") + '">' + esc(ev.comparable.isFormal ? t("quoteFormal") : t("quoteBudgetary")) + "</span>" +
+            ev.qualification.mustStatuses.map(function (m) {
+              const cls = m.status === "pass" ? "badge-success" : (m.status === "fail" ? "badge-danger" : "badge-warning");
+              const sym = m.status === "pass" ? "✓" : (m.status === "fail" ? "✕" : "?");
+              return '<span class="badge ' + cls + '">' + sym + " " + esc(m.id) + "</span>";
+            }).join("") +
+            "</div>" +
+            '<div class="compact-card-sub">' + esc(bi(q.deviations)) + "</div>" +
+            '<div class="card-action-row">' +
+            (q.recommended
+              ? '<button class="btn btn-sm" data-action="toggle-recommend" data-quote="' + q.id + '">★ ' + esc(t("cancelRecommendBtn")) + "</button>"
+              : '<button class="btn btn-sm btn-primary" ' + (!canClickRec ? "disabled" : "") + ' data-action="toggle-recommend" data-quote="' + q.id + '">' + esc(t("recommendBtn")) + "</button>") +
+            '<button class="btn btn-sm" data-action="inspect-record" data-record="' + q.recordId + '">' + esc(t("openDetail")) + "</button>" +
+            "</div>" +
+            (!q.recommended && !canClickRec
+              ? '<div class="text-xs text-danger mt-6">' + (ev.blockReasons.length ? esc(bi(ev.blockReasons[0])) : esc(bi(gate.reasons[0]))) + "</div>"
+              : "") +
+            "</div>"
+          );
+        }).join("") +
+        "</div>"
+      );
+    }
 
     return (
       '<div class="view-header">' +
-      '<div><h1 class="view-title">' + esc(t("compareTitle")) + '</h1><p class="view-desc">' + esc(t("compareDesc")) + "</p></div>" +
-      "</div>" +
-      '<div class="callout callout-danger"><strong>🛡</strong><div>' +
+      '<div><h1 class="view-title">' + esc(t("compareTitle")) + '</h1>' +
+      (mobile ? "" : '<p class="view-desc">' + esc(t("compareDesc")) + "</p>") +
+      "</div></div>" +
+      renderSearchBarHtml(quotes.length, allQuotes.length) +
+      '<div class="callout callout-danger compact-callout"><strong>🛡</strong><div>' +
       esc(state.lang === "en"
-        ? "Hard Gate: Any failed or pending MUST clause strictly disables Recommendation. Mobile approval is also locked for missing permissions or complex deviations."
-        : "硬性门禁：凡 MUST 必达条款未过或待核实、或非同版正式报价，系统强制禁用推荐按钮；移动端遇到缺权限或复杂偏离同步禁批。") +
+        ? "Hard Gate: Failed/pending MUST or non-formal/legacy quote disables Recommendation."
+        : "硬性门禁：MUST 未过/待核实、非正式或旧版报价强制禁推；移动端同步禁批。") +
       "</div></div>" +
       (mobile
-        ? '<div class="mobile-record-list">' +
-          quotes.map(function (q) {
-            const ev = Engine.evaluateComparisonRow(state, q);
-            const gate = Engine.evaluateApprovalGate(state, ev.record, mobile);
-            const deltaPct = (ev.comparable.budgetDeltaRatio * 100).toFixed(1) + "%";
-            const deltaCls = ev.comparable.budgetDeltaRatio > 0 ? "text-danger" : "text-success";
-            const canClickRec = ev.canRecommend && gate.allowed;
-            return (
-              '<div class="mobile-compare-card ' + (state.selectedRecordId === q.recordId ? "selected" : "") + '" data-action="inspect-record" data-record="' + q.recordId + '">' +
-              '<div class="mobile-compare-head">' +
-              '<div style="min-width:0;flex:1">' +
-              '<div class="fw-700 mobile-card-title">' + esc(ev.record ? bi(ev.record.companyName) : q.recordId) + "</div>" +
-              '<div class="flex-row mt-6">' + pkgShortBadge(q.pkgId) +
-              '<span class="badge ' + (ev.comparable.isSameVersion ? "badge-success" : "badge-danger") + '">' + esc(q.rfqVersion + " · " + (ev.comparable.isSameVersion ? t("sameVersionTag") : t("versionLagTag"))) + "</span>" +
-              '<span class="badge ' + (ev.comparable.isFormal ? "badge-accent" : "badge-warning") + '">' + esc(ev.comparable.isFormal ? t("quoteFormal") : t("quoteBudgetary")) + "</span>" +
-              "</div></div>" +
-              '<div class="mobile-compare-price">' +
-              '<div class="fw-700">' + esc(I18N.fmtSgd(q.sgdAmount)) + "</div>" +
-              '<div class="text-xs text-muted">' + esc(q.currency + " " + q.originalAmount.toLocaleString()) + "</div>" +
-              '<div class="text-xs fw-700 ' + deltaCls + '">' + esc((ev.comparable.budgetDeltaRatio > 0 ? "+" : "") + deltaPct + " " + t("budgetDelta")) + "</div>" +
-              "</div></div>" +
-              '<div class="mobile-compare-section comparable">' +
-              '<div class="mobile-section-tag comparable">' + esc(t("colGroupComparable")) + "</div>" +
-              '<div class="mobile-meta-grid cols-2 mt-6">' +
-              '<div><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Lead / Gaps" : "交期 / 缺项") + '</span><div class="text-sm fw-700">' + esc(q.leadTimeWeeks + (state.lang === "en" ? " wks" : " 周")) + ' · <span class="' + (ev.comparable.unresolvedGaps ? "text-warning" : "text-success") + '">' + esc(ev.comparable.unresolvedGaps ? (ev.comparable.unresolvedGaps + (state.lang === "en" ? " gap(s)" : " 缺项")) : (state.lang === "en" ? "0 gaps" : "无缺项")) + "</span></div></div>" +
-              '<div><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Deviations" : "商务/技术偏离") + '</span><div><span class="badge ' + (ev.comparable.complexDev ? "badge-warning" : "badge-success") + '">' + esc(ev.comparable.complexDev ? t("complexDeviationTag") : t("cleanDeviationTag")) + "</span></div></div>" +
-              "</div>" +
-              '<div class="text-xs text-secondary mt-6">' + esc(bi(q.deviations)) + "</div>" +
-              "</div>" +
-              '<div class="mobile-compare-section qualification">' +
-              '<div class="mobile-section-tag qualification">' + esc(t("colGroupQualification")) + "</div>" +
-              '<div class="flex-between mt-6">' +
-              '<span class="mobile-meta-label">' + esc(state.lang === "en" ? "Entity Qual" : "主体核验") + "</span>" +
-              '<span class="badge ' + (ev.qualification.entityVerified ? "badge-success" : "badge-warning") + '">' + esc(ev.qualification.entityVerified ? (state.lang === "en" ? "Verified" : "已核验") : (state.lang === "en" ? "Pending" : "待核验")) + "</span>" +
-              "</div>" +
-              '<div class="flex-row mt-6">' +
-              ev.qualification.mustStatuses.map(function (m) {
-                const cls = m.status === "pass" ? "badge-success" : (m.status === "fail" ? "badge-danger" : "badge-warning");
-                const sym = m.status === "pass" ? "✓" : (m.status === "fail" ? "✕" : "?");
-                return '<span class="badge ' + cls + '">' + sym + " " + esc(m.id) + "</span>";
-              }).join("") +
-              "</div></div>" +
-              '<div class="mobile-compare-foot mt-10">' +
-              (q.recommended
-                ? '<div class="flex-between"><span class="badge badge-success">★ ' + esc(t("recommendedTag")) + "</span>" +
-                  '<button class="btn btn-sm" data-action="toggle-recommend" data-quote="' + q.id + '">' + esc(t("cancelRecommendBtn")) + "</button></div>"
-                : (ev.qualification.failedMusts.length > 0
-                    ? '<div class="mb-8"><span class="badge badge-danger">⛔ ' + esc(t("mustGateBlocked")) + "</span></div>"
-                    : "") +
-                  '<button class="btn btn-sm btn-primary mobile-btn-full" ' + (!canClickRec ? "disabled" : "") + ' data-action="toggle-recommend" data-quote="' + q.id + '">' +
-                  esc(t("recommendBtn")) + "</button>" +
-                  (!canClickRec
-                    ? '<div class="text-xs text-danger mt-6">' +
-                      (ev.blockReasons.length ? esc(bi(ev.blockReasons[0])) : esc(bi(gate.reasons[0]))) + "</div>"
-                    : "")) +
-              "</div></div>"
-            );
-          }).join("") +
-          "</div>"
+        ? '<div class="seg-tabs mb-12" role="tablist">' +
+          '<button class="seg-tab ' + (compareViewMode === "matrix" ? "active" : "") + '" data-action="set-compare-mode" data-mode="matrix">' + esc(state.lang === "en" ? "Side-by-Side Matrix" : "横向对比矩阵") + "</button>" +
+          '<button class="seg-tab ' + (compareViewMode === "cards" ? "active" : "") + '" data-action="set-compare-mode" data-mode="cards">' + esc(state.lang === "en" ? "Card List" : "卡片视图") + "</button>" +
+          "</div>" +
+          (compareViewMode === "matrix" ? renderMobileCompareMatrix(quotes) : renderMobileCompareCards(quotes))
         : '<div class="card"><div class="table-wrap"><table class="data-table"><thead>' +
           '<tr>' +
           '<th rowspan="2">' + esc(t("vendorCol")) + "</th>" +
@@ -1209,7 +1479,7 @@
 
     const rec = Engine.getRecord(state, state.selectedRecordId) || state.records[0];
     if (!rec) {
-      panel.innerHTML = '<div class="text-muted">' + esc(t("inspectorEmpty")) + "</div>";
+      panel.innerHTML = '<div class="text-muted" style="padding:16px">' + esc(t("inspectorEmpty")) + "</div>";
       return;
     }
 
@@ -1240,21 +1510,18 @@
 
     const canApprove = gate.allowed && forbiddenHits.length === 0 && !rec.dnc;
 
-    panel.innerHTML =
-      '<div class="inspector-header-bar flex-between mb-12">' +
-      '<div class="fw-700">' + esc(t("inspectorTitle")) + "</div>" +
-      (mobile ? '<button class="btn btn-sm drawer-close-btn" data-action="close-drawers" aria-label="' + esc(t("close")) + '">✕ ' + esc(t("close")) + "</button>" : "") +
-      "</div>" +
-      // 基础档案区
+    const overviewSectionHtml =
       '<div class="inspector-section">' +
-      '<div class="fw-700" style="font-size:15px">' + esc(bi(rec.companyName)) + "</div>" +
-      '<div class="flex-row mt-6">' +
-      pkgShortBadge(rec.pkgId) +
-      '<span class="badge badge-accent">' + esc(rec.stage) + "</span>" +
-      deliveryBadge(rec.deliveryStatus) +
-      (rec.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
-      "</div>" +
-      '<div class="kv-list mt-10">' +
+      (mobile
+        ? ""
+        : '<div class="fw-700" style="font-size:15px">' + esc(bi(rec.companyName)) + "</div>" +
+          '<div class="flex-row mt-6">' +
+          pkgShortBadge(rec.pkgId) +
+          '<span class="badge badge-accent">' + esc(rec.stage) + "</span>" +
+          deliveryBadge(rec.deliveryStatus) +
+          (rec.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+          "</div>") +
+      '<div class="kv-list ' + (mobile ? "" : "mt-10") + '">' +
       '<div class="kv-k">ID</div><div class="kv-v cell-mono">' + esc(rec.id) + "</div>" +
       (rec.rawStatus ? '<div class="kv-k">' + esc(state.lang === "en" ? "Status" : "实查状态") + '</div><div class="kv-v">' + esc(rec.rawStatus) + "</div>" : "") +
       (rec.score !== undefined && rec.score !== "" ? '<div class="kv-k">' + esc(state.lang === "en" ? "Score" : "综合评分") + '</div><div class="kv-v fw-700">' + esc(rec.score) + "</div>" : "") +
@@ -1269,13 +1536,20 @@
       '<div class="kv-k">' + esc(state.lang === "en" ? "Channel" : "跟进渠道") + '</div><div class="kv-v cell-mono">' + esc(rec.experimentArm) + "</div>" +
       "</div>" +
       '<div class="text-xs text-secondary mt-6">' + esc(bi(rec.notes)) + "</div>" +
-      '<div class="flex-row mt-10">' +
-      '<button class="btn btn-xs ' + (rec.dnc ? "btn-warning" : "btn-danger-outline") + '" data-action="toggle-dnc" data-record="' + rec.id + '">' +
-      esc(rec.dnc ? t("resumeDnc") : t("toggleDnc")) + "</button>" +
-      '<button class="btn btn-xs" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="confirmed">' + esc(t("markConfirmed")) + "</button>" +
-      '<button class="btn btn-xs" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="unknown">' + esc(t("markUnknown")) + "</button>" +
-      "</div></div>" +
-      // 六策略规则草稿引擎区
+      (mobile
+        ? '<div class="flex-row mt-10">' +
+          '<button class="btn btn-xs" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="unknown">' + esc(t("markUnknown")) + "</button>" +
+          '<button class="btn btn-xs btn-danger-outline" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="bounced">' + esc(t("markBounced")) + "</button>" +
+          "</div>"
+        : '<div class="flex-row mt-10">' +
+          '<button class="btn btn-xs ' + (rec.dnc ? "btn-warning" : "btn-danger-outline") + '" data-action="toggle-dnc" data-record="' + rec.id + '">' +
+          esc(rec.dnc ? t("resumeDnc") : t("toggleDnc")) + "</button>" +
+          '<button class="btn btn-xs" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="confirmed">' + esc(t("markConfirmed")) + "</button>" +
+          '<button class="btn btn-xs" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="unknown">' + esc(t("markUnknown")) + "</button>" +
+          "</div>") +
+      "</div>";
+
+    const draftSectionHtml =
       '<div class="inspector-section">' +
       '<div class="inspector-heading"><span>' + esc(state.lang === "en" ? "6-Strategy Simulated Draft" : "六策略规则模拟草稿") + "</span>" +
       '<span class="badge badge-sim">' + esc(t("simDraftTag")) + "</span></div>" +
@@ -1296,43 +1570,101 @@
             ? '<div class="callout callout-danger"><strong>⚠</strong><div>' + esc(bi(draft.invalidationReason) || t("invalidatedBanner")) + "</div></div>"
             : "") +
           '<div class="text-xs fw-700 mb-8">' + esc(bi(draft.subject)) + "</div>" +
-          '<textarea id="inspector-draft-body" class="textarea" data-draft="' + draft.id + '" style="min-height:135px">' + esc(draftText) + "</textarea>" +
-          // 禁承诺实时护栏结果
+          '<textarea id="inspector-draft-body" class="textarea" data-draft="' + draft.id + '" style="min-height:' + (mobile ? "115px" : "135px") + '">' + esc(draftText) + "</textarea>" +
           (forbiddenHits.length > 0
             ? '<div class="callout callout-danger mt-6" style="margin-bottom:6px"><strong>⛔</strong><div>' + esc(t("guardrailFail")) + " <strong>" + esc(forbiddenHits.join(" / ")) + "</strong></div></div>"
             : '<div class="callout callout-success mt-6" style="margin-bottom:6px"><strong>✓</strong><div>' + esc(t("guardrailPass")) + "</div></div>") +
-          // 权限与移动端复杂偏离门禁反馈
           (!gate.allowed
             ? '<div class="callout callout-warning mt-6" style="margin-bottom:6px"><strong>🔒</strong><div>' +
               gate.reasons.map(function (r) { return esc(bi(r)); }).join("<br/>") + "</div></div>"
             : "") +
-          // 证据引用列表
           '<div class="mt-6"><div class="text-xs text-muted mb-8">' + esc(t("evidenceCitations")) + '</div><div class="flex-row">' +
           draft.evidenceIds.map(function (evId) {
             return '<button class="evidence-chip" data-action="jump-kb" data-ev="' + evId + '">📎 ' + esc(evId) + "</button>";
           }).join("") +
           "</div></div>" +
-          // 快捷测试与动作按钮
-          '<div class="flex-row mt-10">' +
-          '<button class="btn btn-xs btn-success" ' + (!canApprove ? "disabled" : "") + ' data-action="approve-draft" data-draft="' + draft.id + '">' + esc(t("approveDraftBtn")) + "</button>" +
-          '<button class="btn btn-xs btn-primary" ' + (draft.status !== "approved" ? "disabled" : "") + ' data-action="log-external-send" data-draft="' + draft.id + '">' + esc(t("logExternalSendBtn")) + "</button>" +
-          '<button class="btn btn-xs" data-action="copy-draft-text" data-draft="' + draft.id + '">' + esc(t("copySimTextBtn")) + "</button>" +
-          "</div>" +
+          (mobile
+            ? ""
+            : '<div class="flex-row mt-10">' +
+              '<button class="btn btn-xs btn-success" ' + (!canApprove ? "disabled" : "") + ' data-action="approve-draft" data-draft="' + draft.id + '">' + esc(t("approveDraftBtn")) + "</button>" +
+              '<button class="btn btn-xs btn-primary" ' + (draft.status !== "approved" ? "disabled" : "") + ' data-action="log-external-send" data-draft="' + draft.id + '">' + esc(t("logExternalSendBtn")) + "</button>" +
+              '<button class="btn btn-xs" data-action="copy-draft-text" data-draft="' + draft.id + '">' + esc(t("copySimTextBtn")) + "</button>" +
+              "</div>") +
           '<div class="flex-row mt-6">' +
           '<button class="btn btn-xs btn-danger-outline" data-action="inject-forbidden" data-draft="' + draft.id + '">' + esc(t("injectForbiddenBtn")) + "</button>" +
           (forbiddenHits.length > 0
             ? '<button class="btn btn-xs" data-action="clean-forbidden" data-draft="' + draft.id + '">' + esc(t("cleanForbiddenBtn")) + "</button>"
             : "") +
           "</div></div>") +
-      "</div>" +
-      // 模拟审计轨迹区
+      "</div>";
+
+    const auditSectionHtml =
       '<div class="inspector-section">' +
       '<div class="inspector-heading"><span>' + esc(t("auditLogTitle")) + "</span><span>" + state.auditLogs.length + "</span></div>" +
       '<div class="timeline">' +
-      state.auditLogs.slice(0, 6).map(function (a) {
+      state.auditLogs.slice(0, mobile ? 10 : 6).map(function (a) {
         return '<div class="timeline-item ' + esc(a.level) + '"><div class="text-xs text-muted">' + esc(a.time) + "</div><div>" + esc(bi(a.text)) + "</div></div>";
       }).join("") +
       "</div></div>";
+
+    if (mobile) {
+      let stickyActionsHtml = "";
+      if (inspectorMobileTab === "overview") {
+        stickyActionsHtml =
+          '<button class="btn btn-primary" data-action="set-inspector-tab" data-tab="draft">' + esc(state.lang === "en" ? "Draft" : "六策略拟稿") + "</button>" +
+          '<button class="btn btn-success" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="confirmed">' + esc(state.lang === "en" ? "Confirmed" : "确认送达") + "</button>" +
+          '<button class="btn ' + (rec.dnc ? "btn-warning" : "btn-danger-outline") + '" data-action="toggle-dnc" data-record="' + rec.id + '">' +
+          esc(rec.dnc ? (state.lang === "en" ? "Un-DNC" : "解除止联") : (state.lang === "en" ? "DNC" : "设为止联")) + "</button>";
+      } else if (inspectorMobileTab === "draft") {
+        if (rec.dnc) {
+          stickyActionsHtml =
+            '<button class="btn btn-warning" data-action="toggle-dnc" data-record="' + rec.id + '">' + esc(t("resumeDnc")) + "</button>" +
+            '<button class="btn" data-action="set-inspector-tab" data-tab="overview">' + esc(state.lang === "en" ? "Back to Profile" : "返回档案") + "</button>";
+        } else {
+          stickyActionsHtml =
+            '<button class="btn btn-success" ' + (!canApprove ? "disabled" : "") + ' data-action="approve-draft" data-draft="' + draft.id + '">' + esc(state.lang === "en" ? "Approve" : "模拟审批") + "</button>" +
+            '<button class="btn btn-primary" ' + (draft.status !== "approved" ? "disabled" : "") + ' data-action="log-external-send" data-draft="' + draft.id + '">' + esc(state.lang === "en" ? "Log Send" : "登记外发") + "</button>" +
+            '<button class="btn" data-action="copy-draft-text" data-draft="' + draft.id + '">' + esc(state.lang === "en" ? "Copy" : "复制") + "</button>";
+        }
+      } else {
+        stickyActionsHtml =
+          '<button class="btn btn-primary" data-action="set-inspector-tab" data-tab="draft">' + esc(state.lang === "en" ? "6-Strategy Draft" : "六策略拟稿") + "</button>" +
+          '<button class="btn" data-action="close-drawers">' + esc(t("close")) + "</button>";
+      }
+
+      const activeBodyHtml =
+        inspectorMobileTab === "draft" ? draftSectionHtml :
+        (inspectorMobileTab === "audit" ? auditSectionHtml : overviewSectionHtml);
+
+      panel.innerHTML =
+        '<div class="inspector-header-bar">' +
+        '<div class="inspector-title-col">' +
+        '<div class="fw-700 inspector-company-title">' + esc(bi(rec.companyName)) + "</div>" +
+        '<div class="compact-inline-meta" style="margin-top:4px">' +
+        pkgShortBadge(rec.pkgId) +
+        '<span class="badge badge-accent">' + esc(rec.stage) + "</span>" +
+        deliveryBadge(rec.deliveryStatus) +
+        (rec.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+        "</div></div>" +
+        '<button class="btn btn-sm drawer-close-btn" data-action="close-drawers" aria-label="' + esc(t("close")) + '">✕</button>' +
+        "</div>" +
+        '<div class="seg-tabs inspector-tabs" role="tablist">' +
+        '<button class="seg-tab ' + (inspectorMobileTab === "overview" ? "active" : "") + '" data-action="set-inspector-tab" data-tab="overview">' + esc(state.lang === "en" ? "Profile" : "档案与联系") + "</button>" +
+        '<button class="seg-tab ' + (inspectorMobileTab === "draft" ? "active" : "") + '" data-action="set-inspector-tab" data-tab="draft">' + esc(state.lang === "en" ? "Draft" : "六策略草稿") + "</button>" +
+        '<button class="seg-tab ' + (inspectorMobileTab === "audit" ? "active" : "") + '" data-action="set-inspector-tab" data-tab="audit">' + esc((state.lang === "en" ? "Log (" : "轨迹 (") + state.auditLogs.length + ")") + "</button>" +
+        "</div>" +
+        '<div class="inspector-body-scroll">' + activeBodyHtml + "</div>" +
+        '<div class="inspector-sticky-actions">' + stickyActionsHtml + "</div>";
+      return;
+    }
+
+    panel.innerHTML =
+      '<div class="inspector-header-bar flex-between mb-12">' +
+      '<div class="fw-700">' + esc(t("inspectorTitle")) + "</div>" +
+      "</div>" +
+      overviewSectionHtml +
+      draftSectionHtml +
+      auditSectionHtml;
   }
 
   /* ---------------------- 主工作区路由渲染 ---------------------- */
@@ -1353,7 +1685,7 @@
       case "analytics": html = renderAnalyticsView(); break;
       default: html = renderFunnelView(); break;
     }
-    main.innerHTML = renderMobileUtilityBar() + html;
+    main.innerHTML = html;
   }
 
   function renderBackdrop() {
@@ -1387,14 +1719,34 @@
     renderBackdrop();
   }
 
-  /* ---------------------- 模态框（新增知识库演示条目） ---------------------- */
+  /* ---------------------- 模态框（危险操作确认 & 新增知识库条目） ---------------------- */
+  function openConfirmModal(opts) {
+    const root = document.getElementById("modal-root");
+    pendingConfirmAction = opts.onConfirm || null;
+    root.classList.remove("hidden");
+    const confirmCls = opts.danger ? "btn-danger" : "btn-primary";
+    root.innerHTML =
+      '<div class="modal-panel confirm-modal-panel" role="alertdialog" aria-modal="true">' +
+      '<div class="flex-between mb-12">' +
+      '<h3 class="card-title">' + esc(opts.title) + "</h3>" +
+      '<button class="btn btn-sm drawer-close-btn" data-action="close-modal" aria-label="' + esc(t("close")) + '">✕</button>' +
+      "</div>" +
+      '<p class="text-sm text-secondary" style="margin:0 0 16px;line-height:1.55">' + esc(opts.message) + "</p>" +
+      '<div class="confirm-modal-actions">' +
+      '<button type="button" class="btn" data-action="close-modal">' + esc(state.lang === "en" ? "Cancel" : "取消") + "</button>" +
+      '<button type="button" class="btn ' + confirmCls + '" data-action="confirm-modal-ok">' + esc(opts.confirmLabel || (state.lang === "en" ? "Confirm" : "确认执行")) + "</button>" +
+      "</div></div>";
+    renderBackdrop();
+  }
+
   function openAddKbModal() {
     const root = document.getElementById("modal-root");
+    pendingConfirmAction = null;
     root.classList.remove("hidden");
     root.innerHTML =
       '<div class="modal-panel">' +
       '<div class="flex-between mb-12"><h3 class="card-title">' + esc(t("kbAddBtn")) + '</h3>' +
-      '<button class="btn btn-sm drawer-close-btn" data-action="close-modal" aria-label="' + esc(t("close")) + '">✕ ' + esc(t("close")) + "</button></div>" +
+      '<button class="btn btn-sm drawer-close-btn" data-action="close-modal" aria-label="' + esc(t("close")) + '">✕</button></div>' +
       '<form id="add-kb-form" class="form-grid">' +
       '<div class="form-field"><label class="form-label">' + esc(t("fieldPackage")) + '</label><select class="select" name="pkgId">' +
       '<option value="ALL">ALL</option>' +
@@ -1411,6 +1763,7 @@
 
   function closeModal() {
     const root = document.getElementById("modal-root");
+    pendingConfirmAction = null;
     root.classList.add("hidden");
     root.innerHTML = "";
     renderBackdrop();
@@ -1431,7 +1784,7 @@
     }
 
     const action = target.getAttribute("data-action");
-    // 防止表格行内按钮冒泡触发整行点击
+    // 防止表格/卡片内按钮冒泡触发整行点击
     if (target.tagName === "BUTTON" && action !== "inspect-record") {
       e.stopPropagation();
     }
@@ -1446,14 +1799,61 @@
     } else if (action === "set-lang") {
       state.lang = target.getAttribute("data-lang") === "en" ? "en" : "zh";
       renderAll();
-    } else if (action === "reset-demo") {
-      const keepLang = state.lang;
-      state = Data.createInitialState();
-      state.lang = keepLang;
-      sourcingCsvBuffer = state.sampleCsv;
-      quotePasteBuffer = state.sampleQuoteText;
-      toast(t("resetDone"), "success");
+    } else if (action === "dismiss-banner") {
+      mobileBannerDismissed = true;
+      renderBannerAndHeader();
+    } else if (action === "clear-search") {
+      globalSearchQuery = "";
+      renderMainWorkspace();
+      const inp = document.getElementById("global-search-input");
+      if (inp) inp.focus();
+    } else if (action === "quick-toggle-role") {
+      state.simRole = state.simRole === "manager" ? "buyer" : "manager";
+      toast(
+        state.simRole === "manager"
+          ? (state.lang === "en" ? "Switched to Sim Procurement Mgr (UI demo only)." : "已切换为模拟采购经理（纯演示，非真实权限）。")
+          : (state.lang === "en" ? "Switched to Buyer (Missing approval perm)." : "已切换为采购专员（缺审批权限，触发门禁）。"),
+        "info"
+      );
       renderAll();
+    } else if (action === "set-sourcing-tab") {
+      sourcingActiveTab = target.getAttribute("data-tab") || "url";
+      renderMainWorkspace();
+    } else if (action === "toggle-quote-paste") {
+      quotePasteOpen = !quotePasteOpen;
+      renderMainWorkspace();
+    } else if (action === "set-compare-mode") {
+      compareViewMode = target.getAttribute("data-mode") || "matrix";
+      renderMainWorkspace();
+    } else if (action === "set-inspector-tab") {
+      inspectorMobileTab = target.getAttribute("data-tab") || "overview";
+      renderRightInspector();
+      const bodyScroll = document.querySelector("#right-inspector .inspector-body-scroll");
+      if (bodyScroll) bodyScroll.scrollTop = 0;
+    } else if (action === "confirm-modal-ok") {
+      const fn = pendingConfirmAction;
+      closeModal();
+      if (typeof fn === "function") fn();
+    } else if (action === "reset-demo") {
+      openConfirmModal({
+        title: state.lang === "en" ? "Restore Initial Dataset?" : "确认恢复初始实查数据？",
+        message: state.lang === "en"
+          ? "All in-memory edits, draft approvals, DNC toggles, and imported entries in this session will be discarded."
+          : "当前会话中所有的内存修改、审批模拟、止联状态与新录入供应商将被清空并还原为 2026-12-24 初始 83 家实查数据。",
+        confirmLabel: state.lang === "en" ? "Restore Now" : "确认恢复",
+        danger: true,
+        onConfirm: function () {
+          const keepLang = state.lang;
+          state = Data.createInitialState();
+          state.lang = keepLang;
+          globalSearchQuery = "";
+          sourcingCsvBuffer = state.sampleCsv;
+          quotePasteBuffer = state.sampleQuoteText;
+          mobileMenuOpen = false;
+          toast(t("resetDone"), "success");
+          renderAll();
+        }
+      });
     } else if (action === "copy-deeplink") {
       copyCurrentDeepLink();
     } else if (action === "toggle-mobile-menu") {
@@ -1472,24 +1872,36 @@
       state.stageFilter = target.getAttribute("data-stage") || "ALL";
       renderAll();
     } else if (action === "inspect-record") {
+      e.stopPropagation();
       const recId = target.getAttribute("data-record");
+      const reqTab = target.getAttribute("data-tab");
       if (recId) {
         state.selectedRecordId = recId;
+        if (reqTab) inspectorMobileTab = reqTab;
+        else if (!mobileInspectorOpen) inspectorMobileTab = "overview";
         if (isMobileViewport()) mobileInspectorOpen = true;
         renderAll();
+        const bodyScroll = document.querySelector("#right-inspector .inspector-body-scroll");
+        if (bodyScroll) bodyScroll.scrollTop = 0;
       }
     } else if (action === "open-queue-record") {
       const recId = target.getAttribute("data-record");
       const strat = target.getAttribute("data-strategy");
       if (recId) state.selectedRecordId = recId;
       if (strat) state.selectedDraftStrategy = strat;
-      if (isMobileViewport()) mobileInspectorOpen = true;
+      if (isMobileViewport()) {
+        inspectorMobileTab = "draft";
+        mobileInspectorOpen = true;
+      }
       navigate("queue", { pkg: state.pkgFilter, record: recId, strategy: state.selectedDraftStrategy });
     } else if (action === "draft-gap") {
       const recId = target.getAttribute("data-record");
       state.selectedRecordId = recId;
       state.selectedDraftStrategy = "complete_info";
-      if (isMobileViewport()) mobileInspectorOpen = true;
+      if (isMobileViewport()) {
+        inspectorMobileTab = "draft";
+        mobileInspectorOpen = true;
+      }
       navigate("queue", { pkg: state.pkgFilter, record: recId, strategy: "complete_info" });
     } else if (action === "set-delivery") {
       const recId = target.getAttribute("data-record");
@@ -1607,15 +2019,28 @@
       navigate("kb", { pkg: "ALL", q: evId });
     } else if (action === "bump-rfq") {
       const pkgId = target.getAttribute("data-pkg");
-      const res = Engine.publishRfqRevision(state, pkgId);
-      if (res) {
-        toast(
-          state.lang === "en"
-            ? res.pkg.name.en + " revised to " + res.newVersion + ": " + res.invalidatedCount + " approved draft(s) invalidated, " + res.laggedQuotes + " quote(s) lagged."
-            : res.pkg.name.zh + " 已升版至 " + res.newVersion + "：" + res.invalidatedCount + " 份已审批草稿自动失效，" + res.laggedQuotes + " 份报价标为旧版滞后！",
-          "warn"
-        );
-        renderAll();
+      const pkg = Engine.getPackage(state, pkgId);
+      if (pkg) {
+        openConfirmModal({
+          title: state.lang === "en" ? "Publish New RFQ Revision?" : "确认发布新版 RFQ 并触发改版失效？",
+          message: state.lang === "en"
+            ? "Publishing next revision for " + pkg.name.en + " (" + pkg.currentVersion + ") will invalidate all approved drafts in this package and mark existing quotes as version-lagged."
+            : "升版【" + pkg.name.zh + "（当前 " + pkg.currentVersion + "）】将立即作废本包所有已审批草稿，并将现有报价标为旧版滞后。",
+          confirmLabel: state.lang === "en" ? "Publish Revision" : "确认升版",
+          danger: true,
+          onConfirm: function () {
+            const res = Engine.publishRfqRevision(state, pkgId);
+            if (res) {
+              toast(
+                state.lang === "en"
+                  ? res.pkg.name.en + " revised to " + res.newVersion + ": " + res.invalidatedCount + " approved draft(s) invalidated, " + res.laggedQuotes + " quote(s) lagged."
+                  : res.pkg.name.zh + " 已升版至 " + res.newVersion + "：" + res.invalidatedCount + " 份已审批草稿自动失效，" + res.laggedQuotes + " 份报价标为旧版滞后！",
+                "warn"
+              );
+              renderAll();
+            }
+          }
+        });
       }
     } else if (action === "set-inbox-filter") {
       inboxFilterType = target.getAttribute("data-type") || "ALL";
@@ -1642,10 +2067,22 @@
       const msgId = target.getAttribute("data-msg");
       const msg = state.inbox.find(function (m) { return m.id === msgId; });
       if (msg) {
-        msg.read = true;
-        Engine.setDncStatus(state, msg.recordId, true, "收件箱依据供应商回复登记止联（DNC）");
-        toast(state.lang === "en" ? "Supplier marked DNC; reminders cancelled." : "已标记止联（DNC），关联跟进提醒已自动取消。", "warn");
-        renderAll();
+        const rec = Engine.getRecord(state, msg.recordId);
+        const name = rec ? bi(rec.companyName) : msg.recordId;
+        openConfirmModal({
+          title: state.lang === "en" ? "Set Supplier to Do-Not-Contact?" : "确认将该供应商设为止联（DNC）？",
+          message: state.lang === "en"
+            ? "Marking " + name + " as DNC will lock all outreach drafts and automatically cancel pending follow-up reminders."
+            : "将【" + name + "】设为止联后，系统将锁定其所有拟稿发送权限并自动取消关联跟进提醒。",
+          confirmLabel: state.lang === "en" ? "Set DNC" : "确认止联",
+          danger: true,
+          onConfirm: function () {
+            msg.read = true;
+            Engine.setDncStatus(state, msg.recordId, true, "收件箱依据供应商回复登记止联（DNC）");
+            toast(state.lang === "en" ? "Supplier marked DNC; reminders cancelled." : "已标记止联（DNC），关联跟进提醒已自动取消。", "warn");
+            renderAll();
+          }
+        });
       }
     } else if (action === "fill-sample-quote") {
       quotePasteBuffer = state.sampleQuoteText;
@@ -1654,6 +2091,7 @@
       const area = document.getElementById("quote-paste-input");
       quotePasteBuffer = area ? area.value : quotePasteBuffer;
       const q = Engine.extractQuoteFromText(state, quotePasteBuffer, state.pkgFilter === "ALL" ? "PKG-VIS" : state.pkgFilter, state.selectedRecordId);
+      quotePasteOpen = false;
       toast(
         state.lang === "en"
           ? "Extracted " + q.id + " (" + I18N.fmtSgd(q.sgdAmount) + ", " + q.missingItems.length + " gap(s))."
@@ -1688,9 +2126,29 @@
       const recId = target.getAttribute("data-record");
       const rec = Engine.getRecord(state, recId);
       if (rec) {
-        Engine.setDncStatus(state, recId, !rec.dnc);
-        toast(rec.dnc ? (state.lang === "en" ? "DNC set." : "已设为止联（DNC）。") : (state.lang === "en" ? "DNC lifted (demo)." : "已解除止联（演示）。"), "warn");
-        renderAll();
+        const nextDnc = !rec.dnc;
+        const name = bi(rec.companyName);
+        openConfirmModal({
+          title: nextDnc
+            ? (state.lang === "en" ? "Set Supplier to Do-Not-Contact?" : "确认将该供应商设为止联（DNC）？")
+            : (state.lang === "en" ? "Lift Do-Not-Contact Status?" : "确认解除止联（DNC）状态？"),
+          message: nextDnc
+            ? (state.lang === "en"
+                ? "Marking " + name + " as DNC will lock draft approvals/sends and cancel all pending follow-up reminders."
+                : "将【" + name + "】设为止联后，系统将禁止拟稿发送并自动取消全部待办跟进提醒。")
+            : (state.lang === "en"
+                ? "Lifting DNC for " + name + " will re-enable outreach drafting in this session."
+                : "解除【" + name + "】的止联标记后，将在本会话中重新开放联系草稿功能。"),
+          confirmLabel: nextDnc
+            ? (state.lang === "en" ? "Set DNC" : "确认止联")
+            : (state.lang === "en" ? "Lift DNC" : "确认解除"),
+          danger: nextDnc,
+          onConfirm: function () {
+            Engine.setDncStatus(state, recId, nextDnc);
+            toast(nextDnc ? (state.lang === "en" ? "DNC set." : "已设为止联（DNC）。") : (state.lang === "en" ? "DNC lifted (demo)." : "已解除止联（演示）。"), "warn");
+            renderAll();
+          }
+        });
       }
     } else if (action === "toggle-recommend") {
       const qId = target.getAttribute("data-quote");
@@ -1737,7 +2195,17 @@
   });
 
   document.addEventListener("input", function (e) {
-    if (e.target.id === "inspector-draft-body") {
+    if (e.target.id === "global-search-input") {
+      globalSearchQuery = e.target.value;
+      const start = e.target.selectionStart;
+      const end = e.target.selectionEnd;
+      renderMainWorkspace();
+      const nextSearch = document.getElementById("global-search-input");
+      if (nextSearch) {
+        nextSearch.focus();
+        try { nextSearch.setSelectionRange(start, end); } catch (err) {}
+      }
+    } else if (e.target.id === "inspector-draft-body") {
       const draftId = e.target.getAttribute("data-draft");
       Engine.updateDraftBody(state, draftId, e.target.value);
       // 仅更新检视器内状态而不丢失焦点，若需要立即显示失效/禁承诺则重绘并恢复光标位置
