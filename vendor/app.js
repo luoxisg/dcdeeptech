@@ -27,7 +27,11 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
     notice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
     chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>',
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>',
+    collapseLeft: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><polyline points="15 9 12 12 15 15"/></svg>',
+    collapseRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><polyline points="13 9 16 12 13 15"/></svg>',
+    drawer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>',
+    alertInfo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
   };
 
   const VALID_ROUTES = [
@@ -42,6 +46,13 @@
   let mobileInspectorOpen = false;
   let mobileBannerDismissed = false;
   let mobileDropdownOpen = ""; // "" | "pkg" | "filter" | "sort" (Vant DropdownMenu)
+  let desktopSiderCollapsed = false; // AntD ProLayout 可折叠侧栏
+  let desktopDrawerOpen = false;     // AntD 右侧滑出 Drawer（默认收起以释放全宽主工作区）
+  let desktopBannerDismissed = false;
+  let desktopDrawerTab = "overview"; // "overview" | "draft" | "audit"
+  let tableDensity = "middle";       // "large" | "middle" | "small" (AntD ProTable 密度)
+  let tablePage = 1;
+  let tablePageSize = 20;            // 20 | 50 | 0(全部)
   let queueStatusFilter = "ALL"; // "ALL" | "confirmed" | "unknown" | "drafted" | "dnc"
   let listSortBy = "default"; // "default" | "score_desc" | "stage_desc"
   let globalSearchQuery = "";
@@ -123,6 +134,108 @@
       }
       return 0;
     });
+  }
+
+  function paginateRecords(recs) {
+    if (tablePageSize <= 0 || recs.length <= tablePageSize) {
+      return { items: recs, page: 1, totalPages: 1, start: recs.length ? 1 : 0, end: recs.length };
+    }
+    const totalPages = Math.max(1, Math.ceil(recs.length / tablePageSize));
+    const safePage = Math.min(Math.max(1, tablePage), totalPages);
+    tablePage = safePage;
+    const startIdx = (safePage - 1) * tablePageSize;
+    return {
+      items: recs.slice(startIdx, startIdx + tablePageSize),
+      page: safePage,
+      totalPages: totalPages,
+      start: startIdx + 1,
+      end: Math.min(recs.length, startIdx + tablePageSize)
+    };
+  }
+
+  function renderDesktopPagination(totalCount) {
+    if (totalCount === 0) return "";
+    const isEn = state.lang === "en";
+    const p = paginateRecords(new Array(totalCount));
+    const pageButtons = [];
+    for (let i = 1; i <= p.totalPages; i++) {
+      pageButtons.push(
+        '<button type="button" class="ant-page-btn ' + (i === p.page ? "active" : "") + '" data-action="set-table-page" data-page="' + i + '">' + i + "</button>"
+      );
+    }
+    return (
+      '<div class="ant-pagination-bar">' +
+      '<span class="ant-pagination-total">' +
+      esc(isEn
+        ? ("Showing " + p.start + "–" + p.end + " of " + totalCount + " items")
+        : ("第 " + p.start + "–" + p.end + " 条 / 共 " + totalCount + " 条")) +
+      "</span>" +
+      '<div class="ant-pagination-controls">' +
+      (p.totalPages > 1
+        ? '<button type="button" class="ant-page-btn" ' + (p.page <= 1 ? "disabled" : "") + ' data-action="set-table-page" data-page="' + (p.page - 1) + '">‹</button>' +
+          pageButtons.join("") +
+          '<button type="button" class="ant-page-btn" ' + (p.page >= p.totalPages ? "disabled" : "") + ' data-action="set-table-page" data-page="' + (p.page + 1) + '">›</button>'
+        : "") +
+      '<select class="ant-page-size-select" data-action="set-table-pagesize" aria-label="' + esc(isEn ? "Page size" : "每页条数") + '">' +
+      '<option value="20" ' + (tablePageSize === 20 ? "selected" : "") + ">" + esc(isEn ? "20 / page" : "20 条/页") + "</option>" +
+      '<option value="50" ' + (tablePageSize === 50 ? "selected" : "") + ">" + esc(isEn ? "50 / page" : "50 条/页") + "</option>" +
+      '<option value="0" ' + (tablePageSize === 0 ? "selected" : "") + ">" + esc(isEn ? "All" : "全部显示") + "</option>" +
+      "</select>" +
+      "</div></div>"
+    );
+  }
+
+  function renderDesktopProTableToolbar(opts) {
+    const isEn = state.lang === "en";
+    const filterHtml = opts.filterHtml || "";
+    return (
+      '<div class="ant-pro-toolbar">' +
+      '<div class="ant-pro-toolbar-left">' +
+      '<span class="card-title">' + esc(opts.title) + "</span>" +
+      '<span class="ant-count-tag">' + esc(opts.countLabel) + "</span>" +
+      "</div>" +
+      '<div class="ant-pro-toolbar-right">' +
+      filterHtml +
+      '<select class="ant-mini-select" data-action="set-list-sort-select" aria-label="' + esc(isEn ? "Sort" : "排序方式") + '">' +
+      '<option value="default" ' + (listSortBy === "default" ? "selected" : "") + ">" + esc(isEn ? "Sort: Default" : "排序：默认实查") + "</option>" +
+      '<option value="score_desc" ' + (listSortBy === "score_desc" ? "selected" : "") + ">" + esc(isEn ? "Sort: Top Score" : "排序：评分高→低") + "</option>" +
+      '<option value="stage_desc" ' + (listSortBy === "stage_desc" ? "selected" : "") + ">" + esc(isEn ? "Sort: Top Stage" : "排序：阶段高→低") + "</option>" +
+      "</select>" +
+      '<div class="ant-density-group" role="group" aria-label="' + esc(isEn ? "Table density" : "表格密度") + '">' +
+      [
+        { key: "large", lbl: isEn ? "Relaxed" : "宽松" },
+        { key: "middle", lbl: isEn ? "Default" : "中等" },
+        { key: "small", lbl: isEn ? "Compact" : "紧凑" }
+      ].map(function (d) {
+        return '<button type="button" class="ant-density-btn ' + (tableDensity === d.key ? "active" : "") + '" data-action="set-table-density" data-density="' + d.key + '">' + esc(d.lbl) + "</button>";
+      }).join("") +
+      "</div></div></div>"
+    );
+  }
+
+  function renderDesktopPageTabsHtml() {
+    const pkgCounts = {};
+    state.records.forEach(function (r) {
+      pkgCounts[r.pkgId] = (pkgCounts[r.pkgId] || 0) + 1;
+    });
+    const tabs = [{ id: "ALL", label: t("allPackages"), count: state.records.length }].concat(
+      state.packages.map(function (p) {
+        return { id: p.id, label: bi(p.name) + " " + p.currentVersion, count: pkgCounts[p.id] || 0 };
+      })
+    );
+    return (
+      '<div class="ant-page-tabs" role="tablist" aria-label="' + esc(state.lang === "en" ? "Package Filter" : "采购包切换") + '">' +
+      tabs.map(function (tab) {
+        const active = state.pkgFilter === tab.id;
+        return (
+          '<button type="button" class="ant-page-tab ' + (active ? "active" : "") + '" role="tab" aria-selected="' + (active ? "true" : "false") + '" data-action="set-pkg" data-pkg="' + tab.id + '">' +
+          '<span>' + esc(tab.label) + "</span>" +
+          '<span class="ant-tab-count">' + tab.count + "</span>" +
+          "</button>"
+        );
+      }).join("") +
+      "</div>"
+    );
   }
 
   function matchesGlobalSearch(rec, extraText) {
@@ -244,6 +357,9 @@
 
     mobileMenuOpen = false;
     mobileDropdownOpen = "";
+    if (currentRoute !== prevRoute || state.pkgFilter !== prevPkg) {
+      tablePage = 1;
+    }
     renderAll();
 
     // P0 修复：切换页面或采购包时立即重置滚动位置，彻底避免串页滚动
@@ -271,6 +387,13 @@
     if (status === "unknown") return '<span class="badge badge-unknown">' + esc(t("deliveryUnknown")) + "</span>";
     if (status === "bounced") return '<span class="badge badge-danger">' + esc(t("deliveryBounced")) + "</span>";
     return '<span class="badge badge-neutral">' + esc(t("deliveryNotSent")) + "</span>";
+  }
+
+  function deliveryStatusDot(status) {
+    if (status === "confirmed") return '<span class="ant-status-badge"><span class="ant-status-dot success"></span>' + esc(t("deliveryConfirmed")) + "</span>";
+    if (status === "unknown") return '<span class="ant-status-badge"><span class="ant-status-dot unknown"></span>' + esc(t("deliveryUnknown")) + "</span>";
+    if (status === "bounced") return '<span class="ant-status-badge"><span class="ant-status-dot danger"></span>' + esc(t("deliveryBounced")) + "</span>";
+    return '<span class="ant-status-badge"><span class="ant-status-dot neutral"></span>' + esc(t("deliveryNotSent")) + "</span>";
   }
 
   function replyBadge(replyType) {
@@ -467,7 +590,14 @@
   function renderBannerAndHeader() {
     const mobile = isMobileViewport();
     const banner = document.getElementById("demo-banner");
-    if (mobile && mobileBannerDismissed) {
+    const routeTitles = {
+      todo: t("navTodo"), funnel: t("navFunnel"), sourcing: t("navSourcing"),
+      queue: t("navQueue"), rfq: t("navRfq"), inbox: t("navInbox"),
+      quotes: t("navQuotes"), calendar: t("navCalendar"), compare: t("navCompare"),
+      kb: t("navKb"), analytics: t("navAnalytics")
+    };
+
+    if ((mobile && mobileBannerDismissed) || (!mobile && desktopBannerDismissed)) {
       banner.classList.add("hidden");
     } else {
       banner.classList.remove("hidden");
@@ -484,6 +614,7 @@
       } else {
         banner.innerHTML =
           '<div class="demo-banner-left">' +
+          '<span class="ant-alert-icon" aria-hidden="true">' + ICONS.alertInfo + "</span>" +
           '<span class="demo-pill">' + esc(t("demoBadge")) + "</span>" +
           "<span>" + esc(t("demoBannerText")) + "</span>" +
           "</div>" +
@@ -491,28 +622,12 @@
           '<span>' + esc(t("desktopModeBadge")) + "</span>" +
           "<span>·</span>" +
           "<span>" + esc(t("demoBannerRight")) + "</span>" +
+          '<button type="button" class="ant-alert-close" data-action="dismiss-desktop-banner" aria-label="' + esc(t("close")) + '">✕</button>' +
           "</div>";
       }
     }
 
     const header = document.getElementById("app-header");
-    const pkgTabs = [{ id: "ALL", label: t("allPackages") }].concat(
-      state.packages.map(function (p) {
-        return { id: p.id, label: bi(p.name) };
-      })
-    );
-
-    const pkgSwitcherHtml =
-      '<div class="pkg-switcher" role="tablist" aria-label="' + esc(state.lang === "en" ? "Package Filter" : "采购包切换") + '">' +
-      pkgTabs.map(function (tab) {
-        return (
-          '<button class="pkg-tab ' + (state.pkgFilter === tab.id ? "active" : "") + '" role="tab" aria-selected="' + (state.pkgFilter === tab.id ? "true" : "false") + '" data-action="set-pkg" data-pkg="' + tab.id + '">' +
-          esc(tab.label) +
-          "</button>"
-        );
-      }).join("") +
-      "</div>";
-
     const langToggleHtml =
       '<div class="lang-toggle" role="group" aria-label="' + esc(state.lang === "en" ? "Language" : "语言切换") + '">' +
       '<button class="' + (state.lang === "zh" ? "active" : "") + '" data-action="set-lang" data-lang="zh">中</button>' +
@@ -521,12 +636,6 @@
 
     if (mobile) {
       // Vant 风格：单行 NavBar (48px) + Vant DropdownMenu 下拉筛选条 (44px)
-      const routeTitles = {
-        todo: t("navTodo"), funnel: t("navFunnel"), sourcing: t("navSourcing"),
-        queue: t("navQueue"), rfq: t("navRfq"), inbox: t("navInbox"),
-        quotes: t("navQuotes"), calendar: t("navCalendar"), compare: t("navCompare"),
-        kb: t("navKb"), analytics: t("navAnalytics")
-      };
       header.innerHTML =
         '<div class="header-top-row van-nav-bar">' +
         '<div class="header-brand">' +
@@ -544,16 +653,24 @@
       return;
     }
 
+    // Ant Design ProLayout 顶栏：折叠触发 + 品牌 + 面包屑 | 全局控件 + 详情抽屉开关
+    const selectedRec = Engine.getRecord(state, state.selectedRecordId);
+    const drawerBtnLabel = state.lang === "en" ? "Inspector Drawer" : "检视抽屉";
     header.innerHTML =
+      '<div class="ant-header-left">' +
+      '<button type="button" class="ant-icon-btn" data-action="toggle-sider" aria-label="' + esc(state.lang === "en" ? "Toggle Sidebar" : "折叠或展开侧边栏") + '" title="' + esc(state.lang === "en" ? "Toggle Sidebar" : "折叠/展开侧边栏") + '">' +
+      (desktopSiderCollapsed ? ICONS.collapseRight : ICONS.collapseLeft) +
+      "</button>" +
       '<div class="header-brand">' +
       '<div class="brand-mark">VW</div>' +
-      '<div style="min-width:0">' +
       '<div class="brand-title">' + esc(t("appTitle")) + "</div>" +
-      '<div class="brand-subtitle">' + esc(t("appSubtitle")) + "</div>" +
       "</div>" +
+      '<nav class="ant-breadcrumb" aria-label="Breadcrumb">' +
+      '<span class="ant-breadcrumb-sep">/</span>' +
+      '<span class="ant-breadcrumb-current">' + esc(routeTitles[currentRoute] || t("navFunnel")) + "</span>" +
+      "</nav>" +
       "</div>" +
       '<div class="header-controls">' +
-      pkgSwitcherHtml +
       renderRoleSelectHtml() +
       '<div class="lang-toggle" role="group" aria-label="' + esc(state.lang === "en" ? "Language" : "语言切换") + '">' +
       '<button class="' + (state.lang === "zh" ? "active" : "") + '" data-action="set-lang" data-lang="zh">中文</button>' +
@@ -561,13 +678,17 @@
       "</div>" +
       '<button class="btn btn-sm" data-action="copy-deeplink">' + esc(t("copyDeepLink")) + "</button>" +
       '<button class="btn btn-sm btn-warning" data-action="reset-demo">' + esc(t("resetBtn")) + "</button>" +
+      '<button class="btn btn-sm ' + (desktopDrawerOpen ? "btn-primary" : "ant-drawer-trigger-btn") + '" data-action="toggle-desktop-drawer" title="' + esc(selectedRec ? bi(selectedRec.companyName) : drawerBtnLabel) + '">' +
+      ICONS.drawer +
+      "<span>" + esc(drawerBtnLabel) + "</span>" +
+      "</button>" +
       "</div>";
   }
 
   function renderLeftSidebar() {
     const mobile = isMobileViewport();
     const sidebar = document.getElementById("left-sidebar");
-    sidebar.className = "left-sidebar" + (mobileMenuOpen ? " open" : "");
+    sidebar.className = "left-sidebar" + (mobileMenuOpen ? " open" : "") + (!mobile && desktopSiderCollapsed ? " collapsed" : "");
 
     const metrics = Engine.computeFunnelMetrics(state, state.pkgFilter);
     const todos = Engine.buildMobileTodos(state, mobile);
@@ -632,11 +753,11 @@
       drawerHeaderHtml +
       groups.map(function (g) {
         return (
-          '<div><div class="nav-group-label">' + esc(g.label) + '</div><ul class="nav-list">' +
+          '<div class="ant-nav-group"><div class="nav-group-label">' + esc(g.label) + '</div><ul class="nav-list">' +
           g.items.map(function (item) {
             return (
-              '<li><button class="nav-item ' + (currentRoute === item.route ? "active" : "") + '" data-action="nav" data-route="' + item.route + '">' +
-              '<span class="nav-item-main">' + item.icon + "<span>" + esc(item.label) + "</span></span>" +
+              '<li><button class="nav-item ' + (currentRoute === item.route ? "active" : "") + '" data-action="nav" data-route="' + item.route + '" title="' + esc(item.label) + '">' +
+              '<span class="nav-item-main">' + item.icon + '<span class="nav-item-label">' + esc(item.label) + "</span></span>" +
               (item.badge !== "" ? '<span class="nav-badge ' + item.badgeCls + '">' + esc(item.badge) + "</span>" : "") +
               "</button></li>"
             );
@@ -650,7 +771,12 @@
       '<div class="sidebar-stat-row"><span>' + esc(t("kpiConfirmedDelivered")) + "</span><strong>" + metrics.confirmedDelivered.length + "</strong></div>" +
       '<div class="sidebar-stat-row"><span>' + esc(t("kpiUnknownDelivered")) + '</span><strong style="color:var(--unknown)">' + metrics.unknownDelivered.length + "</strong></div>" +
       '<div class="sidebar-stat-row"><span>' + esc(state.lang === "en" ? "Confirmed ∩ Reply" : "确认送达∩实质回复") + "</span><strong>" + metrics.confirmedAndSubstantive.length + " (" + I18N.fmtPct(metrics.substantiveRate) + ")</strong></div>" +
-      "</div>";
+      "</div>" +
+      (!mobile
+        ? '<button type="button" class="ant-sider-collapse-footer" data-action="toggle-sider" title="' + esc(state.lang === "en" ? "Collapse / Expand Menu" : "收起或展开导航") + '">' +
+          (desktopSiderCollapsed ? ICONS.collapseRight : ICONS.collapseLeft) +
+          '<span class="nav-item-label">' + esc(state.lang === "en" ? "Collapse Menu" : "收起侧边栏") + "</span></button>"
+        : "");
   }
 
   function renderMobileBottomNav() {
@@ -821,13 +947,13 @@
           }).join("")) +
       "</div></div>" +
       '<div class="card">' +
-      '<div class="toolbar">' +
-      '<div class="card-title">' + esc(state.lang === "en" ? "Package × Company Records" : "采购包 × 企业明细") + " (" + recs.length + ")</div>" +
-      '<div class="filter-group">' +
-      '<button class="pill-btn ' + (state.stageFilter === "ALL" ? "active" : "") + '" data-action="set-stage-filter" data-stage="ALL">' + esc(t("stageFilterAll")) + "</button>" +
-      "</div></div>" +
       (mobile
-        ? (recs.length === 0
+        ? '<div class="toolbar">' +
+          '<div class="card-title">' + esc(state.lang === "en" ? "Package × Company Records" : "采购包 × 企业明细") + " (" + recs.length + ")</div>" +
+          '<div class="filter-group">' +
+          '<button class="pill-btn ' + (state.stageFilter === "ALL" ? "active" : "") + '" data-action="set-stage-filter" data-stage="ALL">' + esc(t("stageFilterAll")) + "</button>" +
+          "</div></div>" +
+          (recs.length === 0
             ? '<div class="text-muted text-sm">' + esc(state.lang === "en" ? "No matching vendors." : "未找到匹配的供应商记录。") + "</div>"
             : '<div class="mobile-record-list">' +
               recs.map(function (r) {
@@ -858,39 +984,60 @@
                 );
               }).join("") +
               "</div>")
-        : '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-          "<th>" + esc(t("vendorCol")) + "</th>" +
-          "<th>" + esc(t("stageCol")) + "</th>" +
-          "<th>" + esc(t("deliveryCol")) + "</th>" +
-          "<th>" + esc(t("replyCol")) + "</th>" +
-          "<th>" + esc(t("experimentCol")) + "</th>" +
-          "<th>" + esc(t("actionCol")) + "</th>" +
-          "</tr></thead><tbody>" +
-          recs.map(function (r) {
-            const selected = state.selectedRecordId === r.id;
-            const stInfo = I18N.t(state, "stages." + r.stage);
-            const canAdvance = Engine.STAGE_ORDER.indexOf(r.stage) < 7 && !r.dnc;
+        : (function () {
+            const pageData = paginateRecords(recs);
+            const stageSelectHtml =
+              '<select class="ant-mini-select" data-action="set-stage-filter-select" aria-label="' + esc(t("stageCol")) + '">' +
+              '<option value="ALL" ' + (state.stageFilter === "ALL" ? "selected" : "") + ">" + esc(t("stageFilterAll")) + "</option>" +
+              Engine.STAGE_ORDER.map(function (c) {
+                return '<option value="' + c + '" ' + (state.stageFilter === c ? "selected" : "") + ">" + esc(c + " · " + I18N.t(state, "stages." + c).name) + "</option>";
+              }).join("") +
+              "</select>";
             return (
-              '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
-              '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
-              '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
-              (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? " pts" : "分") : "")) + "</span>" : "") +
-              (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
-              (r.crossPackage ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Cross-Pkg" : "跨包复用") + "</span>" : "") +
-              (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
-              (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
-              "</div></td>" +
-              '<td><span class="badge badge-accent">' + r.stage + " · " + esc(stInfo.name) + "</span></td>" +
-              "<td>" + deliveryBadge(r.deliveryStatus) + "</td>" +
-              "<td>" + replyBadge(r.replyType) + "</td>" +
-              '<td><span class="cell-mono">' + esc(r.experimentArm) + "</span></td>" +
-              '<td><div class="flex-row">' +
-              (canAdvance ? '<button class="btn btn-xs" data-action="advance-stage" data-record="' + r.id + '">' + esc(t("advanceStage")) + "</button>" : "") +
-              '<button class="btn btn-xs btn-primary" data-action="open-queue-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Draft" : "拟稿") + "</button>" +
-              "</div></td></tr>"
+              renderDesktopProTableToolbar({
+                title: state.lang === "en" ? "Package × Company Records" : "采购包 × 企业明细",
+                countLabel: recs.length + (state.lang === "en" ? " records" : " 家"),
+                filterHtml: stageSelectHtml
+              }) +
+              '<div class="table-wrap"><table class="data-table ant-density-' + esc(tableDensity) + '"><thead><tr>' +
+              "<th>" + esc(t("vendorCol")) + "</th>" +
+              "<th>" + esc(t("stageCol")) + "</th>" +
+              "<th>" + esc(t("deliveryCol")) + "</th>" +
+              "<th>" + esc(t("replyCol")) + "</th>" +
+              "<th>" + esc(t("experimentCol")) + "</th>" +
+              "<th>" + esc(t("actionCol")) + "</th>" +
+              "</tr></thead><tbody>" +
+              (pageData.items.length === 0
+                ? '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:28px">' + esc(state.lang === "en" ? "No matching vendors." : "未找到匹配的供应商记录。") + "</td></tr>"
+                : pageData.items.map(function (r) {
+                    const selected = state.selectedRecordId === r.id;
+                    const stInfo = I18N.t(state, "stages." + r.stage);
+                    const canAdvance = Engine.STAGE_ORDER.indexOf(r.stage) < 7 && !r.dnc;
+                    return (
+                      '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
+                      '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
+                      '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+                      (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? " pts" : "分") : "")) + "</span>" : "") +
+                      (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
+                      (r.crossPackage ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Cross-Pkg" : "跨包复用") + "</span>" : "") +
+                      (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+                      (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
+                      "</div></td>" +
+                      '<td><span class="badge badge-accent">' + r.stage + " · " + esc(stInfo.name) + "</span></td>" +
+                      "<td>" + deliveryStatusDot(r.deliveryStatus) + "</td>" +
+                      "<td>" + replyBadge(r.replyType) + "</td>" +
+                      '<td><span class="cell-mono">' + esc(r.experimentArm) + "</span></td>" +
+                      '<td><div class="ant-link-actions">' +
+                      '<button type="button" class="ant-link-btn" data-action="inspect-record" data-record="' + r.id + '" data-tab="overview">' + esc(state.lang === "en" ? "Details" : "详情") + "</button>" +
+                      (canAdvance ? '<span class="ant-link-sep"></span><button type="button" class="ant-link-btn" data-action="advance-stage" data-record="' + r.id + '">' + esc(t("advanceStage")) + "</button>" : "") +
+                      '<span class="ant-link-sep"></span><button type="button" class="ant-link-btn primary" data-action="open-queue-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Draft" : "拟稿") + "</button>" +
+                      "</div></td></tr>"
+                    );
+                  }).join("")) +
+              "</tbody></table></div>" +
+              renderDesktopPagination(recs.length)
             );
-          }).join("") +
-          "</tbody></table></div>") +
+          })()) +
       "</div>"
     );
   }
@@ -1050,33 +1197,60 @@
                 );
               }).join("") +
               "</div>")
-        : '<div class="card"><div class="table-wrap"><table class="data-table"><thead><tr>' +
-          "<th>" + esc(t("vendorCol")) + "</th>" +
-          "<th>" + esc(t("stageCol")) + "</th>" +
-          "<th>" + esc(t("deliveryCol")) + "</th>" +
-          "<th>" + esc(state.lang === "en" ? "Latest Sim Draft" : "最新模拟草稿状态") + "</th>" +
-          "<th>" + esc(t("actionCol")) + "</th>" +
-          "</tr></thead><tbody>" +
-          recs.map(function (r) {
-            const selected = state.selectedRecordId === r.id;
+        : (function () {
+            const pageData = paginateRecords(recs);
+            const isEn = state.lang === "en";
+            const statusSelectHtml =
+              '<select class="ant-mini-select" data-action="set-queue-filter-select" aria-label="' + esc(t("deliveryCol")) + '">' +
+              '<option value="ALL" ' + (queueStatusFilter === "ALL" ? "selected" : "") + ">" + esc(isEn ? "Status: All" : "状态：全部") + "</option>" +
+              '<option value="confirmed" ' + (queueStatusFilter === "confirmed" ? "selected" : "") + ">" + esc(t("deliveryConfirmed")) + "</option>" +
+              '<option value="unknown" ' + (queueStatusFilter === "unknown" ? "selected" : "") + ">" + esc(t("deliveryUnknown")) + "</option>" +
+              '<option value="drafted" ' + (queueStatusFilter === "drafted" ? "selected" : "") + ">" + esc(isEn ? "Has Draft" : "已有模拟草稿") + "</option>" +
+              '<option value="dnc" ' + (queueStatusFilter === "dnc" ? "selected" : "") + ">" + esc(t("dncBadge")) + "</option>" +
+              "</select>";
             return (
-              '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
-              '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
-              '<div class="text-xs text-muted">' + esc(formatContactLine(r)) + "</div>" +
-              '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
-              (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (state.lang === "en" ? " pts" : "分") : "")) + "</span>" : "") +
-              (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
-              (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
-              (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
-              "</div></td>" +
-              '<td><span class="badge badge-accent">' + r.stage + "</span></td>" +
-              "<td>" + deliveryBadge(r.deliveryStatus) + "</td>" +
-              "<td>" + getDraftBadge(r) + "</td>" +
-              '<td><button class="btn btn-xs btn-primary" data-action="inspect-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Open 6-Strategy" : "打开六策略草稿") + "</button></td>" +
-              "</tr>"
+              '<div class="card">' +
+              renderDesktopProTableToolbar({
+                title: t("queueTitle"),
+                countLabel: recs.length + (isEn ? " records" : " 家"),
+                filterHtml: statusSelectHtml
+              }) +
+              '<div class="table-wrap"><table class="data-table ant-density-' + esc(tableDensity) + '"><thead><tr>' +
+              "<th>" + esc(t("vendorCol")) + "</th>" +
+              "<th>" + esc(t("stageCol")) + "</th>" +
+              "<th>" + esc(t("deliveryCol")) + "</th>" +
+              "<th>" + esc(isEn ? "Latest Sim Draft" : "最新模拟草稿状态") + "</th>" +
+              "<th>" + esc(t("actionCol")) + "</th>" +
+              "</tr></thead><tbody>" +
+              (pageData.items.length === 0
+                ? '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:28px">' + esc(isEn ? "No matching vendors." : "未找到匹配的供应商记录。") + "</td></tr>"
+                : pageData.items.map(function (r) {
+                    const selected = state.selectedRecordId === r.id;
+                    return (
+                      '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
+                      '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
+                      '<div class="text-xs text-muted">' + esc(formatContactLine(r)) + "</div>" +
+                      '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+                      (r.score !== undefined && r.score !== "" ? '<span class="badge badge-success">' + esc(r.score + (typeof r.score === "number" ? (isEn ? " pts" : "分") : "")) + "</span>" : "") +
+                      (r.rawStatus ? '<span class="badge badge-neutral">' + esc(r.rawStatus) + "</span>" : "") +
+                      (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+                      (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
+                      "</div></td>" +
+                      '<td><span class="badge badge-accent">' + r.stage + "</span></td>" +
+                      "<td>" + deliveryStatusDot(r.deliveryStatus) + "</td>" +
+                      "<td>" + getDraftBadge(r) + "</td>" +
+                      '<td><div class="ant-link-actions">' +
+                      '<button type="button" class="ant-link-btn" data-action="inspect-record" data-record="' + r.id + '" data-tab="overview">' + esc(isEn ? "Profile" : "档案") + "</button>" +
+                      '<span class="ant-link-sep"></span>' +
+                      '<button type="button" class="ant-link-btn primary" data-action="inspect-record" data-record="' + r.id + '" data-tab="draft">' + esc(isEn ? "6-Strategy Draft" : "六策略拟稿") + "</button>" +
+                      "</div></td></tr>"
+                    );
+                  }).join("")) +
+              "</tbody></table></div>" +
+              renderDesktopPagination(recs.length) +
+              "</div>"
             );
-          }).join("") +
-          "</tbody></table></div></div>")
+          })())
     );
   }
 
@@ -1684,10 +1858,12 @@
     );
   }
 
-  /* ---------------------- 右栏：上下文检视器与六策略模拟草稿 ---------------------- */
+  /* ---------------------- 右栏：上下文检视器（PC AntD Drawer / 手机 Vant Bottom Sheet） ---------------------- */
   function renderRightInspector() {
+    const mobile = isMobileViewport();
     const panel = document.getElementById("right-inspector");
-    panel.className = "right-inspector" + (mobileInspectorOpen ? " open" : "");
+    const isOpen = mobile ? mobileInspectorOpen : desktopDrawerOpen;
+    panel.className = "right-inspector" + (isOpen ? " open" : "");
 
     const rec = Engine.getRecord(state, state.selectedRecordId) || state.records[0];
     if (!rec) {
@@ -1700,7 +1876,6 @@
     const lang = state.lang === "en" ? "en" : "zh";
     const draftText = draft.body[lang];
     const forbiddenHits = Engine.checkForbiddenCommitments(draftText + " " + draft.subject[lang]);
-    const mobile = isMobileViewport();
     const gate = Engine.evaluateApprovalGate(state, rec, mobile);
 
     const strategyKeys = ["find_contact", "first_invite", "complete_info", "chase_quote", "clarify", "referral"];
@@ -1724,16 +1899,7 @@
 
     const overviewSectionHtml =
       '<div class="inspector-section">' +
-      (mobile
-        ? ""
-        : '<div class="fw-700" style="font-size:15px">' + esc(bi(rec.companyName)) + "</div>" +
-          '<div class="flex-row mt-6">' +
-          pkgShortBadge(rec.pkgId) +
-          '<span class="badge badge-accent">' + esc(rec.stage) + "</span>" +
-          deliveryBadge(rec.deliveryStatus) +
-          (rec.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
-          "</div>") +
-      '<div class="kv-list ' + (mobile ? "" : "mt-10") + '">' +
+      '<div class="' + (mobile ? "kv-list" : "ant-descriptions") + '">' +
       '<div class="kv-k">ID</div><div class="kv-v cell-mono">' + esc(rec.id) + "</div>" +
       (rec.rawStatus ? '<div class="kv-k">' + esc(state.lang === "en" ? "Status" : "实查状态") + '</div><div class="kv-v">' + esc(rec.rawStatus) + "</div>" : "") +
       (rec.score !== undefined && rec.score !== "" ? '<div class="kv-k">' + esc(state.lang === "en" ? "Score" : "综合评分") + '</div><div class="kv-v fw-700">' + esc(rec.score) + "</div>" : "") +
@@ -1747,17 +1913,18 @@
       '<div class="kv-k">' + esc(state.lang === "en" ? "RFQ Sent" : "已发版本") + '</div><div class="kv-v">' + esc(rec.rfqVersionSent || "—") + " / " + esc(pkg.currentVersion) + "</div>" +
       '<div class="kv-k">' + esc(state.lang === "en" ? "Channel" : "跟进渠道") + '</div><div class="kv-v cell-mono">' + esc(rec.experimentArm) + "</div>" +
       "</div>" +
-      '<div class="text-xs text-secondary mt-6">' + esc(bi(rec.notes)) + "</div>" +
+      '<div class="text-xs text-secondary mt-10">' + esc(bi(rec.notes)) + "</div>" +
       (mobile
         ? '<div class="flex-row mt-10">' +
           '<button class="btn btn-xs" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="unknown">' + esc(t("markUnknown")) + "</button>" +
           '<button class="btn btn-xs btn-danger-outline" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="bounced">' + esc(t("markBounced")) + "</button>" +
           "</div>"
         : '<div class="flex-row mt-10">' +
-          '<button class="btn btn-xs ' + (rec.dnc ? "btn-warning" : "btn-danger-outline") + '" data-action="toggle-dnc" data-record="' + rec.id + '">' +
+          '<button class="btn btn-sm ' + (rec.dnc ? "btn-warning" : "btn-danger-outline") + '" data-action="toggle-dnc" data-record="' + rec.id + '">' +
           esc(rec.dnc ? t("resumeDnc") : t("toggleDnc")) + "</button>" +
-          '<button class="btn btn-xs" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="confirmed">' + esc(t("markConfirmed")) + "</button>" +
-          '<button class="btn btn-xs" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="unknown">' + esc(t("markUnknown")) + "</button>" +
+          '<button class="btn btn-sm" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="confirmed">' + esc(t("markConfirmed")) + "</button>" +
+          '<button class="btn btn-sm" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="unknown">' + esc(t("markUnknown")) + "</button>" +
+          '<button class="btn btn-sm btn-danger-outline" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="bounced">' + esc(t("markBounced")) + "</button>" +
           "</div>") +
       "</div>";
 
@@ -1782,7 +1949,7 @@
             ? '<div class="callout callout-danger"><strong>⚠</strong><div>' + esc(bi(draft.invalidationReason) || t("invalidatedBanner")) + "</div></div>"
             : "") +
           '<div class="text-xs fw-700 mb-8">' + esc(bi(draft.subject)) + "</div>" +
-          '<textarea id="inspector-draft-body" class="textarea" data-draft="' + draft.id + '" style="min-height:' + (mobile ? "115px" : "135px") + '">' + esc(draftText) + "</textarea>" +
+          '<textarea id="inspector-draft-body" class="textarea" data-draft="' + draft.id + '" style="min-height:' + (mobile ? "115px" : "190px") + '">' + esc(draftText) + "</textarea>" +
           (forbiddenHits.length > 0
             ? '<div class="callout callout-danger mt-6" style="margin-bottom:6px"><strong>⛔</strong><div>' + esc(t("guardrailFail")) + " <strong>" + esc(forbiddenHits.join(" / ")) + "</strong></div></div>"
             : '<div class="callout callout-success mt-6" style="margin-bottom:6px"><strong>✓</strong><div>' + esc(t("guardrailPass")) + "</div></div>") +
@@ -1795,14 +1962,7 @@
             return '<button class="evidence-chip" data-action="jump-kb" data-ev="' + evId + '">📎 ' + esc(evId) + "</button>";
           }).join("") +
           "</div></div>" +
-          (mobile
-            ? ""
-            : '<div class="flex-row mt-10">' +
-              '<button class="btn btn-xs btn-success" ' + (!canApprove ? "disabled" : "") + ' data-action="approve-draft" data-draft="' + draft.id + '">' + esc(t("approveDraftBtn")) + "</button>" +
-              '<button class="btn btn-xs btn-primary" ' + (draft.status !== "approved" ? "disabled" : "") + ' data-action="log-external-send" data-draft="' + draft.id + '">' + esc(t("logExternalSendBtn")) + "</button>" +
-              '<button class="btn btn-xs" data-action="copy-draft-text" data-draft="' + draft.id + '">' + esc(t("copySimTextBtn")) + "</button>" +
-              "</div>") +
-          '<div class="flex-row mt-6">' +
+          '<div class="flex-row mt-10">' +
           '<button class="btn btn-xs btn-danger-outline" data-action="inject-forbidden" data-draft="' + draft.id + '">' + esc(t("injectForbiddenBtn")) + "</button>" +
           (forbiddenHits.length > 0
             ? '<button class="btn btn-xs" data-action="clean-forbidden" data-draft="' + draft.id + '">' + esc(t("cleanForbiddenBtn")) + "</button>"
@@ -1814,7 +1974,7 @@
       '<div class="inspector-section">' +
       '<div class="inspector-heading"><span>' + esc(t("auditLogTitle")) + "</span><span>" + state.auditLogs.length + "</span></div>" +
       '<div class="timeline">' +
-      state.auditLogs.slice(0, mobile ? 10 : 6).map(function (a) {
+      state.auditLogs.slice(0, 12).map(function (a) {
         return '<div class="timeline-item ' + esc(a.level) + '"><div class="text-xs text-muted">' + esc(a.time) + "</div><div>" + esc(bi(a.text)) + "</div></div>";
       }).join("") +
       "</div></div>";
@@ -1871,13 +2031,45 @@
       return;
     }
 
+    // PC 端 Ant Design Drawer（560px 右侧滑出抽屉 + 下划线 Tabs + Descriptions + 底部操作栏）
+    const activeDesktopBody =
+      desktopDrawerTab === "draft" ? draftSectionHtml :
+      (desktopDrawerTab === "audit" ? auditSectionHtml : overviewSectionHtml);
+    let desktopFooterHtml = "";
+    if (desktopDrawerTab === "draft" && !rec.dnc) {
+      desktopFooterHtml =
+        '<button class="btn" data-action="copy-draft-text" data-draft="' + draft.id + '">' + esc(t("copySimTextBtn")) + "</button>" +
+        '<button class="btn btn-success" ' + (!canApprove ? "disabled" : "") + ' data-action="approve-draft" data-draft="' + draft.id + '">' + esc(t("approveDraftBtn")) + "</button>" +
+        '<button class="btn btn-primary" ' + (draft.status !== "approved" ? "disabled" : "") + ' data-action="log-external-send" data-draft="' + draft.id + '">' + esc(t("logExternalSendBtn")) + "</button>";
+    } else if (desktopDrawerTab === "overview") {
+      desktopFooterHtml =
+        '<button class="btn" data-action="close-drawers">' + esc(t("close")) + "</button>" +
+        '<button class="btn btn-primary" data-action="set-desktop-drawer-tab" data-tab="draft">' + esc(state.lang === "en" ? "Open 6-Strategy Draft" : "进入六策略拟稿") + "</button>";
+    } else {
+      desktopFooterHtml =
+        '<button class="btn" data-action="close-drawers">' + esc(t("close")) + "</button>" +
+        '<button class="btn btn-primary" data-action="set-desktop-drawer-tab" data-tab="draft">' + esc(state.lang === "en" ? "6-Strategy Draft" : "六策略拟稿") + "</button>";
+    }
+
     panel.innerHTML =
-      '<div class="inspector-header-bar flex-between mb-12">' +
-      '<div class="fw-700">' + esc(t("inspectorTitle")) + "</div>" +
+      '<div class="ant-drawer-header">' +
+      '<div class="ant-drawer-title-wrap">' +
+      '<div class="ant-drawer-title">' + esc(bi(rec.companyName)) + "</div>" +
+      '<div class="flex-row mt-6">' +
+      pkgShortBadge(rec.pkgId) +
+      '<span class="badge badge-accent">' + esc(rec.stage) + "</span>" +
+      deliveryStatusDot(rec.deliveryStatus) +
+      (rec.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+      "</div></div>" +
+      '<button type="button" class="ant-icon-btn" data-action="close-drawers" aria-label="' + esc(t("close")) + '">✕</button>' +
       "</div>" +
-      overviewSectionHtml +
-      draftSectionHtml +
-      auditSectionHtml;
+      '<div class="ant-drawer-tabs" role="tablist">' +
+      '<button type="button" class="ant-drawer-tab ' + (desktopDrawerTab === "overview" ? "active" : "") + '" role="tab" aria-selected="' + (desktopDrawerTab === "overview" ? "true" : "false") + '" data-action="set-desktop-drawer-tab" data-tab="overview">' + esc(state.lang === "en" ? "Profile & Contact" : "供应商档案") + "</button>" +
+      '<button type="button" class="ant-drawer-tab ' + (desktopDrawerTab === "draft" ? "active" : "") + '" role="tab" aria-selected="' + (desktopDrawerTab === "draft" ? "true" : "false") + '" data-action="set-desktop-drawer-tab" data-tab="draft">' + esc(state.lang === "en" ? "6-Strategy Draft" : "六策略拟稿") + "</button>" +
+      '<button type="button" class="ant-drawer-tab ' + (desktopDrawerTab === "audit" ? "active" : "") + '" role="tab" aria-selected="' + (desktopDrawerTab === "audit" ? "true" : "false") + '" data-action="set-desktop-drawer-tab" data-tab="audit">' + esc((state.lang === "en" ? "Audit Log (" : "审计轨迹 (") + state.auditLogs.length + ")") + "</button>" +
+      "</div>" +
+      '<div class="ant-drawer-body">' + activeDesktopBody + "</div>" +
+      '<div class="ant-drawer-footer">' + desktopFooterHtml + "</div>";
   }
 
   /* ---------------------- 主工作区路由渲染 ---------------------- */
@@ -1898,13 +2090,15 @@
       case "analytics": html = renderAnalyticsView(); break;
       default: html = renderFunnelView(); break;
     }
-    main.innerHTML = html;
+    const prefix = isMobileViewport() ? "" : renderDesktopPageTabsHtml();
+    main.innerHTML = prefix + html;
   }
 
   function renderBackdrop() {
+    const mobile = isMobileViewport();
     const bd = document.getElementById("drawer-backdrop");
     const modalRoot = document.getElementById("modal-root");
-    const hasDrawer = mobileMenuOpen || mobileInspectorOpen;
+    const hasDrawer = mobile ? (mobileMenuOpen || mobileInspectorOpen) : desktopDrawerOpen;
     const hasModal = modalRoot && !modalRoot.classList.contains("hidden");
     if (hasDrawer) {
       bd.classList.remove("hidden");
@@ -1912,6 +2106,8 @@
       bd.classList.add("hidden");
     }
     document.body.classList.toggle("drawer-open", hasDrawer || hasModal);
+    document.body.classList.toggle("sider-collapsed", !mobile && desktopSiderCollapsed);
+    document.body.classList.toggle("banner-dismissed", !mobile && desktopBannerDismissed);
   }
 
   function renderAll() {
@@ -1932,21 +2128,37 @@
     renderBackdrop();
   }
 
-  /* ---------------------- 模态框（Vant 居中确认弹窗 & 新增知识库条目） ---------------------- */
+  /* ---------------------- 模态框（PC AntD Modal.confirm / 手机 Vant Dialog） ---------------------- */
   function openConfirmModal(opts) {
     const root = document.getElementById("modal-root");
     pendingConfirmAction = opts.onConfirm || null;
     root.classList.remove("hidden");
     root.classList.add("is-confirm");
-    const confirmCls = opts.danger ? "van-dialog-confirm danger" : "van-dialog-confirm";
-    root.innerHTML =
-      '<div class="modal-panel confirm-modal-panel van-dialog" role="alertdialog" aria-modal="true">' +
-      '<div class="van-dialog-header">' + esc(opts.title) + "</div>" +
-      '<div class="van-dialog-message">' + esc(opts.message) + "</div>" +
-      '<div class="van-dialog-footer">' +
-      '<button type="button" class="van-dialog-btn van-dialog-cancel" data-action="close-modal">' + esc(state.lang === "en" ? "Cancel" : "取消") + "</button>" +
-      '<button type="button" class="van-dialog-btn ' + confirmCls + '" data-action="confirm-modal-ok">' + esc(opts.confirmLabel || (state.lang === "en" ? "Confirm" : "确认")) + "</button>" +
-      "</div></div>";
+    if (isMobileViewport()) {
+      const confirmCls = opts.danger ? "van-dialog-confirm danger" : "van-dialog-confirm";
+      root.innerHTML =
+        '<div class="modal-panel confirm-modal-panel van-dialog" role="alertdialog" aria-modal="true">' +
+        '<div class="van-dialog-header">' + esc(opts.title) + "</div>" +
+        '<div class="van-dialog-message">' + esc(opts.message) + "</div>" +
+        '<div class="van-dialog-footer">' +
+        '<button type="button" class="van-dialog-btn van-dialog-cancel" data-action="close-modal">' + esc(state.lang === "en" ? "Cancel" : "取消") + "</button>" +
+        '<button type="button" class="van-dialog-btn ' + confirmCls + '" data-action="confirm-modal-ok">' + esc(opts.confirmLabel || (state.lang === "en" ? "Confirm" : "确认")) + "</button>" +
+        "</div></div>";
+    } else {
+      const btnCls = opts.danger ? "btn-danger" : "btn-primary";
+      root.innerHTML =
+        '<div class="modal-panel ant-confirm-modal" role="alertdialog" aria-modal="true">' +
+        '<div class="ant-confirm-body">' +
+        '<span class="ant-confirm-icon ' + (opts.danger ? "danger" : "warn") + '" aria-hidden="true">!</span>' +
+        '<div class="ant-confirm-content">' +
+        '<div class="ant-confirm-title">' + esc(opts.title) + "</div>" +
+        '<div class="ant-confirm-desc">' + esc(opts.message) + "</div>" +
+        "</div></div>" +
+        '<div class="ant-confirm-btns">' +
+        '<button type="button" class="btn" data-action="close-modal">' + esc(state.lang === "en" ? "Cancel" : "取消") + "</button>" +
+        '<button type="button" class="btn ' + btnCls + '" data-action="confirm-modal-ok">' + esc(opts.confirmLabel || (state.lang === "en" ? "Confirm" : "确认")) + "</button>" +
+        "</div></div>";
+    }
     renderBackdrop();
   }
 
@@ -1989,6 +2201,7 @@
       if (e.target.id === "drawer-backdrop") {
         mobileMenuOpen = false;
         mobileInspectorOpen = false;
+        desktopDrawerOpen = false;
         mobileDropdownOpen = "";
         renderAll();
       } else if (e.target.id === "modal-root") {
@@ -2008,6 +2221,30 @@
       mobileMenuOpen = false;
       mobileDropdownOpen = "";
       navigate(route, { pkg: state.pkgFilter });
+    } else if (action === "toggle-sider") {
+      desktopSiderCollapsed = !desktopSiderCollapsed;
+      renderAll();
+    } else if (action === "toggle-desktop-drawer") {
+      desktopDrawerOpen = !desktopDrawerOpen;
+      renderAll();
+    } else if (action === "dismiss-desktop-banner") {
+      desktopBannerDismissed = true;
+      renderBannerAndHeader();
+      renderBackdrop();
+    } else if (action === "set-desktop-drawer-tab") {
+      desktopDrawerTab = target.getAttribute("data-tab") || "overview";
+      renderRightInspector();
+      const bodyScroll = document.querySelector("#right-inspector .ant-drawer-body");
+      if (bodyScroll) bodyScroll.scrollTop = 0;
+    } else if (action === "set-table-density") {
+      tableDensity = target.getAttribute("data-density") || "middle";
+      renderMainWorkspace();
+    } else if (action === "set-table-page") {
+      const nextPg = parseInt(target.getAttribute("data-page") || "1", 10);
+      if (!isNaN(nextPg) && nextPg >= 1) {
+        tablePage = nextPg;
+        renderMainWorkspace();
+      }
     } else if (action === "toggle-dropdown") {
       const menu = target.getAttribute("data-menu") || "";
       mobileDropdownOpen = mobileDropdownOpen === menu ? "" : menu;
@@ -2018,14 +2255,17 @@
     } else if (action === "set-pkg") {
       state.pkgFilter = target.getAttribute("data-pkg") || "ALL";
       mobileDropdownOpen = "";
+      tablePage = 1;
       navigate(currentRoute, { pkg: state.pkgFilter });
     } else if (action === "set-queue-filter") {
       queueStatusFilter = target.getAttribute("data-status") || "ALL";
       mobileDropdownOpen = "";
+      tablePage = 1;
       renderAll();
     } else if (action === "set-list-sort") {
       listSortBy = target.getAttribute("data-sort") || "default";
       mobileDropdownOpen = "";
+      tablePage = 1;
       renderAll();
     } else if (action === "set-role-direct") {
       state.simRole = target.getAttribute("data-role") === "manager" ? "manager" : "buyer";
@@ -2046,6 +2286,7 @@
       renderBannerAndHeader();
     } else if (action === "clear-search") {
       globalSearchQuery = "";
+      tablePage = 1;
       renderMainWorkspace();
       const inp = document.getElementById("global-search-input");
       if (inp) inp.focus();
@@ -2093,7 +2334,9 @@
           globalSearchQuery = "";
           queueStatusFilter = "ALL";
           listSortBy = "default";
+          tablePage = 1;
           mobileDropdownOpen = "";
+          desktopDrawerOpen = false;
           sourcingCsvBuffer = state.sampleCsv;
           quotePasteBuffer = state.sampleQuoteText;
           mobileMenuOpen = false;
@@ -2116,11 +2359,13 @@
     } else if (action === "close-drawers") {
       mobileMenuOpen = false;
       mobileInspectorOpen = false;
+      desktopDrawerOpen = false;
       mobileDropdownOpen = "";
       renderAll();
     } else if (action === "set-stage-filter") {
       state.stageFilter = target.getAttribute("data-stage") || "ALL";
       mobileDropdownOpen = "";
+      tablePage = 1;
       renderAll();
     } else if (action === "inspect-record") {
       e.stopPropagation();
@@ -2129,11 +2374,17 @@
       if (recId) {
         state.selectedRecordId = recId;
         mobileDropdownOpen = "";
-        if (reqTab) inspectorMobileTab = reqTab;
-        else if (!mobileInspectorOpen) inspectorMobileTab = "overview";
-        if (isMobileViewport()) mobileInspectorOpen = true;
+        if (isMobileViewport()) {
+          if (reqTab) inspectorMobileTab = reqTab;
+          else if (!mobileInspectorOpen) inspectorMobileTab = "overview";
+          mobileInspectorOpen = true;
+        } else {
+          if (reqTab) desktopDrawerTab = reqTab;
+          else if (!desktopDrawerOpen) desktopDrawerTab = "overview";
+          desktopDrawerOpen = true;
+        }
         renderAll();
-        const bodyScroll = document.querySelector("#right-inspector .inspector-body-scroll");
+        const bodyScroll = document.querySelector("#right-inspector .inspector-body-scroll, #right-inspector .ant-drawer-body");
         if (bodyScroll) bodyScroll.scrollTop = 0;
       }
     } else if (action === "open-queue-record") {
@@ -2144,6 +2395,9 @@
       if (isMobileViewport()) {
         inspectorMobileTab = "draft";
         mobileInspectorOpen = true;
+      } else {
+        desktopDrawerTab = "draft";
+        desktopDrawerOpen = true;
       }
       navigate("queue", { pkg: state.pkgFilter, record: recId, strategy: state.selectedDraftStrategy });
     } else if (action === "draft-gap") {
@@ -2153,6 +2407,9 @@
       if (isMobileViewport()) {
         inspectorMobileTab = "draft";
         mobileInspectorOpen = true;
+      } else {
+        desktopDrawerTab = "draft";
+        desktopDrawerOpen = true;
       }
       navigate("queue", { pkg: state.pkgFilter, record: recId, strategy: "complete_info" });
     } else if (action === "set-delivery") {
@@ -2268,6 +2525,7 @@
     } else if (action === "jump-kb") {
       const evId = target.getAttribute("data-ev");
       mobileInspectorOpen = false;
+      desktopDrawerOpen = false;
       navigate("kb", { pkg: "ALL", q: evId });
     } else if (action === "bump-rfq") {
       const pkgId = target.getAttribute("data-pkg");
@@ -2444,12 +2702,30 @@
         "info"
       );
       renderAll();
+    } else if (e.target.matches('[data-action="set-stage-filter-select"]')) {
+      state.stageFilter = e.target.value || "ALL";
+      tablePage = 1;
+      renderAll();
+    } else if (e.target.matches('[data-action="set-queue-filter-select"]')) {
+      queueStatusFilter = e.target.value || "ALL";
+      tablePage = 1;
+      renderAll();
+    } else if (e.target.matches('[data-action="set-list-sort-select"]')) {
+      listSortBy = e.target.value || "default";
+      tablePage = 1;
+      renderMainWorkspace();
+    } else if (e.target.matches('[data-action="set-table-pagesize"]')) {
+      const sz = parseInt(e.target.value || "20", 10);
+      tablePageSize = isNaN(sz) ? 20 : sz;
+      tablePage = 1;
+      renderMainWorkspace();
     }
   });
 
   document.addEventListener("input", function (e) {
     if (e.target.id === "global-search-input") {
       globalSearchQuery = e.target.value;
+      tablePage = 1;
       const start = e.target.selectionStart;
       const end = e.target.selectionEnd;
       renderMainWorkspace();
@@ -2534,15 +2810,16 @@
       } else if (mobileDropdownOpen) {
         mobileDropdownOpen = "";
         renderBannerAndHeader();
-      } else if (mobileMenuOpen || mobileInspectorOpen) {
+      } else if (mobileMenuOpen || mobileInspectorOpen || desktopDrawerOpen) {
         mobileMenuOpen = false;
         mobileInspectorOpen = false;
+        desktopDrawerOpen = false;
         renderAll();
       }
     }
   });
 
-  // 监听 Hash 变更与视口尺寸切换（实时响应桌面三栏 <-> 手机待办及移动端禁批）
+  // 监听 Hash 变更与视口尺寸切换（实时响应 PC AntD ProLayout <-> 手机 Vant 模式）
   window.addEventListener("hashchange", applyHashAndRender);
   let resizeTimer = null;
   let lastMobileState = isMobileViewport();
@@ -2554,6 +2831,7 @@
         lastMobileState = nowMobile;
         mobileMenuOpen = false;
         mobileInspectorOpen = false;
+        desktopDrawerOpen = false;
         mobileDropdownOpen = "";
         renderAll();
       }
