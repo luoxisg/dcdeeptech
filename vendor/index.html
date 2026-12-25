@@ -1,43 +1,7 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1677ff" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231677ff'/%3E%3Cstop offset='1' stop-color='%230f766e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-weight='800' font-size='28'%3EVW%3C/text%3E%3C/svg%3E" />
-  <title>采购工作台 · Vendor Sourcing Workbench</title>
-  <link rel="stylesheet" href="./styles.css" />
-</head>
-<body>
-  <!-- 应用顶栏（无演示横幅，桌面 AntD ProLayout / 手机 Vant NavBar + DropdownMenu） -->
-  <header id="app-header" class="app-header"></header>
-
-  <!-- 主布局容器 -->
-  <div id="app-shell" class="app-shell">
-    <aside id="left-sidebar" class="left-sidebar" aria-label="主导航"></aside>
-    <main id="main-workspace" class="main-workspace" tabindex="-1"></main>
-    <aside id="right-inspector" class="right-inspector" aria-label="供应商详情抽屉"></aside>
-  </div>
-
-  <!-- 移动端底部 4-Tab 导航栏 -->
-  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="移动端导航"></nav>
-
-  <!-- 抽屉遮罩 -->
-  <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
-
-  <!-- 全局模态框容器（新增供应商 / 导入导出 / 录入报价 / 确认弹窗 / 数据备份） -->
-  <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
-
-  <!-- 轻提示通知区域 -->
-  <div id="toast-root" class="toast-root" aria-live="polite"></div>
-
-  <!-- 隐藏的 JSON 备份文件导入输入 -->
-  <input id="json-import-file" type="file" accept=".json,application/json" style="display:none" />
-
-  <script src="./i18n.js"></script>
-  <script src="./data.js"></script>
-  <script src="./engine.js"></script>
-  <script src="./charts.js"></script>
-  <script src="./app.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>供应商工作台 · 私有入口</title>
+<style>body{margin:0;background:#f4f7fb;color:#14243b;font:16px/1.6 system-ui,sans-serif;display:grid;min-height:100vh;place-items:center;padding:20px;box-sizing:border-box}main{max-width:470px;width:100%;background:white;border:1px solid #dce4ef;border-radius:20px;padding:25px;box-sizing:border-box;box-shadow:0 12px 40px #20395b12}h1{font-size:25px;margin:0 0 10px}p{margin:8px 0 18px}a,button{font:600 16px system-ui,sans-serif;box-sizing:border-box;display:block;text-align:center;width:100%;border-radius:12px;padding:15px;text-decoration:none;cursor:pointer}a{background:#1977da;color:#fff;border:0}button{margin:12px 0 0;color:#143562;background:#eef4fc;border:1px solid #dce4ef}small{display:block;color:#55657a;margin-top:15px}</style></head>
+<body><main><h1>供应商工作台</h1><p>工作台已迁移至私有登录环境。请使用本人获准的 ChatGPT 账号登录查看完整数据。</p><a href="https://rocky-vendor-private.luoxi.chatgpt.site/" rel="noreferrer">进入私有工作台</a><button id="backup" hidden>备份此设备的旧浏览器记录</button><small id="note"></small></main>
+<script>
+(function(){const b=document.getElementById('backup'),n=document.getElementById('note');let raw=null;try{raw=localStorage.getItem('vendor_workbench_state_v3')}catch(e){}if(raw){b.hidden=false;n.textContent='本机旧记录未自动迁移。需要时先下载 JSON 备份，再在私有工作台导入；请勿公开分享。';b.onclick=function(){const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='vendor-local-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}}})();
+</script></body></html>
