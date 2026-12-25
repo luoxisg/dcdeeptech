@@ -1460,18 +1460,77 @@ table.data-table {
   margin-bottom: 10px;
 }
 
-.confirm-modal-panel {
-  max-width: 440px;
+/* Vant 居中确认弹窗（桌面与移动端统一清晰呈现） */
+.modal-root.is-confirm {
+  align-items: center !important;
+  justify-content: center !important;
 }
 
-.confirm-modal-actions {
+.van-dialog {
+  width: min(320px, 88vw);
+  max-width: 340px;
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  background: #ffffff;
+  text-align: center;
+}
+
+.van-dialog-header {
+  padding: 22px 20px 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #323233;
+}
+
+.van-dialog-message {
+  padding: 12px 20px 22px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #646566;
+  overflow-wrap: anywhere;
+}
+
+.van-dialog-footer {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  border-top: 1px solid #ebedf0;
 }
 
-.confirm-modal-actions .btn {
-  width: 100%;
+.van-dialog-btn {
+  min-height: 48px;
+  border: none;
+  background: #ffffff;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease;
+}
+
+.van-dialog-btn:active {
+  background: #f2f3f5;
+}
+
+.van-dialog-btn + .van-dialog-btn {
+  border-left: 1px solid #ebedf0;
+}
+
+.van-dialog-cancel {
+  color: #323233;
+}
+
+.van-dialog-confirm {
+  color: #1989fa;
+  font-weight: 600;
+}
+
+.van-dialog-confirm.danger {
+  color: #ee0a24;
+  font-weight: 600;
 }
 
 .mobile-optional-fields {
@@ -1495,7 +1554,7 @@ table.data-table {
   display: none;
 }
 
-/* ========================= 响应式断点：平板与手机端移动优先模式 ========================= */
+/* ========================= 响应式断点：平板与手机端 Vant 移动优先模式 ========================= */
 .table-wrap {
   -webkit-overflow-scrolling: touch;
 }
@@ -1526,14 +1585,37 @@ table.data-table {
 }
 
 @media (max-width: 960px) {
+  /* Vant 设计体系语义变量（仅作用于移动端，保持桌面端零回归） */
   :root {
-    --mobile-nav-height: 64px;
+    --mobile-nav-height: 60px;
+    --bg-canvas: #f7f8fa;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f7f8fa;
+    --bg-muted: #f2f3f5;
+    --text-primary: #323233;
+    --text-secondary: #646566;
+    --text-muted: #969799;
+    --border-light: #ebedf0;
+    --border-strong: #dcdee0;
+    --accent: #1989fa;
+    --accent-hover: #0570db;
+    --accent-soft: #eef6ff;
+    --accent-border: #c6e2ff;
+    --success: #07c160;
+    --success-soft: #edfbf3;
+    --success-border: #b7ebce;
+    --warning: #ed6a0c;
+    --warning-soft: #fffbe8;
+    --warning-border: #ffe6ba;
+    --danger: #ee0a24;
+    --danger-soft: #fff1f0;
+    --danger-border: #ffccc7;
   }
 
   .app-shell {
     grid-template-columns: minmax(0, 1fr);
     min-height: auto;
-    padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 20px);
+    padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 18px);
   }
 
   /* 防止长文本/代码块撑破移动视口 */
@@ -1550,6 +1632,9 @@ table.data-table {
 
   .card {
     padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #ebedf0;
+    box-shadow: 0 1px 4px rgba(100, 101, 102, 0.05);
   }
 
   .card + .card {
@@ -1560,27 +1645,47 @@ table.data-table {
     padding: 10px 12px;
   }
 
+  .badge {
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-weight: 600;
+  }
+
   .view-header {
     margin-bottom: 10px;
     gap: 8px;
   }
 
-  /* P0-2：单行极简可关闭顶部状态条，彻底释放首屏 */
+  /* Vant NoticeBar：柔和暖色单行可关闭通告栏 */
   .demo-banner {
     position: relative;
     top: auto;
     min-height: 44px;
-    padding: 0 2px 0 10px;
-    font-size: 11.5px;
-    border-bottom-width: 1px;
+    padding: 0 2px 0 12px;
+    font-size: 12px;
+    background: #fffbe8;
+    color: #ed6a0c;
+    border-bottom: 1px solid #fbe6c2;
   }
 
-  .demo-banner-mobile {
+  .van-notice-bar {
     width: 100%;
     display: flex;
     align-items: center;
     gap: 7px;
     min-width: 0;
+  }
+
+  .van-notice-icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    color: #ed6a0c;
+  }
+
+  .van-notice-icon svg {
+    width: 15px;
+    height: 15px;
   }
 
   .demo-banner-compact-text {
@@ -1589,7 +1694,8 @@ table.data-table {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: #e2e8f0;
+    color: #ed6a0c;
+    font-weight: 500;
   }
 
   .banner-dismiss-btn {
@@ -1598,8 +1704,8 @@ table.data-table {
     min-height: 44px;
     border: none;
     background: transparent;
-    color: #cbd5e1;
-    font-size: 15px;
+    color: #ed6a0c;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
@@ -1607,25 +1713,32 @@ table.data-table {
     justify-content: center;
   }
 
-  /* P0-2 & P1-4：去重精简双行吸顶顶栏（无重复汉堡键） */
+  /* Vant 单行 NavBar (48px) + Vant DropdownMenu 下拉筛选条 (44px) = 92px 极简吸顶 */
   .app-header {
     position: sticky;
     top: 0;
     z-index: 50;
     min-height: auto;
-    padding: 6px 10px;
+    padding: 0;
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
+    gap: 0;
+    background: #ffffff;
+    border-bottom: none;
+    box-shadow: 0 2px 10px rgba(100, 101, 102, 0.07);
   }
 
-  .header-top-row {
+  .van-nav-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     width: 100%;
     min-width: 0;
+    min-height: 48px;
+    padding: 2px 12px;
+    border-bottom: 1px solid #ebedf0;
+    background: #ffffff;
   }
 
   .header-brand {
@@ -1636,14 +1749,18 @@ table.data-table {
   }
 
   .brand-mark {
-    width: 30px;
-    height: 30px;
-    font-size: 13px;
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
     border-radius: 8px;
+    background: linear-gradient(135deg, #1989fa, #07c160);
+    box-shadow: none;
   }
 
   .brand-title {
-    font-size: 15px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #323233;
   }
 
   .brand-subtitle {
@@ -1657,17 +1774,24 @@ table.data-table {
     flex-shrink: 0;
   }
 
-  .header-quick-actions .btn-sm {
+  .van-nav-detail-btn {
     min-height: 44px;
     min-width: 44px;
-    padding: 0 12px;
+    padding: 0 13px;
     font-size: 13px;
+    border-radius: 999px;
+    background: #eef6ff;
+    border: 1px solid #c6e2ff;
+    color: #1989fa;
+    font-weight: 600;
   }
 
   .lang-toggle {
-    gap: 2px;
+    gap: 0;
     padding: 0;
-    border-radius: 8px;
+    border-radius: 999px;
+    border-color: #ebedf0;
+    background: #f7f8fa;
   }
 
   .lang-toggle button {
@@ -1675,41 +1799,147 @@ table.data-table {
     min-width: 44px;
     padding: 0 8px;
     font-size: 13px;
-    border-radius: 6px;
+    border-radius: 999px;
   }
 
-  .header-pkg-row {
+  /* Vant DropdownMenu 下拉菜单条与面板 */
+  .van-dropdown-wrap {
+    position: relative;
     width: 100%;
-    min-width: 0;
   }
 
-  .pkg-switcher {
+  .van-dropdown-bar {
     display: flex;
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    justify-content: flex-start;
-    gap: 4px;
-    padding: 2px;
+    align-items: stretch;
+    height: 44px;
+    background: #ffffff;
+    border-bottom: 1px solid #ebedf0;
   }
 
-  .pkg-switcher::-webkit-scrollbar {
-    display: none;
-  }
-
-  .pkg-tab {
-    flex: 0 0 auto;
+  .van-dropdown-trigger {
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 44px;
-    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 8px;
     font-size: 13px;
+    font-weight: 500;
+    color: #323233;
+    cursor: pointer;
+    position: relative;
   }
 
-  /* P0-2：移入“更多”抽屉的工作台控制区 */
+  .van-dropdown-trigger + .van-dropdown-trigger::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 1px;
+    background: #ebedf0;
+  }
+
+  .van-dropdown-trigger.open,
+  .van-dropdown-trigger.filtered {
+    color: #1989fa;
+    font-weight: 600;
+  }
+
+  .van-dropdown-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .van-dropdown-caret {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .van-dropdown-caret svg {
+    width: 13px;
+    height: 13px;
+    transition: transform 0.18s ease;
+  }
+
+  .van-dropdown-trigger.open .van-dropdown-caret svg {
+    transform: rotate(180deg);
+  }
+
+  .van-dropdown-backdrop {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 92px;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 48;
+  }
+
+  .van-dropdown-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 44px;
+    z-index: 49;
+    background: #ffffff;
+    max-height: 60vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  }
+
+  .van-dropdown-option {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    border: none;
+    border-bottom: 1px solid #f2f3f5;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 14px;
+    color: #323233;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .van-dropdown-option:last-child {
+    border-bottom: none;
+  }
+
+  .van-dropdown-option.selected {
+    color: #1989fa;
+    font-weight: 600;
+    background: #f8fbff;
+  }
+
+  .van-check-icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    color: #1989fa;
+  }
+
+  .van-check-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Vant 风格“更多”抽屉控制区 */
   .drawer-tools-card {
-    background: var(--bg-subtle);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-md);
+    background: #f7f8fa;
+    border: 1px solid #ebedf0;
+    border-radius: 12px;
     padding: 10px;
   }
 
@@ -1718,6 +1948,7 @@ table.data-table {
     min-height: 44px;
     padding: 8px 10px;
     font-size: 16px;
+    border-radius: 8px;
   }
 
   .drawer-tools-actions {
@@ -1729,9 +1960,10 @@ table.data-table {
   .drawer-tools-actions .btn {
     width: 100%;
     min-height: 44px;
+    border-radius: 999px;
   }
 
-  /* P1-3：移动端严格 44px 触控目标 + 16px 输入字号防 iOS 缩放 */
+  /* P1-3：移动端严格 44px 触控目标 + Vant 胶囊搜索框 + 16px 防 iOS 缩放 */
   input,
   select,
   textarea,
@@ -1751,10 +1983,28 @@ table.data-table {
   .input,
   .select {
     padding: 9px 12px;
+    border-radius: 8px;
+    border-color: #dcdee0;
+  }
+
+  .search-bar-wrap {
+    margin-bottom: 10px;
   }
 
   .search-input {
     padding: 9px 44px 9px 36px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #ebedf0;
+    box-shadow: 0 1px 3px rgba(100, 101, 102, 0.04);
+  }
+
+  .search-count-pill {
+    background: #eef6ff;
+    color: #1989fa;
+    border-color: #d6e8ff;
+    font-size: 12px;
+    padding: 6px 10px;
   }
 
   .search-clear-btn {
@@ -1768,6 +2018,7 @@ table.data-table {
   .textarea {
     padding: 10px 12px;
     line-height: 1.5;
+    border-radius: 8px;
   }
 
   .main-workspace .btn,
@@ -1776,25 +2027,26 @@ table.data-table {
   .left-sidebar .btn {
     min-height: 44px;
     min-width: 44px;
-    padding: 8px 12px;
+    padding: 8px 14px;
     font-size: 13px;
-    border-radius: 8px;
+    border-radius: 999px;
   }
 
   .main-workspace .btn-xs,
   .right-inspector .btn-xs {
     min-height: 44px;
     min-width: 44px;
-    padding: 8px 11px;
+    padding: 8px 12px;
     font-size: 12.5px;
-    border-radius: 8px;
+    border-radius: 999px;
   }
 
   .pill-btn,
   .seg-tab,
   .strategy-btn,
   .evidence-chip,
-  .mobile-optional-summary {
+  .mobile-optional-summary,
+  .van-tab {
     min-height: 44px;
   }
 
@@ -1803,19 +2055,27 @@ table.data-table {
     font-size: 13px;
   }
 
+  .seg-tabs {
+    border-radius: 999px;
+    background: #ebedf0;
+  }
+
   .seg-tab {
-    padding: 8px 6px;
+    padding: 8px 8px;
     font-size: 13px;
+    border-radius: 999px;
   }
 
   .evidence-chip {
     padding: 8px 12px;
     font-size: 12.5px;
+    border-radius: 999px;
   }
 
   .strategy-btn {
     padding: 8px 6px;
     font-size: 12.5px;
+    border-radius: 8px;
   }
 
   /* 左侧抽屉 */
@@ -1858,27 +2118,36 @@ table.data-table {
     min-height: 44px;
     padding: 0 12px;
     flex-shrink: 0;
+    border: none;
+    background: #f7f8fa;
+    color: #646566;
   }
 
   .nav-item {
     min-height: 44px;
     padding: 10px 12px;
     font-size: 14px;
+    border-radius: 10px;
   }
 
-  /* P1-6：移动端详情抽屉：顶部分段标签 + 中部滚动 + 底部拇指固定操作栏 */
+  /* Vant 圆角底部弹出层 (Popup Bottom Sheet) + 下划线 Tabs + 底部 ActionBar */
   .right-inspector {
     position: fixed;
+    left: 0;
     right: 0;
-    top: 0;
+    top: auto;
     bottom: 0;
-    width: min(94vw, 420px);
-    height: 100vh;
-    height: 100dvh;
+    width: 100%;
+    height: 86vh;
+    height: 86dvh;
+    max-height: 86dvh;
     z-index: 85;
-    transform: translateX(100%);
-    transition: transform 0.22s ease;
-    box-shadow: var(--shadow-lg);
+    border-left: none;
+    border-radius: 16px 16px 0 0;
+    background: #ffffff;
+    transform: translateY(100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.16);
     padding: 0;
     display: flex;
     flex-direction: column;
@@ -1887,7 +2156,22 @@ table.data-table {
   }
 
   .right-inspector.open {
-    transform: translateX(0);
+    transform: translateY(0);
+  }
+
+  .van-sheet-handle {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 2px;
+    background: #ffffff;
+  }
+
+  .van-sheet-handle span {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: #dcdee0;
   }
 
   .inspector-header-bar {
@@ -1896,9 +2180,9 @@ table.data-table {
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
-    background: var(--bg-surface);
-    padding: 10px 12px 8px;
-    border-bottom: 1px solid var(--border-light);
+    background: #ffffff;
+    padding: 6px 14px 10px;
+    border-bottom: 1px solid #f2f3f5;
   }
 
   .inspector-title-col {
@@ -1907,8 +2191,9 @@ table.data-table {
   }
 
   .inspector-company-title {
-    font-size: 15px;
+    font-size: 15.5px;
     line-height: 1.3;
+    color: #323233;
     overflow: hidden;
     text-overflow: ellipsis;
     display: -webkit-box;
@@ -1916,9 +2201,45 @@ table.data-table {
     -webkit-box-orient: vertical;
   }
 
-  .inspector-tabs {
+  /* Vant 下划线标签页 */
+  .van-tabs {
     flex-shrink: 0;
-    margin: 8px 12px 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: #ffffff;
+    border-bottom: 1px solid #ebedf0;
+    padding: 0 8px;
+  }
+
+  .van-tab {
+    position: relative;
+    border: none;
+    background: transparent;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #646566;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+
+  .van-tab.active {
+    color: #323233;
+    font-weight: 700;
+  }
+
+  .van-tab.active::after {
+    content: "";
+    position: absolute;
+    left: 26%;
+    right: 26%;
+    bottom: 0;
+    height: 3px;
+    border-radius: 999px;
+    background: #1989fa;
   }
 
   .inspector-body-scroll {
@@ -1926,24 +2247,72 @@ table.data-table {
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 12px;
+    padding: 12px 14px 16px;
+    background: #f7f8fa;
   }
 
-  .inspector-sticky-actions {
+  .inspector-body-scroll .inspector-section {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #ebedf0;
+    margin-bottom: 0;
+  }
+
+  .inspector-body-scroll .kv-list {
+    gap: 0;
+  }
+
+  .inspector-body-scroll .kv-k,
+  .inspector-body-scroll .kv-v {
+    padding: 7px 0;
+    border-bottom: 1px solid #f2f3f5;
+  }
+
+  /* Vant 底部固定 ActionBar（左轻操作 + 右胶囊主按钮） */
+  .van-action-bar {
     flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-    background: var(--bg-surface);
-    border-top: 1px solid var(--border-light);
-    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+    background: #ffffff;
+    border-top: 1px solid #ebedf0;
   }
 
-  .inspector-sticky-actions .btn {
+  .van-action-bar .van-action-ghost {
+    flex: 0 1 auto;
+    padding: 0 12px;
+    font-size: 12.5px;
+    border-radius: 999px;
+  }
+
+  .van-action-bar .van-action-cta {
     flex: 1 1 0;
-    padding: 8px 6px;
-    font-size: 13px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1989fa, #1d4ed8);
+    border-color: transparent;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0 14px;
+  }
+
+  .van-action-bar .van-action-cta.btn-warning {
+    background: linear-gradient(90deg, #ff976a, #ed6a0c);
+    color: #ffffff;
+  }
+
+  .van-action-bar .van-action-pill-left {
+    flex: 1 1 0;
+    border-radius: 999px 0 0 999px;
+    margin-right: -8px;
+    padding: 0 10px;
+  }
+
+  .van-action-bar .van-action-pill-right {
+    flex: 1 1 0;
+    border-radius: 0 999px 999px 0;
+    padding: 0 10px;
   }
 
   .main-workspace {
@@ -1951,16 +2320,20 @@ table.data-table {
   }
 
   .view-title {
-    font-size: 18px;
+    font-size: 17px;
+    font-weight: 700;
   }
 
   .kpi-grid {
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   .kpi-card {
     padding: 10px 11px;
+    border-radius: 10px;
+    border-color: #ebedf0;
+    box-shadow: none;
   }
 
   .kpi-value {
@@ -1970,6 +2343,7 @@ table.data-table {
   .stage-card {
     padding: 9px 10px;
     gap: 3px;
+    border-radius: 10px;
   }
 
   .stage-count {
@@ -1981,7 +2355,7 @@ table.data-table {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* P1-1：高密度紧凑移动端列表与卡片 */
+  /* Vant 高密度紧凑业务卡片 + 细分隔线操作底栏 */
   .mobile-record-list {
     display: flex;
     flex-direction: column;
@@ -1995,28 +2369,31 @@ table.data-table {
   .todo-card {
     padding: 10px 12px;
     gap: 4px;
+    border-radius: 12px;
+    border-color: #ebedf0;
+    box-shadow: 0 1px 4px rgba(100, 101, 102, 0.05);
   }
 
   .mobile-record-card,
   .mobile-compare-card,
   .mobile-arm-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-md);
+    background: #ffffff;
+    border: 1px solid #ebedf0;
+    border-radius: 12px;
     padding: 10px 12px;
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 1px 4px rgba(100, 101, 102, 0.05);
     cursor: pointer;
     transition: border-color 0.15s ease, background 0.15s ease;
   }
 
   .mobile-arm-card {
     cursor: default;
-    background: var(--bg-subtle);
+    background: #f7f8fa;
   }
 
   .mobile-record-card.selected,
   .mobile-compare-card.selected {
-    border-color: var(--accent);
+    border-color: #1989fa;
     background: #f8fbff;
   }
 
@@ -2025,6 +2402,12 @@ table.data-table {
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+
+  .card-action-row {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f2f3f5;
   }
 
   .card-action-row .btn {
@@ -2049,10 +2432,10 @@ table.data-table {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scroll-snap-type: x proximity;
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    box-shadow: var(--shadow-sm);
+    border: 1px solid #ebedf0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(100, 101, 102, 0.05);
   }
 
   .mobile-compare-matrix {
@@ -2064,8 +2447,8 @@ table.data-table {
   }
 
   .mobile-compare-matrix thead th {
-    background: var(--bg-subtle);
-    border-bottom: 2px solid var(--border-light);
+    background: #f7f8fa;
+    border-bottom: 1.5px solid #ebedf0;
   }
 
   .matrix-sticky-col {
@@ -2075,14 +2458,14 @@ table.data-table {
     width: 76px;
     min-width: 76px;
     max-width: 76px;
-    background: var(--bg-subtle);
-    border-right: 1.5px solid var(--border-strong);
-    border-bottom: 1px solid var(--border-light);
+    background: #f7f8fa;
+    border-right: 1px solid #dcdee0;
+    border-bottom: 1px solid #ebedf0;
     padding: 8px 6px;
     text-align: left;
     font-size: 11px;
-    font-weight: 700;
-    color: var(--text-secondary);
+    font-weight: 600;
+    color: #646566;
     vertical-align: top;
   }
 
@@ -2091,12 +2474,12 @@ table.data-table {
     min-width: 144px;
     max-width: 156px;
     padding: 8px 9px;
-    border-right: 1px solid var(--border-light);
-    border-bottom: 1px solid var(--border-light);
+    border-right: 1px solid #ebedf0;
+    border-bottom: 1px solid #ebedf0;
     vertical-align: top;
     text-align: left;
     scroll-snap-align: start;
-    background: var(--bg-surface);
+    background: #ffffff;
   }
 
   .matrix-vendor-col.selected {
@@ -2107,7 +2490,7 @@ table.data-table {
     font-size: 12.5px;
     font-weight: 700;
     line-height: 1.3;
-    color: var(--text-primary);
+    color: #323233;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -2128,8 +2511,8 @@ table.data-table {
   }
 
   .mobile-arm-metric {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-light);
+    background: #ffffff;
+    border: 1px solid #ebedf0;
     border-radius: 8px;
     padding: 8px;
   }
@@ -2138,10 +2521,10 @@ table.data-table {
     display: block;
     font-size: 13px;
     font-variant-numeric: tabular-nums;
-    color: var(--text-primary);
+    color: #323233;
   }
 
-  /* 移动端底部栏 */
+  /* Vant Tabbar 底部标签栏 */
   .mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -2150,11 +2533,11 @@ table.data-table {
     right: 0;
     bottom: 0;
     min-height: var(--mobile-nav-height);
-    background: var(--bg-surface);
-    border-top: 1px solid var(--border-light);
+    background: #ffffff;
+    border-top: 1px solid #ebedf0;
     z-index: 70;
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    box-shadow: none;
   }
 
   .mobile-nav-btn {
@@ -2164,32 +2547,33 @@ table.data-table {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     min-height: 48px;
     font-size: 11px;
-    font-weight: 600;
-    color: var(--text-secondary);
+    font-weight: 500;
+    color: #646566;
     cursor: pointer;
     position: relative;
   }
 
   .mobile-nav-btn.active {
-    color: var(--accent);
+    color: #1989fa;
+    font-weight: 600;
   }
 
   .mobile-nav-btn svg {
-    width: 20px;
-    height: 20px;
+    width: 21px;
+    height: 21px;
   }
 
   .mobile-nav-dot {
     position: absolute;
-    top: 3px;
-    right: calc(50% - 17px);
-    background: var(--danger);
-    color: #fff;
+    top: 2px;
+    right: calc(50% - 18px);
+    background: #ee0a24;
+    color: #ffffff;
     font-size: 10px;
-    line-height: 1.3;
+    line-height: 1.35;
     padding: 0 5px;
     border-radius: 999px;
     font-weight: 700;
@@ -2209,7 +2593,7 @@ table.data-table {
 
   .modal-panel {
     max-height: 90dvh;
-    border-radius: var(--radius-lg);
+    border-radius: 16px;
     padding: 16px;
   }
 
