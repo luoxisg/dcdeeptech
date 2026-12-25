@@ -1,20 +1,17 @@
 /* ==========================================================================
-   正式供应商实查数据工厂（2026-12-24：STI线缆 14 / SIT装盒扫码 47去重 / SKTes 22）
-   来源：JM项目记录/Gmail实查（vendors.json，共 83 条去重实查记录）
+   正式供应商实查数据工厂（2026-12-25：线缆 14 / 装盒扫码 47 / 笔电外观检测 22 / DeepFamily数字化 58）
+   来源：项目记录 & Gmail 实查（共 141 条去重实查记录，已脱敏终端客户名称）
    ========================================================================== */
 (function (global) {
   "use strict";
 
-  // 参考折算汇率（用于多币种报价统一折算 SGD 对比）
   const DEMO_FX_TO_SGD = {
-  "SGD": 1.0,
+  "SGD": 1,
   "USD": 1.34,
   "EUR": 1.46,
   "CNY": 0.186
 };
-
-  // 数据基准日期
-  const DEMO_TODAY = "2026-12-24";
+  const DEMO_TODAY = "2026-12-25";
 
   function createInitialState() {
     return {
@@ -85,7 +82,15 @@
             "en": "8 shortlisted pending IPC-620 cert copies; 2 rejected, 4 cancelled"
           }
         }
-      ]
+      ],
+      "techSpecs": {
+        "zh": "1) 采购规模：26 条定制工业控制与传感器线束/套，月需求量约 100 套/月（长期批次供货）。\n2) 工艺与质量标准：严格执行 IPC/WHMA-A-620 Class 2 标准；出厂须 100% 完成导通、绝缘与耐压测试并附检测记录；线材符合 UL758 / RoHS 2.0 / VW-1 阻燃。",
+        "en": "1) Volume: 26 custom industrial control & sensor cable assemblies per set, ~100 sets/month recurring.\n2) Quality Standard: IPC/WHMA-A-620 Class 2; 100% continuity & Hi-Pot testing with test logs; UL758 / RoHS 2.0 / VW-1 compliant."
+      },
+      "solutionPlan": {
+        "zh": "按 BOM 图纸全包定制（含原厂指定或等效认证接插件、独立防静电标签分装），首轮先提供样品打样验证后转月度批量交付（DDP 新加坡）。",
+        "en": "Build-to-print turnkey harness assembly per BOM drawings (original/equivalent certified connectors, individual ESD labeled bagging), sample pilot before monthly DDP Singapore batches."
+      }
     },
     {
       "id": "PKG-CAR",
@@ -153,18 +158,26 @@
             "en": "2026-12-24 diagram resend to 27 vendors; 22 replied/quoted/closed"
           }
         }
-      ]
+      ],
+      "techSpecs": {
+        "zh": "1) 应用场景与节拍：医院/社区药房小批量柔性包装（无泡罩成型），低速稳定运行 5–15 盒/分钟，每盒装入 10 板药板（数量可调），支持多盒型（盒A 约 150×69×55mm / 盒B 约 120×100×19mm）快速换型。\n2) 严苛场地约束：单站整机占地面积 ≤ 2m × 2m（新加坡 230V/50Hz）。",
+        "en": "1) Scenario & Speed: Hospital/community pharmacy small-batch flexible cartoning (no blister forming), 5–15 cartons/min, 10 blisters/carton adjustable, multi-box sizes (Box A ~150×69×55mm / Box B ~120×100×19mm).\n2) Footprint Cap: Each station ≤ 2m × 2m floor space (Singapore 230V/50Hz)."
+      },
+      "solutionPlan": {
+        "zh": "分两包独立成站（可分置两间房，无需整线刚性连体，可单报一包或两包合报）：\n- 包A（装盒站）：人工放药板入料仓/托盘可接受 → 自动计数、开盒、装盒、封盒。\n- 包B（贴标读码站）：Zebra 打印引擎（ZE500 类）即打即贴药品条码标签 → 在线视觉/扫码校验 → 读码失败/无码自动 NG 剔除与计数报警。",
+        "en": "Split into 2 standalone stations (can operate in separate rooms; quote Pkg A, Pkg B, or both):\n- Package A (Cartoning): Manual tray loading acceptable -> auto counting, carton erecting, loading & closing.\n- Package B (Print-Apply & Scan): Zebra print engine (ZE500 class) print-and-apply -> inline barcode verification -> auto NG reject & alarm."
+      }
     },
     {
       "id": "PKG-VIS",
       "code": "VIS",
       "name": {
-        "zh": "SKTes 视觉检测",
-        "en": "SKTes Laptop"
+        "zh": "笔电外观检测",
+        "en": "Laptop Visual Inspection"
       },
       "fullName": {
-        "zh": "SKTes Laptop 外观检测（ADE第一台+BC第二台+机柜 · 11-17寸 · 45s）",
-        "en": "SKTes Laptop Inspection (ADE+BC+Cabinet · 11-17\" · 45s Cycle)"
+        "zh": "笔记本电脑六面外观视觉检测整机（首台样机 + 后续量产 · 11–17寸 · ≤45s/台）",
+        "en": "Laptop 6-Sided Cosmetic Visual Inspection System (1st Turnkey Unit + Mass Production · 11–17\" · ≤45s/unit)"
       },
       "currentVersion": "Rev.2",
       "budgetSgd": 50000,
@@ -213,7 +226,90 @@
             "en": "Zolix met (schedule pending); Wise Optics draft quote; 8 follow-ups via email+WeChat"
           }
         }
-      ]
+      ],
+      "techSpecs": {
+        "zh": "1) 兼容尺寸与产能：适配 11–17 寸笔记本电脑（支持多尺寸快速调节/换型），整机检测节拍 ≤ 45 秒/台；先做 1 台成品样机，验收后推进后续量产。\n2) 工位与结构划分（双机台 + 控制机柜）：\n   - 第一台（A/D/E 面检测机）：检测 A 面（顶盖）、D 面（底面）、E 面（四周侧边与接口边缘）；含安全联锁防护门、柔性夹爪夹持、线扫相机匀速移动扫描（工件静止，明场/暗场分离打光）及短边水平轴 180° 自动翻转机构。\n   - 第二台（B/C 面检测机）：开盖状态下检测 B 面（屏幕面）与 C 面（键盘/掌托面）划痕、磕碰、异物与字符外观缺陷。\n   - 配套控制机柜：工控机、PLC/运动控制、电气安全联锁及检测分级报告输出（符合新加坡 230V/50Hz 用电与 CE 安全规范）。",
+        "en": "1) Size & Takt Time: Compatible with 11–17\" laptops (quick size adjustment), cycle time ≤ 45s/unit; 1st turnkey unit first, followed by volume production.\n2) Station Architecture (2 Inspection Units + Control Cabinet):\n   - Unit 1 (A/D/E Surfaces): Inspects A (top lid), D (bottom base), and E (4 side edges/ports); includes safety-interlocked enclosure, soft gripper clamping, moving line-scan camera carriage (stationary workpiece, bright/dark-field lighting), and 180° horizontal short-axis flip mechanism.\n   - Unit 2 (B/C Surfaces): Open-lid cosmetic inspection of B (display) and C (keyboard/palmrest).\n   - Control Cabinet: IPC, motion/PLC control, safety interlock, and defect grading report output (Singapore 230V/50Hz & CE)."
+      },
+      "solutionPlan": {
+        "zh": "【合作分工与报价方式】\n- 我方（新加坡视觉团队）提供：核心工业相机、镜头与光源选型及供货（含光学成像验证标准）。\n- 贵司（合作方）负责：整机精密机械结构与外罩设计制造（含 180° 翻转/柔性夹持治具）、运动控制与电气机柜集成、上位机控制/采图软件联动及整机出厂 FAT 联调。\n- 报价口径：支持整机总包报价，也支持按「第一台(ADE) / 第二台(BC) / 控制机柜 / 上位机软件」分模块拆项报价。",
+        "en": "[Scope Split & Quoting Model]\n- Buyer (SG Vision Team) supplies: Industrial cameras, lenses, and lighting hardware + optical imaging spec.\n- Partner (Supplier) delivers: Mechanical structure & enclosure (180° flip + soft clamping fixture), motion/electrical control cabinet, host control/acquisition software integration, and turnkey FAT commissioning.\n- Quoting: Modular itemized breakdown (Unit 1 ADE / Unit 2 BC / Control Cabinet / Host Software) preferred."
+      }
+    },
+    {
+      "id": "PKG-DF",
+      "code": "DF",
+      "name": {
+        "zh": "DeepFamily 数字化",
+        "en": "DeepFamily Digitisation"
+      },
+      "fullName": {
+        "zh": "DeepFamily Case A 数字化采集（A扫描 / B音视频 / C电子文件 / D实物摄影 · 新加坡本地）",
+        "en": "DeepFamily Case A Digitisation (Pkg A Scan / B AV / C Files / D Photo · SG Local)"
+      },
+      "currentVersion": "Rev.2",
+      "budgetSgd": 50000,
+      "deadline": "2027-01-20",
+      "owner": {
+        "zh": "DeepFamily 项目组",
+        "en": "DeepFamily Team"
+      },
+      "mustCriteria": [
+        {
+          "id": "M-DF-1",
+          "label": {
+            "zh": "100% 新加坡本地处理（原件与数据不出境）",
+            "en": "100% Singapore Local Processing (No Overseas Transfer)"
+          }
+        },
+        {
+          "id": "M-DF-2",
+          "label": {
+            "zh": "签署 NDA / PDPA 合规及监管链（Chain-of-Custody）",
+            "en": "NDA / PDPA Compliance & Chain-of-Custody"
+          }
+        },
+        {
+          "id": "M-DF-3",
+          "label": {
+            "zh": "支持付费小样试点（Paid Pilot）及分档单价",
+            "en": "Paid Pilot Supported & Tiered Unit Pricing"
+          }
+        },
+        {
+          "id": "M-DF-4",
+          "label": {
+            "zh": "满足非破坏扫描 / FADGI 600ppi TIFF 或 RAW+TIFF 规范",
+            "en": "Non-Destructive / FADGI 600ppi TIFF or RAW+TIFF Spec"
+          }
+        }
+      ],
+      "revisionHistory": [
+        {
+          "version": "Rev.2",
+          "date": "2026-12-25",
+          "note": {
+            "zh": "58 家新加坡名单整理完毕；邮件发 29 家（退信 2），WhatsApp 待发 24 家；实质回复 5 家（A 包 3 家 + D 包 2 家），暂未收正式报价",
+            "en": "58 SG vendors tracked; 29 emailed (2 bounced), 24 WA pending; 5 substantive replies (3 Pkg A + 2 Pkg D), no formal quotes yet"
+          }
+        },
+        {
+          "version": "Rev.1",
+          "date": "2026-12-20",
+          "note": {
+            "zh": "发布 DeepFamily Case A 数字化询价表 v1/v2（A/B/C/D 四包）",
+            "en": "Issued DeepFamily Case A Digitisation RFQ v1/v2 (Packages A–D)"
+          }
+        }
+      ],
+      "techSpecs": {
+        "zh": "1) Case A 预计总量级（最终以 Step Zero 清点为准）：历史照片 10,000–15,000 张（600ppi 冷光源 TIFF 母本 + JPEG）、老报纸约 300 页、历史文件约 1,600 页、装订书籍/家谱约 4,000 页（书托非破坏性不拆脊扫描）、模拟音视频约 40h 音频 + 80h 视频、电子文件约 200,000 份、家族珍贵实物约 25 件（每件 6 角度含铭文微距、色卡与比例尺，RAW+TIFF+JPEG）。\n2) 安全与合规硬指标：100% 新加坡境内本地作业（原件及数据严禁出境），开工前签署 NDA 并符合新加坡 PDPA 与交接监管链（Chain-of-Custody）。",
+        "en": "1) Case A Estimated Volume (subject to Step Zero audit): 10,000–15,000 vintage photos (600ppi cold-LED TIFF + JPEG), ~300 newspaper pages, ~1,600 historical document pages, ~4,000 bound book/genealogy pages (non-destructive cradle scan), ~40h audio + ~80h video, ~200,000 electronic files, ~25 fragile family artifacts (on-site, 6 views incl. macro & color/scale target, RAW+TIFF+JPEG).\n2) Compliance: 100% local processing in Singapore (no overseas transfer), NDA + PDPA + strict chain-of-custody."
+      },
+      "solutionPlan": {
+        "zh": "分 A/B/C/D 四包专业分包询价，均采用「先付费小样试点（Paid Pilot）验收质量 → 再签全量批次，按分档单价结算、不预设绑定总量」：\n- A 包：纸质与照片档案数字化扫描（20 家候选，已回 3 家）\n- B 包：音视频磁带/胶片数字化转录与修复（14 家候选）\n- C 包：历史电子介质提取、去重整理与元数据归档（12 家候选）\n- D 包：上门实物高精摄影（12 家候选，已回 2 家，原件不出门）",
+        "en": "Divided into 4 specialist packages (A–D), all following 'Paid Pilot first -> Full Batch with tiered unit rates (no binding volume commitment)':\n- Package A: Archival photo/document/book/newspaper scanning\n- Package B: Analog audio/video transfer, transcription & restoration\n- Package C: Legacy electronic media extraction, deduplication & indexing\n- Package D: On-site heritage object photography (originals stay on premises)"
+      }
     }
   ],
   "records": [
@@ -3619,6 +3715,2500 @@
         "zh": "状态：58有效/实质回复2/自动1；范围：ADE第一台+BC第二台+机柜,11-17寸,45s；29家上市公司邮箱多为IR/董办已放弃邮件渠道;27家中小厂12-24简化二次邮件;2封退信marketing@bgssai.com/service@chinambs.net;一家645812504@qq.com回复已加微信",
         "en": "状态：58有效/实质回复2/自动1；范围：ADE第一台+BC第二台+机柜,11-17寸,45s；29家上市公司邮箱多为IR/董办已放弃邮件渠道;27家中小厂12-24简化二次邮件;2封退信marketing@bgssai.com/service@chinambs.net;一家645812504@qq.com回复已加微信"
       }
+    },
+    {
+      "id": "REC-DF-01",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Micrographics Data Pte Ltd",
+        "en": "Micrographics Data Pte Ltd"
+      },
+      "contactName": {
+        "zh": "Kelvin Ong",
+        "en": "Kelvin Ong"
+      },
+      "contactEmail": "kelvin@micrographicsdata.com",
+      "phone": "+65 6472 7255",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://www.micrographicsdata.com",
+      "scope": "[A 扫描] Archival & Book Scanning · Bound/rare books, fragile manuscripts, microfilm, TIFF/PDF-A",
+      "score": "T1",
+      "rawStatus": "Replied — substantive",
+      "status": "chatting",
+      "stage": "S3",
+      "deliveryStatus": "confirmed",
+      "replyType": "substantive",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "A包主力候选（1989成立，政府/档案馆客户，FADGI/Metamorfoze）。Kelvin Ong 已回复愿签 NDA/PDPA 及付费试点，提议 2027-01-05 11:00 开 Teams 会。",
+        "en": "[Replied — substantive] Kelvin Ong replied 21 Dec; NDA/PDPA and paid pilot possible; Teams proposed 5 Jan 2027, 11:00. No quote yet."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-01",
+          "date": "2026-12-25",
+          "text": "A包主力候选（1989成立，政府/档案馆客户，FADGI/Metamorfoze）。Kelvin Ong 已回复愿签 NDA/PDPA 及付费试点，提议 2027-01-05 11:00 开 Teams 会。"
+        }
+      ],
+      "nextFollowUpDate": "2027-01-05",
+      "nextFollowUpNote": "Teams 询价会（11:00 SGT）：确认 A 包照片/文件/书籍/报纸分档单价、付费试点价、工期与交付规范",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-02",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Iron Mountain Singapore",
+        "en": "Iron Mountain Singapore"
+      },
+      "contactName": {
+        "zh": "Lin Xiang",
+        "en": "Lin Xiang"
+      },
+      "contactEmail": "lin.xiang@ironmountain.com",
+      "phone": "+65 6037 3855",
+      "wechat": "+65 6028 6511",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://www.ironmountain.com.sg",
+      "scope": "[A 扫描] Enterprise Document Scanning · High-volume scanning, chain-of-custody, SG vault",
+      "score": "T1",
+      "rawStatus": "Replied — substantive",
+      "status": "chatting",
+      "stage": "S3",
+      "deliveryStatus": "confirmed",
+      "replyType": "substantive",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "A包备选比价（全球记录管理集团）。Lin Xiang 已回复愿会前签 NDA 并约 1 月办公室会，已请对方先给初步估价区间。",
+        "en": "[Replied — substantive] Lin Xiang replied; willing to sign NDA before meeting; January office meeting proposed. No preliminary estimate/quote yet."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-02",
+          "date": "2026-12-25",
+          "text": "A包备选比价（全球记录管理集团）。Lin Xiang 已回复愿会前签 NDA 并约 1 月办公室会，已请对方先给初步估价区间。"
+        }
+      ],
+      "nextFollowUpDate": "2026-12-29",
+      "nextFollowUpNote": "跟进 Lin Xiang 先提供初步估价区间，再定 1 月办公室会议（会前签 NDA）",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-03",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Crown Information Management SG",
+        "en": "Crown Information Management SG"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "sales.sg@crownrms.com",
+      "phone": "+65 6861 6818",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://crownrms.com",
+      "scope": "[A 扫描] Enterprise Document Scanning · Document scanning & indexing, secure local custody",
+      "score": "T1",
+      "rawStatus": "Held — not sent",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂缓未发（邮箱待核实）：Held — email unverified; not sent.",
+        "en": "[Held — not sent] Held — email unverified; not sent."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-03",
+          "date": "2026-12-25",
+          "text": "暂缓未发（邮箱待核实）：Held — email unverified; not sent."
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-04",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Ultra Supplies Pte Ltd",
+        "en": "Ultra Supplies Pte Ltd"
+      },
+      "contactName": {
+        "zh": "Stephen Bek",
+        "en": "Stephen Bek"
+      },
+      "contactEmail": "sales@ultrasupplies.com.sg",
+      "phone": "+65 6333 3335",
+      "wechat": "+65 9021 4846",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://www.ultrasupplies.com.sg",
+      "scope": "[A 扫描] Large-Format & Document Scanning · Up to A0+ document/newspaper scanning, OCR, back-file conversion",
+      "score": "T1",
+      "rawStatus": "Replied — substantive",
+      "status": "chatting",
+      "stage": "S3",
+      "deliveryStatus": "confirmed",
+      "replyType": "substantive",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "A包大版面/报纸比价锚点（Queensway，A0+ 1200dpi）。Stephen Bek 已回复可做样扫；不放珍贵原件候选，仅问单价参考。",
+        "en": "[Replied — substantive] Stephen Bek replied; sample scans possible. Suitable for large-format/newspaper price comparison. No quote yet."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-04",
+          "date": "2026-12-25",
+          "text": "A包大版面/报纸比价锚点（Queensway，A0+ 1200dpi）。Stephen Bek 已回复可做样扫；不放珍贵原件候选，仅问单价参考。"
+        }
+      ],
+      "nextFollowUpDate": "2026-12-29",
+      "nextFollowUpNote": "仅作大版面/报纸（A0+）与普通文件单价锚点比价，不放进珍贵原件候选",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-05",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Scanografie Singapore",
+        "en": "Scanografie Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 8810 8927",
+      "wechat": "+65 8810 8927",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://scanografie.sg",
+      "scope": "[A 扫描] Fine-Art & Archival Scanning · Premier artwork/archival flatbed & high-res scanning",
+      "score": "T1",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-05",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-06",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Fine Art Printing Singapore",
+        "en": "Fine Art Printing Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 8875 3330",
+      "wechat": "+65 8875 3330",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://fineartprinting.com.sg",
+      "scope": "[A 扫描] Vintage Photo Scanning & Restoration · Flatbed vintage photo scanning & restoration",
+      "score": "T1",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-06",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-07",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Brilliant Prints Singapore",
+        "en": "Brilliant Prints Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "service@brilliantprints.com.sg",
+      "phone": "+65 6842 2571",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://brilliantprints.com.sg",
+      "scope": "[A 扫描] Fine-Art & Photo Scanning · High-res photo scanning & color management",
+      "score": "T1",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-07",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-08",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Shalom Colorlab Singapore",
+        "en": "Shalom Colorlab Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "hello@shalomcolor.com.sg",
+      "phone": "+65 6338 1032",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://shalomcolor.com.sg",
+      "scope": "[A 扫描] Vintage Photo & Film Lab · Vintage photo, negative & slide scanning (Bras Basah)",
+      "score": "T1",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-08",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-09",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Foto Express Singapore",
+        "en": "Foto Express Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "sales@fotoexpress.com.sg",
+      "phone": "",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://fotoexpress.com.sg",
+      "scope": "[A 扫描] Vintage Photo & Restoration · Vintage photo scanning & color restoration",
+      "score": "T1",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-09",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-10",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "FUJIFILM Business Innovation SG",
+        "en": "FUJIFILM Business Innovation SG"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6766 8888",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://fujifilm.com/fbsg",
+      "scope": "[A 扫描] Enterprise Document Scanning · Enterprise document digitization & OCR",
+      "score": "T1",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[A 扫描] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-10",
+          "date": "2026-12-25",
+          "text": "暂未联系（[A 扫描] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-11",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Triple D Minilab Centre",
+        "en": "Triple D Minilab Centre"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 8223 7639",
+      "wechat": "+65 8223 7639",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://tripledminilab.com",
+      "scope": "[A 扫描] Vintage Photo & Film Lab · Film, negative, slide & print scanning (Burlington Sq)",
+      "score": "T2",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-11",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-12",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Konota Digital Imaging Services",
+        "en": "Konota Digital Imaging Services"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6224 4006",
+      "wechat": "+65 8313 0749",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "",
+      "scope": "[A 扫描] Vintage Photo & Film Lab · Photo, album, slide & negative digitization (Peninsula)",
+      "score": "T2",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-12",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-13",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "KT Colour (Hong Lim)",
+        "en": "KT Colour (Hong Lim)"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6276 9576",
+      "wechat": "+65 9169 0230",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "",
+      "scope": "[A 扫描] Vintage Photo & Film Lab · Film & print scanning lab (Hong Lim Complex)",
+      "score": "T2",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-13",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-14",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Whampoa Colour Centre",
+        "en": "Whampoa Colour Centre"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6250 6922",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "",
+      "scope": "[A 扫描] Vintage Photo & Film Lab · Vintage photo & film scanning (Balestier)",
+      "score": "T2",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[A 扫描] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-14",
+          "date": "2026-12-25",
+          "text": "暂未联系（[A 扫描] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-15",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Fotohub Singapore",
+        "en": "Fotohub Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6793 5935",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "",
+      "scope": "[A 扫描] Archival & Photo Scanning · Photo, album & document digitization",
+      "score": "T2",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[A 扫描] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-15",
+          "date": "2026-12-25",
+          "text": "暂未联系（[A 扫描] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-16",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Konica Minolta Business Solutions SG",
+        "en": "Konica Minolta Business Solutions SG"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "service@konicaminolta.sg",
+      "phone": "+65 6895 8555",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://konicaminolta.sg",
+      "scope": "[A 扫描] Enterprise Document Scanning · Document scanning, ECM indexing, OCR",
+      "score": "T2",
+      "rawStatus": "Email bounced",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "bounced",
+      "replyType": "bounce",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件退信（service@konicaminolta.sg 投递失败），需改用电话/WhatsApp 联系。Email bounced — address not found.",
+        "en": "[Email bounced] Email bounced — address not found."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-16",
+          "date": "2026-12-25",
+          "text": "邮件退信（service@konicaminolta.sg 投递失败），需改用电话/WhatsApp 联系。Email bounced — address not found."
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-17",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Ricoh (Singapore) Pte Ltd",
+        "en": "Ricoh (Singapore) Pte Ltd"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6474 0777",
+      "wechat": "+65 9681 3188",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://ricoh.sg/contact-us",
+      "scope": "[A 扫描] Enterprise Document Scanning · Managed document digitization services",
+      "score": "T2",
+      "rawStatus": "Web form submitted — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "官网表单已提交，截至 12/25 暂无实质回复。",
+        "en": "[Web form submitted — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-17",
+          "date": "2026-12-25",
+          "text": "官网表单已提交，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-18",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Canon Singapore (Document Services)",
+        "en": "Canon Singapore (Document Services)"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6799 8686",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://sg.canon/en/consumer/contact-us",
+      "scope": "[A 扫描] Enterprise Document Scanning · Archival scanning & imaging solutions",
+      "score": "T2",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[A 扫描] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-18",
+          "date": "2026-12-25",
+          "text": "暂未联系（[A 扫描] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-19",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Mitsui-Soko (Singapore) Pte Ltd",
+        "en": "Mitsui-Soko (Singapore) Pte Ltd"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "sales@mitsui-soko.com.sg",
+      "phone": "+65 6227 6935",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://mitsui-soko.com.sg",
+      "scope": "[A 扫描] Records Management & Scanning · Records management, secure storage & scanning",
+      "score": "T2",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-19",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-20",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Ho Printing Singapore",
+        "en": "Ho Printing Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6041 3494",
+      "wechat": "+65 8923 7833",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://hoprinting.com.sg",
+      "scope": "[A 扫描] Large-Format & Print Scanning · Large-format scanning & archival reproduction",
+      "score": "T2",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-20",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[A 扫描]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-21",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Ortec Digital Pte Ltd",
+        "en": "Ortec Digital Pte Ltd"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 9619 2853",
+      "wechat": "+65 9619 2853",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://ortecdigital.com",
+      "scope": "[B 音视频] Analog AV & Film Digitization · VHS, 8mm/16mm cine film, reel-to-reel audio since 2000 (Ubi)",
+      "score": "T1",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[B 音视频]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-21",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[B 音视频]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-22",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "KT Digital Imaging Pte Ltd",
+        "en": "KT Digital Imaging Pte Ltd"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "admin@ktdigital.com.sg",
+      "phone": "+65 6775 1577",
+      "wechat": "+65 9169 0231",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://ktdigital.com.sg",
+      "scope": "[B 音视频] Analog AV Digitization · Analog video/audio tape transfer & media digitization",
+      "score": "T1",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-22",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-23",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Hotsource Multimedia (fiftysends.com.sg)",
+        "en": "Hotsource Multimedia (fiftysends.com.sg)"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://fiftysends.com.sg",
+      "scope": "[B 音视频] Analog AV & Cassette Conversion · VHS, MiniDV, audio cassette, film reel, LP conversion",
+      "score": "T1",
+      "rawStatus": "Web form submitted — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "官网表单已提交，截至 12/25 暂无实质回复。",
+        "en": "[Web form submitted — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-23",
+          "date": "2026-12-25",
+          "text": "官网表单已提交，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-24",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Mocha Chai Laboratories SG",
+        "en": "Mocha Chai Laboratories SG"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "contactus@mochachailab.com",
+      "phone": "+65 6773 6360",
+      "wechat": "+65 8668 8916",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://mochachailab.com",
+      "scope": "[B 音视频] Broadcast AV Preservation · Archival film scanning, tape preservation & restoration",
+      "score": "T1",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-24",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-25",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Infinite Studios Singapore",
+        "en": "Infinite Studios Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "info@infinitestudios.com.sg",
+      "phone": "+65 6559 9118",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://infinitestudios.com.sg",
+      "scope": "[B 音视频] Broadcast AV Preservation · Post-production, archival AV ingest & restoration",
+      "score": "T1",
+      "rawStatus": "Email bounced",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "bounced",
+      "replyType": "bounce",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件退信（info@infinitestudios.com.sg 投递失败），需改用电话/WhatsApp 联系。Email bounced — forwarded address undeliverable; alternate contact needed.",
+        "en": "[Email bounced] Email bounced — forwarded address undeliverable; alternate contact needed."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-25",
+          "date": "2026-12-25",
+          "text": "邮件退信（info@infinitestudios.com.sg 投递失败），需改用电话/WhatsApp 联系。Email bounced — forwarded address undeliverable; alternate contact needed."
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-26",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Snakeweed Studios Singapore",
+        "en": "Snakeweed Studios Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "contact@snakeweedstudios.co",
+      "phone": "+65 9060 1509",
+      "wechat": "+65 9060 1509",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://snakeweedstudios.co",
+      "scope": "[B 音视频] Audio Preservation & Restoration · Analog audio tape transfer & 96kHz/24-bit WAV mastering",
+      "score": "T1",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-26",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-27",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "VHQ Media Singapore",
+        "en": "VHQ Media Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6732 8085",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://vhqmedia.com",
+      "scope": "[B 音视频] Broadcast AV Preservation · Archival video ingest, color & restoration",
+      "score": "T2",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[B 音视频] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-27",
+          "date": "2026-12-25",
+          "text": "暂未联系（[B 音视频] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-28",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Yellow Box Studios Singapore",
+        "en": "Yellow Box Studios Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "",
+      "scope": "[B 音视频] Audio Preservation & Restoration · Audio digitization, restoration & voice cleanup",
+      "score": "T2",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[B 音视频] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-28",
+          "date": "2026-12-25",
+          "text": "暂未联系（[B 音视频] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-29",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Fuse Adventures in Audio SG",
+        "en": "Fuse Adventures in Audio SG"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "",
+      "scope": "[B 音视频] Audio Preservation & Restoration · Audio post-production & dialect cleanup",
+      "score": "T2",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[B 音视频] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-29",
+          "date": "2026-12-25",
+          "text": "暂未联系（[B 音视频] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-30",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Soundzipper Singapore",
+        "en": "Soundzipper Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6509 3529",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://soundzipper.com",
+      "scope": "[B 音视频] Audio Preservation & Restoration · Audio engineering & archival audio consulting",
+      "score": "T3",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[B 音视频] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-30",
+          "date": "2026-12-25",
+          "text": "暂未联系（[B 音视频] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-31",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "The Analog Vault Singapore",
+        "en": "The Analog Vault Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 9026 5215",
+      "wechat": "+65 9026 5215",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://theanalogvault.com/pages/contact",
+      "scope": "[B 音视频] Analog Audio Transfer · Analog audio preservation & vinyl/tape specialist",
+      "score": "T2",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[B 音视频]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-31",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[B 音视频]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-32",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Broadcast Professional Pte Ltd",
+        "en": "Broadcast Professional Pte Ltd"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "enquiry@broadcastpro.com.sg",
+      "phone": "+65 6225 5115",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://broadcastpro.com.sg",
+      "scope": "[B 音视频] Broadcast Post-Production · Legacy broadcast tape ingest (confirm Betacam/U-matic)",
+      "score": "T2",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-32",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-33",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Asian Film Archive (Advisory/Referral)",
+        "en": "Asian Film Archive (Advisory/Referral)"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "info@asianfilmarchive.org",
+      "phone": "+65 6777 3243",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://asianfilmarchive.org",
+      "scope": "[B 音视频] Film & Tape Preservation · Archival preservation standards & vendor referrals",
+      "score": "T3",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-33",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-34",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Lion Studios Singapore",
+        "en": "Lion Studios Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 9459 6068",
+      "wechat": "+65 9459 6068",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://tmw.com.sg",
+      "scope": "[B 音视频] Audio Mastering & Restoration · Heritage recording studio; verify analog tape deck availability",
+      "score": "T2",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[B 音视频]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-34",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[B 音视频]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-35",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "CBL Data Recovery Singapore",
+        "en": "CBL Data Recovery Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "support@cbltech.com.sg",
+      "phone": "+65 6588 0261",
+      "wechat": "+65 8127 7508",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://cbltech.com.sg",
+      "scope": "[C 电子文件] Legacy Media & Data Extraction · In-house SG cleanroom (Tai Seng), bit-level cloning, never shipped overseas",
+      "score": "T1",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-35",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-36",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Adroit Data Recovery Centre (ADRC) SG",
+        "en": "Adroit Data Recovery Centre (ADRC) SG"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 8761 3677",
+      "wechat": "+65 8761 3677",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://adrc.com",
+      "scope": "[C 电子文件] Legacy Media & Data Extraction · Local SG data recovery & legacy media extraction (IMM)",
+      "score": "T1",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[C 电子文件]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-36",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[C 电子文件]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-37",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Rajah & Tann Technologies SG",
+        "en": "Rajah & Tann Technologies SG"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "info@rttechlaw.com",
+      "phone": "",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://rttechlaw.com",
+      "scope": "[C 电子文件] Legal Tech & eDiscovery · Local SG-hosted eDiscovery, deduplication & PDPA alignment",
+      "score": "T1",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-37",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-38",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Kroll (Singapore)",
+        "en": "Kroll (Singapore)"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6589 9190",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://kroll.com/en/global-locations/asia-pacific/singapore",
+      "scope": "[C 电子文件] Digital Forensics & eDiscovery · Forensic hash-verified collection & chain-of-custody",
+      "score": "T1",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[C 电子文件] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-38",
+          "date": "2026-12-25",
+          "text": "暂未联系（[C 电子文件] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-39",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "AvePoint Singapore",
+        "en": "AvePoint Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6692 9028",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://avepoint.com",
+      "scope": "[C 电子文件] Data Migration & Governance · Structured file migration, deduplication & governance",
+      "score": "T2",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[C 电子文件] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-39",
+          "date": "2026-12-25",
+          "text": "暂未联系（[C 电子文件] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-40",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Data Savers Singapore",
+        "en": "Data Savers Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "info@datasavers.com.sg",
+      "phone": "+65 6493 3441",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://datasavers.com.sg",
+      "scope": "[C 电子文件] Legacy Media & Data Extraction · HDD/NAS/legacy storage extraction",
+      "score": "T2",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-40",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-41",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "FTI Consulting Singapore",
+        "en": "FTI Consulting Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6831 7820",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://fticonsulting.com",
+      "scope": "[C 电子文件] Digital Forensics & eDiscovery · Large-scale file inventory & deduplication",
+      "score": "T2",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[C 电子文件] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-41",
+          "date": "2026-12-25",
+          "text": "暂未联系（[C 电子文件] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-42",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "PwC Singapore (Forensic Technology)",
+        "en": "PwC Singapore (Forensic Technology)"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "Partner Direct (pwc.com/sg)",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://pwc.com/sg/en/contacts.html",
+      "scope": "[C 电子文件] Digital Forensics & eDiscovery · Chain-of-custody digital collection & PDPA review",
+      "score": "T3",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[C 电子文件] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-42",
+          "date": "2026-12-25",
+          "text": "暂未联系（[C 电子文件] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-43",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Ensign InfoSecurity (Singapore)",
+        "en": "Ensign InfoSecurity (Singapore)"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6788 2882",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://ensigninfosecurity.com/contact-us",
+      "scope": "[C 电子文件] Sovereign Data Security · Sovereign SG security & air-gapped handling",
+      "score": "T2",
+      "rawStatus": "Not contacted",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "暂未联系（[C 电子文件] 备选名单）。",
+        "en": "[Not contacted] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-43",
+          "date": "2026-12-25",
+          "text": "暂未联系（[C 电子文件] 备选名单）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-44",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "NCS Pte Ltd",
+        "en": "NCS Pte Ltd"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 6556 8000",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://ncs.co/en-sg/forms/contact-us/",
+      "scope": "[C 电子文件] Enterprise Data Migration · Government/enterprise digital archiving",
+      "score": "T3",
+      "rawStatus": "Web form submitted — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "官网表单已提交，截至 12/25 暂无实质回复。",
+        "en": "[Web form submitted — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-44",
+          "date": "2026-12-25",
+          "text": "官网表单已提交，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-45",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "ST Engineering Info-Security",
+        "en": "ST Engineering Info-Security"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "dataprotection@stengg.com",
+      "phone": "+65 6323 7911",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://stengg.com",
+      "scope": "[C 电子文件] High-Security Data Migration · Air-gapped local data migration",
+      "score": "T3",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-45",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-46",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "CrimsonLogic Pte Ltd",
+        "en": "CrimsonLogic Pte Ltd"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "insidesales@crimsonlogic.com",
+      "phone": "+65 6887 7880",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://crimsonlogic.com",
+      "scope": "[C 电子文件] Electronic Archiving · Digital records management & e-archiving",
+      "score": "T2",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-46",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-47",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "White Room Studio Singapore",
+        "en": "White Room Studio Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "enquiry@whiteroomstudio.com.sg",
+      "phone": "+65 6235 7037",
+      "wechat": "+65 8718 5528",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://whiteroomstudio.com.sg",
+      "scope": "[D 实物摄影] Heritage & Heirloom Studio · Heritage/family heirloom & on-site photography",
+      "score": "T1",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-47",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-48",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Coco Creative Studio Singapore",
+        "en": "Coco Creative Studio Singapore"
+      },
+      "contactName": {
+        "zh": "Ines Baisle",
+        "en": "Ines Baisle"
+      },
+      "contactEmail": "ines@cococreativestudio.com",
+      "phone": "+65 8799 1395",
+      "wechat": "+65 9656 0042",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://cococreativestudio.com",
+      "scope": "[D 实物摄影] Commercial Object Photography · High-res product & artifact macro photography",
+      "score": "T1",
+      "rawStatus": "Replied — substantive",
+      "status": "chatting",
+      "stage": "S3",
+      "deliveryStatus": "confirmed",
+      "replyType": "substantive",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "D包实物摄影比价。Ines Baisle 已回复支持上门拍，报价表 v2 已于 12/22 发出，待回报价（单件价与交付规范）。",
+        "en": "[Replied — substantive] Ines Baisle replied; on-site Package D photography; quote sheet v2 sent 22 Dec. No quote yet."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-48",
+          "date": "2026-12-25",
+          "text": "D包实物摄影比价。Ines Baisle 已回复支持上门拍，报价表 v2 已于 12/22 发出，待回报价（单件价与交付规范）。"
+        }
+      ],
+      "nextFollowUpDate": "2026-12-28",
+      "nextFollowUpNote": "跟进 Ines Baisle 报价表 v2（12/22 已发）：确认 D 包上门单件/半天价与 RAW+TIFF 交付规范",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-49",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Artisan Prints Singapore",
+        "en": "Artisan Prints Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "info@artisanprints.com",
+      "phone": "+65 6729 3088",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://artisanprints.com",
+      "scope": "[D 实物摄影] Museum & Fine Art Reproduction · Museum-grade color-calibrated art & artifact reproduction",
+      "score": "T1",
+      "rawStatus": "Auto-reply only",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "confirmed",
+      "replyType": "auto_reply",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "仅自动回复：Auto-reply only: showroom closed 21 Dec 2026–6 Jan 2027.",
+        "en": "[Auto-reply only] Auto-reply only: showroom closed 21 Dec 2026–6 Jan 2027."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-49",
+          "date": "2026-12-25",
+          "text": "仅自动回复：Auto-reply only: showroom closed 21 Dec 2026–6 Jan 2027."
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-50",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Mount Studio / Pan Pixels SG",
+        "en": "Mount Studio / Pan Pixels SG"
+      },
+      "contactName": {
+        "zh": "LiLi .P",
+        "en": "LiLi .P"
+      },
+      "contactEmail": "enquiry@panpixels.com",
+      "phone": "+65 8875 8092",
+      "wechat": "+65 8875 8092",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://www.panpixels.com",
+      "scope": "[D 实物摄影] Commercial Object Photography · Precision product & collectible studio/mobile photography",
+      "score": "T1",
+      "rawStatus": "Replied — substantive",
+      "status": "chatting",
+      "stage": "S3",
+      "deliveryStatus": "confirmed",
+      "replyType": "substantive",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "D包实物摄影候选。LiLi 已回复支持上门拍，正在等我方提供实物尺寸范围以报价（真实家族照片不外发）。",
+        "en": "[Replied — substantive] LiLi replied; on-site object photography; awaiting artefact size range to quote. No quote yet."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-50",
+          "date": "2026-12-25",
+          "text": "D包实物摄影候选。LiLi 已回复支持上门拍，正在等我方提供实物尺寸范围以报价（真实家族照片不外发）。"
+        }
+      ],
+      "nextFollowUpDate": "2026-12-28",
+      "nextFollowUpNote": "回复 LiLi 实物尺寸范围，获取 D 包单件/半天价、拍摄角度、色卡比例尺与 RAW+TIFF 规范",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-51",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Vivid Snaps (Vivid Media Pte Ltd)",
+        "en": "Vivid Snaps (Vivid Media Pte Ltd)"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 9482 5300",
+      "wechat": "+65 9482 5300",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://vividsnaps.com",
+      "scope": "[D 实物摄影] On-Site Documentation · On-site corporate & heritage documentation photography",
+      "score": "T1",
+      "rawStatus": "Not sent — WhatsApp pending",
+      "status": "new",
+      "stage": "S0",
+      "deliveryStatus": "not_sent",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "待通过 WhatsApp 触达（[D 实物摄影]，暂未发消息）。",
+        "en": "[Not sent — WhatsApp pending] Not yet contacted / outreach pending."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-51",
+          "date": "2026-12-25",
+          "text": "待通过 WhatsApp 触达（[D 实物摄影]，暂未发消息）。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-52",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Oh Dear Studio Singapore",
+        "en": "Oh Dear Studio Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "hello@ohdearstudio.com.sg",
+      "phone": "+65 9738 3447",
+      "wechat": "+65 9738 3447",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://ohdearstudio.com.sg",
+      "scope": "[D 实物摄影] Editorial & Heritage Studio · Bespoke heritage & archival photography",
+      "score": "T2",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-52",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-53",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Lightedpixels Photography SG",
+        "en": "Lightedpixels Photography SG"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "",
+      "phone": "+65 9755 8565",
+      "wechat": "+65 9755 8565",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://lightedpixels.com",
+      "scope": "[D 实物摄影] Documentary Photography · Documentary & detail-oriented heritage photography",
+      "score": "T2",
+      "rawStatus": "Web form submitted — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "官网表单已提交，截至 12/25 暂无实质回复。",
+        "en": "[Web form submitted — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-53",
+          "date": "2026-12-25",
+          "text": "官网表单已提交，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-54",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Artcommune Gallery Singapore",
+        "en": "Artcommune Gallery Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "souping@artcommune.com.sg",
+      "phone": "+65 6336 4240",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://artcommune.com.sg",
+      "scope": "[D 实物摄影] Heritage & Art Documentation · Fine art & heritage artifact documentation (Bras Basah)",
+      "score": "T2",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-54",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-55",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "The Studio Loft Singapore",
+        "en": "The Studio Loft Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "ask@thestudioloft.com.sg",
+      "phone": "+65 6235 3696",
+      "wechat": "+65 8810 9460",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://thestudioloft.com.sg",
+      "scope": "[D 实物摄影] Collectible Photography · Fine art & small-object archival photography",
+      "score": "T2",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-55",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-56",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Tomato Photo Singapore",
+        "en": "Tomato Photo Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "info@tomato.sg",
+      "phone": "+65 8858 0088",
+      "wechat": "+65 8858 0088",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://tomato.sg",
+      "scope": "[D 实物摄影] High-Res Studio Photography · High-resolution studio & on-location photography",
+      "score": "T2",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-56",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-57",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Motion Media Works Singapore",
+        "en": "Motion Media Works Singapore"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "info@motionmediaworks.com",
+      "phone": "+65 6392 3696",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://motionmediaworks.com",
+      "scope": "[D 实物摄影] Fine Art & Object Imaging · Commercial & fine-detail artifact photography",
+      "score": "T2",
+      "rawStatus": "Email sent — no reply",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "unknown",
+      "replyType": "none",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "邮件已发，截至 12/25 暂无实质回复。",
+        "en": "[Email sent — no reply] No substantive reply / quote as at 25 Dec 2026."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-57",
+          "date": "2026-12-25",
+          "text": "邮件已发，截至 12/25 暂无实质回复。"
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "REC-DF-58",
+      "pkgId": "PKG-DF",
+      "companyName": {
+        "zh": "Heritage Conservation Centre (Referral)",
+        "en": "Heritage Conservation Centre (Referral)"
+      },
+      "contactName": {
+        "zh": "",
+        "en": ""
+      },
+      "contactEmail": "nhb_feedback@nhb.gov.sg",
+      "phone": "+65 6267 2628",
+      "wechat": "",
+      "region": {
+        "zh": "新加坡 / Singapore",
+        "en": "Singapore"
+      },
+      "sourceUrl": "https://nhb.gov.sg",
+      "scope": "[D 实物摄影] Fine Art Conservation & Imaging · Museum conservation standards & photographer referrals",
+      "score": "T3",
+      "rawStatus": "Auto-reply only",
+      "status": "sent",
+      "stage": "S2",
+      "deliveryStatus": "confirmed",
+      "replyType": "auto_reply",
+      "dnc": false,
+      "crossPackage": false,
+      "notes": {
+        "zh": "仅自动回复：NHB auto-reply only; no substantive reply.",
+        "en": "[Auto-reply only] NHB auto-reply only; no substantive reply."
+      },
+      "followUps": [
+        {
+          "id": "FU-DF-58",
+          "date": "2026-12-25",
+          "text": "仅自动回复：NHB auto-reply only; no substantive reply."
+        }
+      ],
+      "nextFollowUpDate": "",
+      "nextFollowUpNote": "",
+      "updatedAt": "2026-12-25"
     }
   ],
   "quotes": [
@@ -3916,8 +6506,8 @@
         "EV-04"
       ],
       "subject": {
-        "zh": "[模拟草稿] SKTes Laptop 检测（机械+软件）项目时间表与报价跟进 — 卓立汉光 Zolix",
-        "en": "[SIMULATED DRAFT] SKTes Laptop Inspection Schedule & Quote Follow-Up — Zolix"
+        "zh": "[模拟草稿] 笔记本电脑 检测（机械+软件）项目时间表与报价跟进 — 卓立汉光 Zolix",
+        "en": "[SIMULATED DRAFT] 笔记本电脑 Inspection Schedule & Quote Follow-Up — Zolix"
       },
       "body": {
         "zh": "[模拟草稿 · 禁止外发]\n您好 谢浩宇：\n感谢此前技术会议交流（见 [EV-03]）。请协助发来机械+软件方案的详细项目时间表，以及 11-17 寸 45s 节拍下的分项报价建议。\n说明：本提醒仅用于排期对接，不构成任何商业承诺。",
@@ -3997,8 +6587,8 @@
       "date": "2026-12-24 14:30",
       "type": "substantive",
       "subject": {
-        "zh": "Re: SKTes Laptop 整机+机柜三档草稿报价",
-        "en": "Re: SKTes Laptop Turnkey+Cabinet 3-Tier Draft Quote"
+        "zh": "Re: 笔记本电脑 整机+机柜三档草稿报价",
+        "en": "Re: 笔记本电脑 Turnkey+Cabinet 3-Tier Draft Quote"
       },
       "snippet": {
         "zh": "Rick 提交三档草稿报价 RMB 228,000 / 238,000 / 248,000 EXW（相机光源自供），待核实正式版本。",
@@ -4013,8 +6603,8 @@
       "date": "2026-12-24 11:00",
       "type": "auto_reply",
       "subject": {
-        "zh": "自动回复：SKTes RFQ 邮件接收回执",
-        "en": "Auto-Reply: SKTes RFQ Automated Response"
+        "zh": "自动回复：笔电检测项目 RFQ 邮件接收回执",
+        "en": "Auto-Reply: 笔电检测项目 RFQ Automated Response"
       },
       "snippet": {
         "zh": "仅触发自动回复，未计入实质回复分子。",
@@ -4172,8 +6762,8 @@
         "en": "Project Summary"
       },
       "title": {
-        "zh": "SKTes Laptop 22 条核心跟进与 59 家 OEM 汇总（2026-12-24）",
-        "en": "SKTes Laptop 22 Core Vendors & 59 OEM Summary (2026-12-24)"
+        "zh": "笔记本电脑 22 条核心跟进与 59 家 OEM 汇总（2026-12-24）",
+        "en": "笔记本电脑 22 Core Vendors & 59 OEM Summary (2026-12-24)"
       },
       "summary": {
         "zh": "范围：ADE 第一台 + BC 第二台 + 机柜，11-17 寸，45s 节拍。供应商1 卓立汉光已开会待时间表；供应商2 Wise Optics 苏州铭坤出三档草稿报价（RMB 228k/238k/248k EXW，相机光源自供，勿当正式报价）；8 家二次邮件已发+待加微信；59 家 OEM 汇总（58 有效、实质回复 2、自动回复 1、上市公司 29 家放弃邮件渠道、27 家二次邮件）。",
@@ -4193,8 +6783,8 @@
         "en": "Formal Data Rules (History Retention & Draft Quote Flagging)"
       },
       "summary": {
-        "zh": "1. 按 project 分组管理 STI线缆 / SIT装盒扫码 / SKTes laptop 三大采购包；2. status 为已关闭/已取消/否决的供应商保留作历史 DNC 记录，不得删除，防止重复联系；3. quote 含“未核实/草稿/旧轮”标注的严禁当作同版正式报价推荐。",
-        "en": "1. Group by STI / SIT / SKTes projects; 2. Retain closed/cancelled/rejected vendors as DNC history to prevent re-contact; 3. Keep unverified/draft/prior-round quotes flagged as non-formal."
+        "zh": "1. 按 project 分组管理 STI线缆 / SIT装盒扫码 / 笔记本电脑 三大采购包；2. status 为已关闭/已取消/否决的供应商保留作历史 DNC 记录，不得删除，防止重复联系；3. quote 含“未核实/草稿/旧轮”标注的严禁当作同版正式报价推荐。",
+        "en": "1. Group by STI / SIT / 笔电检测项目 projects; 2. Retain closed/cancelled/rejected vendors as DNC history to prevent re-contact; 3. Keep unverified/draft/prior-round quotes flagged as non-formal."
       },
       "updatedAt": "2026-12-24"
     }
@@ -4206,8 +6796,8 @@
       "type": "import",
       "level": "info",
       "text": {
-        "zh": "正式供应商数据导入完成：STI 14 家 + SIT 47 家（49 条按 JOCHAMP/Keepway 去重）+ SKTes 22 条 = 83 条实查记录",
-        "en": "Imported real vendor data: 14 STI + 47 SIT (49 deduped) + 22 SKTes = 83 records"
+        "zh": "正式供应商数据导入完成：STI 14 家 + SIT 47 家（49 条按 JOCHAMP/Keepway 去重）+ 笔电检测项目 22 条 = 83 条实查记录",
+        "en": "Imported real vendor data: 14 STI + 47 SIT (49 deduped) + 22 笔电检测项目 = 83 records"
       }
     },
     {
@@ -4268,9 +6858,9 @@
   ],
   "sampleCsv": "package_id,company_zh,company_en,source_url,contact_name,contact_email,region,experiment_arm\nPKG-HAR,Romtronic International,Romtronic International,https://romtronic.com,游斌锋,sales@romtronic.com,东莞长安上沙,EXP-C\nPKG-CAR,PENGLAI,PENGLAI,https://penglaipacking.com,Von Lee,sales02@penglaipacking.com,中国,EXP-B\nPKG-VIS,新候选光学检测示例,New Optics Candidate,https://example-optics.com,王工,wang@example-optics.com,苏州,EXP-B\nPKG-CAR,无效示例缺少网址,Invalid Missing URL,not-a-valid-url,测试,bad@example.com,深圳,EXP-A",
   "sampleQuoteText": "供应商: PENGLAI (REC-CAR-08)\n采购包: PKG-CAR\nRFQ版本: Rev.3\n报价类型: 正式报价 (Formal)\n总价: USD 26,500\n交期: 8 周\n质保: 12 个月\n条款说明: 满足 <=2x2m 场地布局，覆盖包A装盒与包B贴标读码。\n备注: 药板与标签样品实测精度报告待补。",
-  "demoToday": "2026-12-24",
+  "demoToday": "2026-12-25",
   "fxToSgd": {
-    "SGD": 1.0,
+    "SGD": 1,
     "USD": 1.34,
     "EUR": 1.46,
     "CNY": 0.186

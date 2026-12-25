@@ -495,9 +495,42 @@
     }).join("");
   }
 
+  function renderPkgTechSpecCard(pkg) {
+    if (!pkg) return "";
+    const specs = bi(pkg.techSpecs);
+    const plan = bi(pkg.solutionPlan);
+    if (!specs && !plan) return "";
+    const copyFull =
+      "【" + bi(pkg.fullName || pkg.name) + "】\n" +
+      (specs ? ((isEn() ? "[Key Technical Parameters]\n" : "【主要技术参数】\n") + specs + "\n\n") : "") +
+      (plan ? ((isEn() ? "[Solution & Scope Split]\n" : "【方案与合作分工说明】\n") + plan) : "");
+    return (
+      '<details class="card mobile-optional-fields mb-12">' +
+      '<summary class="mobile-optional-summary">' +
+      '<span>📋 ' + esc(bi(pkg.name) + (isEn() ? " · Key Technical Parameters & Solution Plan (Confidentiality Scrubbed)" : " · 主要技术参数与方案说明（已隐藏终端客户名）")) + "</span>" +
+      "</summary>" +
+      '<div class="mt-10">' +
+      '<div class="text-xs text-secondary mb-8">' + esc(bi(pkg.fullName)) + "</div>" +
+      (specs
+        ? '<div class="mb-8"><div class="fw-700 text-xs mb-4">' + esc(isEn() ? "Key Technical Parameters" : "主要技术参数") + "</div>" +
+          '<pre class="rfq-script-pre" style="white-space:pre-wrap;margin:0">' + esc(specs) + "</pre></div>"
+        : "") +
+      (plan
+        ? '<div class="mb-8"><div class="fw-700 text-xs mb-4">' + esc(isEn() ? "Solution & Division of Work" : "方案与合作分工说明") + "</div>" +
+          '<pre class="rfq-script-pre" style="white-space:pre-wrap;margin:0">' + esc(plan) + "</pre></div>"
+        : "") +
+      '<div class="flex-row mt-8">' +
+      '<button type="button" class="btn btn-sm btn-primary" data-action="copy-text" data-copy="' + esc(copyFull.trim()) + '">' + esc(isEn() ? "Copy Specs & Plan" : "一键复制参数与方案") + "</button>" +
+      '<button type="button" class="btn btn-sm" data-action="open-pkg-modal" data-pkg="' + esc(pkg.id) + '">' + esc(isEn() ? "Edit Specs / Plan" : "编辑参数与方案") + "</button>" +
+      "</div></div></details>"
+    );
+  }
+
   /* ---------------------- 页面 ①：供应商总表 (#/vendors) ---------------------- */
   function renderVendorsView() {
     const mobile = isMobile();
+    const curPkg = state.pkgFilter !== "ALL" ? Engine.getPackage(state, state.pkgFilter) : null;
+    const pkgSpecHtml = renderPkgTechSpecCard(curPkg);
     const pkgRecs = Engine.getFilteredRecords(state, state.pkgFilter);
     const counts = Engine.computeStatusCounts(pkgRecs);
 
@@ -577,6 +610,7 @@
     if (mobile) {
       return (
         statusStripHtml +
+        pkgSpecHtml +
         searchHtml +
         (list.length === 0
           ? '<div class="card text-muted text-sm">' + esc(isEn() ? "No matching vendors." : "未找到匹配的供应商。") + "</div>"
@@ -625,6 +659,7 @@
 
     return (
       statusStripHtml +
+      pkgSpecHtml +
       '<div class="card">' +
       searchHtml +
       '<div class="table-wrap"><table class="data-table"><thead><tr>' +
@@ -787,7 +822,7 @@
         '<div class="rfq-script-box"><div class="flex-between mb-8"><span class="badge badge-success">WeChat / WA</span><button type="button" class="btn btn-xs" data-action="rfq-copy-wechat">' + esc(t("copy")) + "</button></div>" +
         '<pre class="rfq-script-pre">' + esc(targeting.wechatHook) + "</pre></div></div></div>" +
         '<div class="rfq-subcard">' +
-        '<div class="flex-between mb-8"><span class="fw-700 text-sm">' + esc(isEn() ? "Matched Vendors in Your Database" : "库内 83 家实时匹配候选（自动剔除止联）") + '</span><span class="badge badge-success">' + targeting.matchedVendors.length + "</span></div>" +
+        '<div class="flex-between mb-8"><span class="fw-700 text-sm">' + esc(isEn() ? ("Matched Vendors in Your Database (" + state.records.length + ")") : ("库内 " + state.records.length + " 家实时匹配候选（自动剔除止联）")) + '</span><span class="badge badge-success">' + targeting.matchedVendors.length + "</span></div>" +
         (targeting.matchedVendors.length === 0
           ? '<div class="text-xs text-muted">' + esc(isEn() ? "No strong matches yet." : "暂无高分匹配企业，请用上方检索词寻源后在「供应商」页新增。") + "</div>"
           : '<div class="rfq-match-list">' +
@@ -871,7 +906,8 @@
       (curPkg ? '<button type="button" class="btn btn-xs" data-action="open-pkg-modal" data-pkg="' + curPkg.id + '">' + esc(isEn() ? "Edit Package" : "编辑采购包") + "</button>" : "") +
       '<button type="button" class="btn btn-xs" data-action="open-pkg-modal">+ ' + esc(isEn() ? "New Package" : "新建采购包") + "</button>" +
       (curPkg && curPkg.latestRfqDocument ? '<button type="button" class="btn btn-xs btn-primary" data-action="view-saved-rfq" data-pkg="' + curPkg.id + '">' + esc(isEn() ? "Saved RFQ" : "查看已存 RFQ") + "</button>" : "") +
-      "</div></div></div>";
+      "</div></div></div>" +
+      renderPkgTechSpecCard(curPkg);
 
     // 默认只露 4 个核心必填项，高级项全部折叠
     const formPaneHtml =
@@ -1371,15 +1407,19 @@
   function openPkgModal(pkgId) {
     const pkg = pkgId ? Engine.getPackage(state, pkgId) : null;
     const mustLines = pkg ? (pkg.mustCriteria || []).map(function (m) { return bi(m.label); }).join("\n") : "";
+    const techSpecsZh = pkg && pkg.techSpecs ? (pkg.techSpecs.zh || "") : "";
+    const solutionPlanZh = pkg && pkg.solutionPlan ? (pkg.solutionPlan.zh || "") : "";
     openModal(
       '<div class="modal-panel">' +
       '<div class="flex-between mb-12"><h3 class="card-title">' + esc(pkg ? (isEn() ? "Edit Package " + pkg.id : "编辑采购包 " + pkg.id) : (isEn() ? "Create New Package" : "新建采购包")) + '</h3><button type="button" class="btn btn-sm" data-action="close-modal">✕</button></div>' +
       '<form id="pkg-edit-form" class="form-grid">' +
       '<input type="hidden" name="pkgId" value="' + esc(pkg ? pkg.id : "") + '" />' +
-      '<div class="form-field full"><label class="form-label">' + esc(isEn() ? "Package Name *" : "采购包简称 *") + '</label><input class="input" name="nameZh" required value="' + esc(pkg ? pkg.name.zh : "") + '" placeholder="如：包装产线设备" /></div>' +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn() ? "Package Name * (No End-Client Name)" : "采购包简称 *（请勿填写保密终端客户名）") + '</label><input class="input" name="nameZh" required value="' + esc(pkg ? pkg.name.zh : "") + '" placeholder="如：笔电外观检测 / DeepFamily 数字化" /></div>' +
       '<div class="form-field full"><label class="form-label">' + esc(isEn() ? "Full Description" : "完整项目名称") + '</label><input class="input" name="fullNameZh" value="' + esc(pkg ? pkg.fullName.zh : "") + '" /></div>' +
       '<div class="form-field"><label class="form-label">' + esc(isEn() ? "Budget (SGD)" : "参考预算 (SGD)") + '</label><input class="input" type="number" name="budgetSgd" value="' + esc(pkg ? pkg.budgetSgd : 30000) + '" /></div>' +
       '<div class="form-field"><label class="form-label">' + esc(isEn() ? "Deadline" : "截止日期") + '</label><input class="input" type="date" name="deadline" value="' + esc(pkg ? pkg.deadline : Engine.addDaysIso(Engine.todayIso(), 21)) + '" /></div>' +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn() ? "Key Technical Parameters (Auto-embedded in Outreach & RFQ)" : "主要技术参数（自动带入外联消息与 RFQ）") + '</label><textarea class="textarea" name="techSpecsZh" style="min-height:96px" placeholder="填写关键尺寸、节拍、工位指标、采集分辨率等...">' + esc(techSpecsZh) + "</textarea></div>" +
+      '<div class="form-field full"><label class="form-label">' + esc(isEn() ? "Solution & Scope Split (Auto-embedded in Outreach & RFQ)" : "方案与合作分工说明（自动带入外联消息与 RFQ）") + '</label><textarea class="textarea" name="solutionPlanZh" style="min-height:84px" placeholder="填写甲乙方供货边界、拆项报价规则、交付方式等...">' + esc(solutionPlanZh) + "</textarea></div>" +
       '<div class="form-field full"><label class="form-label">MUST ' + esc(isEn() ? "Criteria (1 per line)" : "硬性条款（每行一条）") + '</label><textarea class="textarea" name="mustText">' + esc(mustLines) + "</textarea></div>" +
       '<div class="form-field full flex-row mt-6"><button type="submit" class="btn btn-primary">' + esc(t("save")) + '</button><button type="button" class="btn" data-action="close-modal">' + esc(t("cancel")) + "</button></div>" +
       "</form></div>"
@@ -1794,17 +1834,18 @@
     } else if (action === "reset-initial-data") {
       dataMenuOpen = false;
       openConfirm({
-        title: isEn() ? "Restore Initial 83 Vendors?" : "确认恢复为 2026-12-24 初始 83 家数据？",
-        message: isEn() ? "This overwrites local edits in this browser. Export a JSON backup first if needed." : "将清空当前浏览器的本地修改并恢复为初始 83 家实查数据。如需保留修改，请先导出 JSON 备份。",
+        title: isEn() ? "Restore Initial 141 Vendors?" : "确认恢复为初始 141 家实查数据（含 DeepFamily）？",
+        message: isEn() ? "This overwrites local edits in this browser and restores all 141 verified vendors (4 packages including DeepFamily). Export a JSON backup first if needed." : "将清空当前浏览器的本地修改，恢复全部 141 家实查供应商数据（含 DeepFamily 数字化 58 家及最新脱敏技术参数）。如需保留修改，请先导出 JSON 备份。",
         confirmLabel: isEn() ? "Restore" : "确认恢复",
         danger: true,
         onConfirm: function () {
           state = Engine.resetToInitialState(state.lang);
-          rfqSpec = Engine.buildDefaultRfqSpec(state, state.packages[1] ? state.packages[1].id : "CUSTOM");
+          customMsgCache = {};
+          rfqSpec = Engine.buildDefaultRfqSpec(state, state.packages[2] ? state.packages[2].id : "CUSTOM");
           drawerOpen = false;
           statusFilter = "ALL";
           searchQuery = "";
-          toast(isEn() ? "Initial dataset restored." : "已恢复初始 83 家实查数据。", "success");
+          toast(isEn() ? "Initial 141-vendor dataset restored." : "已恢复初始 141 家实查数据（含 DeepFamily 58 家）。", "success");
           renderAll();
         }
       });
@@ -1829,6 +1870,7 @@
             throw new Error("Invalid backup");
           }
           state = Engine.normalizeState(parsed);
+          customMsgCache = {};
           Engine.saveState(state);
           toast(isEn() ? ("Restored " + state.records.length + " vendors from backup!") : ("已从备份恢复 " + state.records.length + " 家供应商数据！"), "success");
           renderAll();
@@ -1962,11 +2004,14 @@
         fullNameZh: fd.get("fullNameZh"),
         budgetSgd: fd.get("budgetSgd"),
         deadline: fd.get("deadline"),
+        techSpecsZh: fd.get("techSpecsZh"),
+        solutionPlanZh: fd.get("solutionPlanZh"),
         mustText: fd.get("mustText")
       });
+      customMsgCache = {};
       rfqSpec = Engine.buildDefaultRfqSpec(state, pkg.id);
       closeModal();
-      toast(isEn() ? "Package saved!" : "采购包已保存！", "success");
+      toast(isEn() ? "Package & specs saved!" : "采购包与技术参数已保存！", "success");
       renderAll();
     } else if (formId === "add-reminder-form") {
       e.preventDefault();
