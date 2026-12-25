@@ -180,8 +180,30 @@
     return '<span class="badge badge-neutral">' + esc(bi(p.name)) + " " + esc(p.currentVersion) + "</span>";
   }
 
+  function renderRoleSelectHtml() {
+    return (
+      '<select class="role-select" data-action="set-role" aria-label="' + esc(t("roleHint")) + '" title="' + esc(t("roleHint")) + '">' +
+      '<option value="buyer" ' + (state.simRole === "buyer" ? "selected" : "") + ">" + esc(t("rolePrefix") + t("roleBuyer")) + "</option>" +
+      '<option value="manager" ' + (state.simRole === "manager" ? "selected" : "") + ">" + esc(t("rolePrefix") + t("roleManager")) + "</option>" +
+      "</select>"
+    );
+  }
+
+  function renderMobileUtilityBar() {
+    if (!isMobileViewport()) return "";
+    return (
+      '<div class="mobile-utility-bar" aria-label="' + esc(state.lang === "en" ? "Demo Controls" : "演示控制条") + '">' +
+      '<div class="mobile-utility-role">' + renderRoleSelectHtml() + "</div>" +
+      '<div class="mobile-utility-actions">' +
+      '<button class="btn btn-sm" data-action="copy-deeplink">' + esc(t("copyDeepLink")) + "</button>" +
+      '<button class="btn btn-sm btn-warning" data-action="reset-demo">' + esc(t("resetBtn")) + "</button>" +
+      "</div></div>"
+    );
+  }
+
   /* ---------------------- 顶部演示条 & Header & 导航 ---------------------- */
   function renderBannerAndHeader() {
+    const mobile = isMobileViewport();
     const banner = document.getElementById("demo-banner");
     banner.innerHTML =
       '<div class="demo-banner-left">' +
@@ -189,7 +211,7 @@
       "<span>" + esc(t("demoBannerText")) + "</span>" +
       "</div>" +
       '<div class="demo-banner-right">' +
-      '<span>' + esc(isMobileViewport() ? t("mobileModeBadge") : t("desktopModeBadge")) + "</span>" +
+      '<span>' + esc(mobile ? t("mobileModeBadge") : t("desktopModeBadge")) + "</span>" +
       "<span>·</span>" +
       "<span>" + esc(t("demoBannerRight")) + "</span>" +
       "</div>";
@@ -201,11 +223,44 @@
       })
     );
 
+    const pkgSwitcherHtml =
+      '<div class="pkg-switcher" role="tablist" aria-label="' + esc(state.lang === "en" ? "Package Filter" : "采购包切换") + '">' +
+      pkgTabs.map(function (tab) {
+        return (
+          '<button class="pkg-tab ' + (state.pkgFilter === tab.id ? "active" : "") + '" role="tab" aria-selected="' + (state.pkgFilter === tab.id ? "true" : "false") + '" data-action="set-pkg" data-pkg="' + tab.id + '">' +
+          esc(tab.label) +
+          "</button>"
+        );
+      }).join("") +
+      "</div>";
+
+    const langToggleHtml =
+      '<div class="lang-toggle" role="group" aria-label="' + esc(state.lang === "en" ? "Language" : "语言切换") + '">' +
+      '<button class="' + (state.lang === "zh" ? "active" : "") + '" data-action="set-lang" data-lang="zh">中文</button>' +
+      '<button class="' + (state.lang === "en" ? "active" : "") + '" data-action="set-lang" data-lang="en">EN</button>' +
+      "</div>";
+
+    if (mobile) {
+      header.innerHTML =
+        '<div class="header-top-row">' +
+        '<div class="header-brand">' +
+        '<button class="btn btn-sm mobile-menu-trigger" data-action="toggle-mobile-menu" aria-label="' + esc(t("openMenu")) + '">' + ICONS.menu + '<span>' + esc(t("openMenu")) + "</span></button>" +
+        '<div class="brand-mark">VW</div>' +
+        '<div style="min-width:0;flex:1">' +
+        '<div class="brand-title">' + esc(t("appTitle")) + "</div>" +
+        "</div>" +
+        "</div>" +
+        '<div class="header-quick-actions">' +
+        langToggleHtml +
+        '<button class="btn btn-sm btn-primary" data-action="toggle-mobile-inspector">' + esc(t("openDetail")) + "</button>" +
+        "</div>" +
+        "</div>" +
+        '<div class="header-pkg-row">' + pkgSwitcherHtml + "</div>";
+      return;
+    }
+
     header.innerHTML =
       '<div class="header-brand">' +
-      (isMobileViewport()
-        ? '<button class="btn btn-sm" data-action="toggle-mobile-menu" aria-label="menu">' + esc(t("openMenu")) + "</button>"
-        : "") +
       '<div class="brand-mark">VW</div>' +
       '<div style="min-width:0">' +
       '<div class="brand-title">' + esc(t("appTitle")) + "</div>" +
@@ -213,37 +268,21 @@
       "</div>" +
       "</div>" +
       '<div class="header-controls">' +
-      '<div class="pkg-switcher" role="tablist">' +
-      pkgTabs.map(function (tab) {
-        return (
-          '<button class="pkg-tab ' + (state.pkgFilter === tab.id ? "active" : "") + '" data-action="set-pkg" data-pkg="' + tab.id + '">' +
-          esc(tab.label) +
-          "</button>"
-        );
-      }).join("") +
-      "</div>" +
-      '<select class="role-select" data-action="set-role" title="' + esc(t("roleHint")) + '">' +
-      '<option value="buyer" ' + (state.simRole === "buyer" ? "selected" : "") + ">" + esc(t("rolePrefix") + t("roleBuyer")) + "</option>" +
-      '<option value="manager" ' + (state.simRole === "manager" ? "selected" : "") + ">" + esc(t("rolePrefix") + t("roleManager")) + "</option>" +
-      "</select>" +
-      '<div class="lang-toggle">' +
-      '<button class="' + (state.lang === "zh" ? "active" : "") + '" data-action="set-lang" data-lang="zh">中文</button>' +
-      '<button class="' + (state.lang === "en" ? "active" : "") + '" data-action="set-lang" data-lang="en">EN</button>' +
-      "</div>" +
+      pkgSwitcherHtml +
+      renderRoleSelectHtml() +
+      langToggleHtml +
       '<button class="btn btn-sm" data-action="copy-deeplink">' + esc(t("copyDeepLink")) + "</button>" +
       '<button class="btn btn-sm btn-warning" data-action="reset-demo">' + esc(t("resetBtn")) + "</button>" +
-      (isMobileViewport()
-        ? '<button class="btn btn-sm btn-primary" data-action="toggle-mobile-inspector">' + esc(t("openDetail")) + "</button>"
-        : "") +
       "</div>";
   }
 
   function renderLeftSidebar() {
+    const mobile = isMobileViewport();
     const sidebar = document.getElementById("left-sidebar");
     sidebar.className = "left-sidebar" + (mobileMenuOpen ? " open" : "");
 
     const metrics = Engine.computeFunnelMetrics(state, state.pkgFilter);
-    const todos = Engine.buildMobileTodos(state, isMobileViewport());
+    const todos = Engine.buildMobileTodos(state, mobile);
     const unreadInbox = state.inbox.filter(function (m) {
       return !m.read && (state.pkgFilter === "ALL" || m.pkgId === state.pkgFilter);
     }).length;
@@ -287,7 +326,15 @@
       }
     ];
 
+    const drawerHeaderHtml = mobile
+      ? '<div class="drawer-header">' +
+        '<div class="header-brand"><div class="brand-mark">VW</div><div class="brand-title">' + esc(t("appTitle")) + "</div></div>" +
+        '<button class="btn btn-sm drawer-close-btn" data-action="close-drawers" aria-label="' + esc(t("close")) + '">✕</button>' +
+        "</div>"
+      : "";
+
     sidebar.innerHTML =
+      drawerHeaderHtml +
       groups.map(function (g) {
         return (
           '<div><div class="nav-group-label">' + esc(g.label) + '</div><ul class="nav-list">' +
@@ -318,6 +365,7 @@
       return r.status === "overdue" || r.status === "today";
     }).length;
 
+    const directRoutes = ["todo", "funnel", "queue", "calendar"];
     const tabs = [
       { route: "todo", icon: ICONS.todo, label: state.lang === "en" ? "Todo" : "待办", dot: todos.length },
       { route: "funnel", icon: ICONS.funnel, label: state.lang === "en" ? "Funnel" : "漏斗", dot: 0 },
@@ -327,7 +375,9 @@
     ];
 
     nav.innerHTML = tabs.map(function (tab) {
-      const isActive = tab.route === currentRoute;
+      const isActive = tab.route === "_menu"
+        ? (mobileMenuOpen || directRoutes.indexOf(currentRoute) < 0)
+        : (!mobileMenuOpen && tab.route === currentRoute);
       return (
         '<button class="mobile-nav-btn ' + (isActive ? "active" : "") + '" data-action="' + (tab.route === "_menu" ? "toggle-mobile-menu" : "nav") + '" data-route="' + tab.route + '">' +
         tab.icon +
@@ -470,37 +520,67 @@
       '<div class="filter-group">' +
       '<button class="pill-btn ' + (state.stageFilter === "ALL" ? "active" : "") + '" data-action="set-stage-filter" data-stage="ALL">' + esc(t("stageFilterAll")) + "</button>" +
       "</div></div>" +
-      '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-      "<th>" + esc(t("vendorCol")) + "</th>" +
-      "<th>" + esc(t("stageCol")) + "</th>" +
-      "<th>" + esc(t("deliveryCol")) + "</th>" +
-      "<th>" + esc(t("replyCol")) + "</th>" +
-      "<th>" + esc(t("experimentCol")) + "</th>" +
-      "<th>" + esc(t("actionCol")) + "</th>" +
-      "</tr></thead><tbody>" +
-      recs.map(function (r) {
-        const selected = state.selectedRecordId === r.id;
-        const stInfo = I18N.t(state, "stages." + r.stage);
-        const canAdvance = Engine.STAGE_ORDER.indexOf(r.stage) < 7 && !r.dnc;
-        return (
-          '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
-          '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
-          '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
-          (r.crossPackage ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Cross-Pkg" : "跨包复用") + "</span>" : "") +
-          (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
-          (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
-          "</div></td>" +
-          '<td><span class="badge badge-accent">' + r.stage + " · " + esc(stInfo.name) + "</span></td>" +
-          "<td>" + deliveryBadge(r.deliveryStatus) + "</td>" +
-          "<td>" + replyBadge(r.replyType) + "</td>" +
-          '<td><span class="cell-mono">' + esc(r.experimentArm) + "</span></td>" +
-          '<td><div class="flex-row">' +
-          (canAdvance ? '<button class="btn btn-xs" data-action="advance-stage" data-record="' + r.id + '">' + esc(t("advanceStage")) + "</button>" : "") +
-          '<button class="btn btn-xs btn-primary" data-action="open-queue-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Draft" : "拟稿") + "</button>" +
-          "</div></td></tr>"
-        );
-      }).join("") +
-      "</tbody></table></div></div>"
+      (isMobileViewport()
+        ? '<div class="mobile-record-list">' +
+          recs.map(function (r) {
+            const selected = state.selectedRecordId === r.id;
+            const stInfo = I18N.t(state, "stages." + r.stage);
+            const canAdvance = Engine.STAGE_ORDER.indexOf(r.stage) < 7 && !r.dnc;
+            return (
+              '<div class="mobile-record-card ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
+              '<div class="flex-between">' +
+              '<div class="fw-700 mobile-card-title">' + esc(bi(r.companyName)) + "</div>" +
+              '<span class="badge badge-accent">' + r.stage + " · " + esc(stInfo.name) + "</span>" +
+              "</div>" +
+              '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+              (r.crossPackage ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Cross-Pkg" : "跨包复用") + "</span>" : "") +
+              (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+              (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
+              "</div>" +
+              '<div class="mobile-meta-grid mt-10">' +
+              '<div><span class="mobile-meta-label">' + esc(t("deliveryCol")) + "</span><div>" + deliveryBadge(r.deliveryStatus) + "</div></div>" +
+              '<div><span class="mobile-meta-label">' + esc(t("replyCol")) + "</span><div>" + replyBadge(r.replyType) + "</div></div>" +
+              '<div><span class="mobile-meta-label">' + esc(t("experimentCol")) + '</span><div class="cell-mono fw-700">' + esc(r.experimentArm) + "</div></div>" +
+              "</div>" +
+              '<div class="mobile-card-actions mt-10">' +
+              (canAdvance ? '<button class="btn btn-sm" data-action="advance-stage" data-record="' + r.id + '">' + esc(t("advanceStage")) + "</button>" : "") +
+              '<button class="btn btn-sm btn-primary" data-action="open-queue-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Draft" : "拟稿") + "</button>" +
+              "</div></div>"
+            );
+          }).join("") +
+          "</div>"
+        : '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+          "<th>" + esc(t("vendorCol")) + "</th>" +
+          "<th>" + esc(t("stageCol")) + "</th>" +
+          "<th>" + esc(t("deliveryCol")) + "</th>" +
+          "<th>" + esc(t("replyCol")) + "</th>" +
+          "<th>" + esc(t("experimentCol")) + "</th>" +
+          "<th>" + esc(t("actionCol")) + "</th>" +
+          "</tr></thead><tbody>" +
+          recs.map(function (r) {
+            const selected = state.selectedRecordId === r.id;
+            const stInfo = I18N.t(state, "stages." + r.stage);
+            const canAdvance = Engine.STAGE_ORDER.indexOf(r.stage) < 7 && !r.dnc;
+            return (
+              '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
+              '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
+              '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+              (r.crossPackage ? '<span class="badge badge-accent">' + esc(state.lang === "en" ? "Cross-Pkg" : "跨包复用") + "</span>" : "") +
+              (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+              (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
+              "</div></td>" +
+              '<td><span class="badge badge-accent">' + r.stage + " · " + esc(stInfo.name) + "</span></td>" +
+              "<td>" + deliveryBadge(r.deliveryStatus) + "</td>" +
+              "<td>" + replyBadge(r.replyType) + "</td>" +
+              '<td><span class="cell-mono">' + esc(r.experimentArm) + "</span></td>" +
+              '<td><div class="flex-row">' +
+              (canAdvance ? '<button class="btn btn-xs" data-action="advance-stage" data-record="' + r.id + '">' + esc(t("advanceStage")) + "</button>" : "") +
+              '<button class="btn btn-xs btn-primary" data-action="open-queue-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Draft" : "拟稿") + "</button>" +
+              "</div></td></tr>"
+            );
+          }).join("") +
+          "</tbody></table></div>") +
+      "</div>"
     );
   }
 
@@ -538,7 +618,7 @@
       '<button class="btn btn-xs" data-action="fill-sample-csv">' + esc(t("loadSampleCsv")) + "</button></div>" +
       '<textarea id="csv-import-input" class="textarea" style="min-height:190px">' + esc(sourcingCsvBuffer) + "</textarea>" +
       '<div class="flex-between mt-10">' +
-      '<span class="text-xs text-muted">Cols: package_id,company_zh,company_en,source_url,contact_name,contact_email,region,experiment_arm</span>' +
+      '<span class="text-xs text-muted csv-cols-hint">Cols: package_id,company_zh,company_en,source_url,contact_name,contact_email,region,experiment_arm</span>' +
       '<button class="btn btn-primary" data-action="run-csv-import">' + esc(t("runCsvImport")) + "</button>" +
       "</div></div></div>" +
       (rep
@@ -576,43 +656,71 @@
   /* ---------------------- 视图 3：联系队列 (#/queue) ---------------------- */
   function renderQueueView() {
     const recs = Engine.getFilteredRecords(state, state.pkgFilter);
+    const mobile = isMobileViewport();
+
+    function getDraftBadge(r) {
+      const drf = state.drafts.find(function (d) { return d.recordId === r.id; });
+      if (!drf) return '<span class="badge badge-neutral">' + esc(state.lang === "en" ? "Not drafted" : "未生成") + "</span>";
+      if (drf.status === "approved") return '<span class="badge badge-success">' + esc(t("draftStatusApproved")) + " (" + esc(drf.approvedRfqVersion) + ")</span>";
+      if (drf.status === "invalidated") return '<span class="badge badge-danger">' + esc(t("draftStatusInvalidated")) + "</span>";
+      if (drf.status === "sent_logged") return '<span class="badge badge-accent">' + esc(t("draftStatusSentLogged")) + "</span>";
+      return '<span class="badge badge-sim">' + esc(t("draftStatusDraft")) + "</span>";
+    }
+
     return (
       '<div class="view-header">' +
       '<div><h1 class="view-title">' + esc(t("queueTitle")) + '</h1><p class="view-desc">' + esc(t("queueDesc")) + "</p></div>" +
       "</div>" +
-      '<div class="card"><div class="table-wrap"><table class="data-table"><thead><tr>' +
-      "<th>" + esc(t("vendorCol")) + "</th>" +
-      "<th>" + esc(t("stageCol")) + "</th>" +
-      "<th>" + esc(t("deliveryCol")) + "</th>" +
-      "<th>" + esc(state.lang === "en" ? "Latest Sim Draft" : "最新模拟草稿状态") + "</th>" +
-      "<th>" + esc(t("actionCol")) + "</th>" +
-      "</tr></thead><tbody>" +
-      recs.map(function (r) {
-        const selected = state.selectedRecordId === r.id;
-        const drf = state.drafts.find(function (d) { return d.recordId === r.id; });
-        let drfBadge = '<span class="badge badge-neutral">' + esc(state.lang === "en" ? "Not drafted" : "未生成") + "</span>";
-        if (drf) {
-          if (drf.status === "approved") drfBadge = '<span class="badge badge-success">' + esc(t("draftStatusApproved")) + " (" + esc(drf.approvedRfqVersion) + ")</span>";
-          else if (drf.status === "invalidated") drfBadge = '<span class="badge badge-danger">' + esc(t("draftStatusInvalidated")) + "</span>";
-          else if (drf.status === "sent_logged") drfBadge = '<span class="badge badge-accent">' + esc(t("draftStatusSentLogged")) + "</span>";
-          else drfBadge = '<span class="badge badge-sim">' + esc(t("draftStatusDraft")) + "</span>";
-        }
-        return (
-          '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
-          '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
-          '<div class="text-xs text-muted">' + esc(bi(r.contactName)) + " · " + esc(r.contactEmail) + "</div>" +
-          '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
-          (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
-          (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
-          "</div></td>" +
-          '<td><span class="badge badge-accent">' + r.stage + "</span></td>" +
-          "<td>" + deliveryBadge(r.deliveryStatus) + "</td>" +
-          "<td>" + drfBadge + "</td>" +
-          '<td><button class="btn btn-xs btn-primary" data-action="inspect-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Open 6-Strategy" : "打开六策略草稿") + "</button></td>" +
-          "</tr>"
-        );
-      }).join("") +
-      "</tbody></table></div></div>"
+      (mobile
+        ? '<div class="mobile-record-list">' +
+          recs.map(function (r) {
+            const selected = state.selectedRecordId === r.id;
+            return (
+              '<div class="mobile-record-card ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
+              '<div class="flex-between">' +
+              '<div class="fw-700 mobile-card-title">' + esc(bi(r.companyName)) + "</div>" +
+              '<span class="badge badge-accent">' + esc(r.stage) + "</span>" +
+              "</div>" +
+              '<div class="text-xs text-muted mt-6">' + esc(bi(r.contactName)) + " · " + esc(r.contactEmail) + "</div>" +
+              '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+              (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+              (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
+              "</div>" +
+              '<div class="mobile-meta-grid cols-2 mt-10">' +
+              '<div><span class="mobile-meta-label">' + esc(t("deliveryCol")) + "</span><div>" + deliveryBadge(r.deliveryStatus) + "</div></div>" +
+              '<div><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Latest Sim Draft" : "最新模拟草稿状态") + "</span><div>" + getDraftBadge(r) + "</div></div>" +
+              "</div>" +
+              '<div class="mobile-card-actions mt-10">' +
+              '<button class="btn btn-sm btn-primary" data-action="inspect-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Open 6-Strategy" : "打开六策略草稿") + "</button>" +
+              "</div></div>"
+            );
+          }).join("") +
+          "</div>"
+        : '<div class="card"><div class="table-wrap"><table class="data-table"><thead><tr>' +
+          "<th>" + esc(t("vendorCol")) + "</th>" +
+          "<th>" + esc(t("stageCol")) + "</th>" +
+          "<th>" + esc(t("deliveryCol")) + "</th>" +
+          "<th>" + esc(state.lang === "en" ? "Latest Sim Draft" : "最新模拟草稿状态") + "</th>" +
+          "<th>" + esc(t("actionCol")) + "</th>" +
+          "</tr></thead><tbody>" +
+          recs.map(function (r) {
+            const selected = state.selectedRecordId === r.id;
+            return (
+              '<tr class="clickable ' + (selected ? "selected" : "") + '" data-action="inspect-record" data-record="' + r.id + '">' +
+              '<td><div class="fw-700">' + esc(bi(r.companyName)) + "</div>" +
+              '<div class="text-xs text-muted">' + esc(bi(r.contactName)) + " · " + esc(r.contactEmail) + "</div>" +
+              '<div class="flex-row mt-6">' + pkgShortBadge(r.pkgId) +
+              (r.dnc ? '<span class="badge badge-danger">' + esc(t("dncBadge")) + "</span>" : "") +
+              (Engine.hasComplexDeviation(state, r) ? '<span class="badge badge-warning">' + esc(t("complexDeviationTag")) + "</span>" : "") +
+              "</div></td>" +
+              '<td><span class="badge badge-accent">' + r.stage + "</span></td>" +
+              "<td>" + deliveryBadge(r.deliveryStatus) + "</td>" +
+              "<td>" + getDraftBadge(r) + "</td>" +
+              '<td><button class="btn btn-xs btn-primary" data-action="inspect-record" data-record="' + r.id + '">' + esc(state.lang === "en" ? "Open 6-Strategy" : "打开六策略草稿") + "</button></td>" +
+              "</tr>"
+            );
+          }).join("") +
+          "</tbody></table></div></div>")
     );
   }
 
@@ -845,70 +953,130 @@
         ? "Hard Gate: Any failed or pending MUST clause strictly disables Recommendation. Mobile approval is also locked for missing permissions or complex deviations."
         : "硬性门禁：凡 MUST 必达条款未过或待核实、或非同版正式报价，系统强制禁用推荐按钮；移动端遇到缺权限或复杂偏离同步禁批。") +
       "</div></div>" +
-      '<div class="card"><div class="table-wrap"><table class="data-table"><thead>' +
-      '<tr>' +
-      '<th rowspan="2">' + esc(t("vendorCol")) + "</th>" +
-      '<th colspan="4" class="th-group-comparable">' + esc(t("colGroupComparable")) + "</th>" +
-      '<th colspan="3" class="th-group-qualification">' + esc(t("colGroupQualification")) + "</th>" +
-      "</tr><tr>" +
-      '<th class="th-group-comparable">' + esc(state.lang === "en" ? "Rev & Type" : "版本与类型") + "</th>" +
-      '<th class="th-group-comparable">' + esc(state.lang === "en" ? "SGD Cost & Delta" : "SGD 成本与预算差") + "</th>" +
-      '<th class="th-group-comparable">' + esc(state.lang === "en" ? "Lead / Gaps" : "交期 / 缺项") + "</th>" +
-      '<th class="th-group-comparable">' + esc(state.lang === "en" ? "Deviations" : "商务/技术偏离") + "</th>" +
-      '<th class="th-group-qualification">' + esc(state.lang === "en" ? "Entity Qual" : "主体核验") + "</th>" +
-      '<th class="th-group-qualification">' + esc(state.lang === "en" ? "MUST Criteria" : "MUST 逐条核验") + "</th>" +
-      '<th class="th-group-qualification">' + esc(state.lang === "en" ? "Recommendation Gate" : "推荐门禁") + "</th>" +
-      "</tr></thead><tbody>" +
-      quotes.map(function (q) {
-        const ev = Engine.evaluateComparisonRow(state, q);
-        const gate = Engine.evaluateApprovalGate(state, ev.record, mobile);
-        const deltaPct = (ev.comparable.budgetDeltaRatio * 100).toFixed(1) + "%";
-        const deltaCls = ev.comparable.budgetDeltaRatio > 0 ? "text-danger" : "text-success";
-        const canClickRec = ev.canRecommend && gate.allowed;
+      (mobile
+        ? '<div class="mobile-record-list">' +
+          quotes.map(function (q) {
+            const ev = Engine.evaluateComparisonRow(state, q);
+            const gate = Engine.evaluateApprovalGate(state, ev.record, mobile);
+            const deltaPct = (ev.comparable.budgetDeltaRatio * 100).toFixed(1) + "%";
+            const deltaCls = ev.comparable.budgetDeltaRatio > 0 ? "text-danger" : "text-success";
+            const canClickRec = ev.canRecommend && gate.allowed;
+            return (
+              '<div class="mobile-compare-card ' + (state.selectedRecordId === q.recordId ? "selected" : "") + '" data-action="inspect-record" data-record="' + q.recordId + '">' +
+              '<div class="mobile-compare-head">' +
+              '<div style="min-width:0;flex:1">' +
+              '<div class="fw-700 mobile-card-title">' + esc(ev.record ? bi(ev.record.companyName) : q.recordId) + "</div>" +
+              '<div class="flex-row mt-6">' + pkgShortBadge(q.pkgId) +
+              '<span class="badge ' + (ev.comparable.isSameVersion ? "badge-success" : "badge-danger") + '">' + esc(q.rfqVersion + " · " + (ev.comparable.isSameVersion ? t("sameVersionTag") : t("versionLagTag"))) + "</span>" +
+              '<span class="badge ' + (ev.comparable.isFormal ? "badge-accent" : "badge-warning") + '">' + esc(ev.comparable.isFormal ? t("quoteFormal") : t("quoteBudgetary")) + "</span>" +
+              "</div></div>" +
+              '<div class="mobile-compare-price">' +
+              '<div class="fw-700">' + esc(I18N.fmtSgd(q.sgdAmount)) + "</div>" +
+              '<div class="text-xs text-muted">' + esc(q.currency + " " + q.originalAmount.toLocaleString()) + "</div>" +
+              '<div class="text-xs fw-700 ' + deltaCls + '">' + esc((ev.comparable.budgetDeltaRatio > 0 ? "+" : "") + deltaPct + " " + t("budgetDelta")) + "</div>" +
+              "</div></div>" +
+              '<div class="mobile-compare-section comparable">' +
+              '<div class="mobile-section-tag comparable">' + esc(t("colGroupComparable")) + "</div>" +
+              '<div class="mobile-meta-grid cols-2 mt-6">' +
+              '<div><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Lead / Gaps" : "交期 / 缺项") + '</span><div class="text-sm fw-700">' + esc(q.leadTimeWeeks + (state.lang === "en" ? " wks" : " 周")) + ' · <span class="' + (ev.comparable.unresolvedGaps ? "text-warning" : "text-success") + '">' + esc(ev.comparable.unresolvedGaps ? (ev.comparable.unresolvedGaps + (state.lang === "en" ? " gap(s)" : " 缺项")) : (state.lang === "en" ? "0 gaps" : "无缺项")) + "</span></div></div>" +
+              '<div><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Deviations" : "商务/技术偏离") + '</span><div><span class="badge ' + (ev.comparable.complexDev ? "badge-warning" : "badge-success") + '">' + esc(ev.comparable.complexDev ? t("complexDeviationTag") : t("cleanDeviationTag")) + "</span></div></div>" +
+              "</div>" +
+              '<div class="text-xs text-secondary mt-6">' + esc(bi(q.deviations)) + "</div>" +
+              "</div>" +
+              '<div class="mobile-compare-section qualification">' +
+              '<div class="mobile-section-tag qualification">' + esc(t("colGroupQualification")) + "</div>" +
+              '<div class="flex-between mt-6">' +
+              '<span class="mobile-meta-label">' + esc(state.lang === "en" ? "Entity Qual" : "主体核验") + "</span>" +
+              '<span class="badge ' + (ev.qualification.entityVerified ? "badge-success" : "badge-warning") + '">' + esc(ev.qualification.entityVerified ? (state.lang === "en" ? "Verified" : "已核验") : (state.lang === "en" ? "Pending" : "待核验")) + "</span>" +
+              "</div>" +
+              '<div class="flex-row mt-6">' +
+              ev.qualification.mustStatuses.map(function (m) {
+                const cls = m.status === "pass" ? "badge-success" : (m.status === "fail" ? "badge-danger" : "badge-warning");
+                const sym = m.status === "pass" ? "✓" : (m.status === "fail" ? "✕" : "?");
+                return '<span class="badge ' + cls + '">' + sym + " " + esc(m.id) + "</span>";
+              }).join("") +
+              "</div></div>" +
+              '<div class="mobile-compare-foot mt-10">' +
+              (q.recommended
+                ? '<div class="flex-between"><span class="badge badge-success">★ ' + esc(t("recommendedTag")) + "</span>" +
+                  '<button class="btn btn-sm" data-action="toggle-recommend" data-quote="' + q.id + '">' + esc(t("cancelRecommendBtn")) + "</button></div>"
+                : (ev.qualification.failedMusts.length > 0
+                    ? '<div class="mb-8"><span class="badge badge-danger">⛔ ' + esc(t("mustGateBlocked")) + "</span></div>"
+                    : "") +
+                  '<button class="btn btn-sm btn-primary mobile-btn-full" ' + (!canClickRec ? "disabled" : "") + ' data-action="toggle-recommend" data-quote="' + q.id + '">' +
+                  esc(t("recommendBtn")) + "</button>" +
+                  (!canClickRec
+                    ? '<div class="text-xs text-danger mt-6">' +
+                      (ev.blockReasons.length ? esc(bi(ev.blockReasons[0])) : esc(bi(gate.reasons[0]))) + "</div>"
+                    : "")) +
+              "</div></div>"
+            );
+          }).join("") +
+          "</div>"
+        : '<div class="card"><div class="table-wrap"><table class="data-table"><thead>' +
+          '<tr>' +
+          '<th rowspan="2">' + esc(t("vendorCol")) + "</th>" +
+          '<th colspan="4" class="th-group-comparable">' + esc(t("colGroupComparable")) + "</th>" +
+          '<th colspan="3" class="th-group-qualification">' + esc(t("colGroupQualification")) + "</th>" +
+          "</tr><tr>" +
+          '<th class="th-group-comparable">' + esc(state.lang === "en" ? "Rev & Type" : "版本与类型") + "</th>" +
+          '<th class="th-group-comparable">' + esc(state.lang === "en" ? "SGD Cost & Delta" : "SGD 成本与预算差") + "</th>" +
+          '<th class="th-group-comparable">' + esc(state.lang === "en" ? "Lead / Gaps" : "交期 / 缺项") + "</th>" +
+          '<th class="th-group-comparable">' + esc(state.lang === "en" ? "Deviations" : "商务/技术偏离") + "</th>" +
+          '<th class="th-group-qualification">' + esc(state.lang === "en" ? "Entity Qual" : "主体核验") + "</th>" +
+          '<th class="th-group-qualification">' + esc(state.lang === "en" ? "MUST Criteria" : "MUST 逐条核验") + "</th>" +
+          '<th class="th-group-qualification">' + esc(state.lang === "en" ? "Recommendation Gate" : "推荐门禁") + "</th>" +
+          "</tr></thead><tbody>" +
+          quotes.map(function (q) {
+            const ev = Engine.evaluateComparisonRow(state, q);
+            const gate = Engine.evaluateApprovalGate(state, ev.record, mobile);
+            const deltaPct = (ev.comparable.budgetDeltaRatio * 100).toFixed(1) + "%";
+            const deltaCls = ev.comparable.budgetDeltaRatio > 0 ? "text-danger" : "text-success";
+            const canClickRec = ev.canRecommend && gate.allowed;
 
-        return (
-          '<tr class="clickable ' + (state.selectedRecordId === q.recordId ? "selected" : "") + '" data-action="inspect-record" data-record="' + q.recordId + '">' +
-          '<td><div class="fw-700">' + esc(ev.record ? bi(ev.record.companyName) : q.recordId) + "</div>" +
-          '<div class="mt-6">' + pkgShortBadge(q.pkgId) + "</div></td>" +
-          // 同版可比区
-          '<td><div><span class="badge ' + (ev.comparable.isSameVersion ? "badge-success" : "badge-danger") + '">' +
-          esc(q.rfqVersion + " · " + (ev.comparable.isSameVersion ? t("sameVersionTag") : t("versionLagTag"))) + "</span></div>" +
-          '<div class="mt-6"><span class="badge ' + (ev.comparable.isFormal ? "badge-accent" : "badge-warning") + '">' +
-          esc(ev.comparable.isFormal ? t("quoteFormal") : t("quoteBudgetary")) + "</span></div></td>" +
-          '<td class="cell-num"><div class="fw-700">' + esc(I18N.fmtSgd(q.sgdAmount)) + "</div>" +
-          '<div class="text-xs text-muted">' + esc(q.currency + " " + q.originalAmount.toLocaleString()) + "</div>" +
-          '<div class="text-xs fw-700 ' + deltaCls + '">' + esc((ev.comparable.budgetDeltaRatio > 0 ? "+" : "") + deltaPct + " " + t("budgetDelta")) + "</div></td>" +
-          '<td><div>' + esc(q.leadTimeWeeks + (state.lang === "en" ? " wks" : " 周")) + "</div>" +
-          '<div class="text-xs ' + (ev.comparable.unresolvedGaps ? "text-warning" : "text-success") + '">' +
-          esc(ev.comparable.unresolvedGaps ? (ev.comparable.unresolvedGaps + (state.lang === "en" ? " gap(s)" : " 缺项")) : (state.lang === "en" ? "0 gaps" : "无缺项")) + "</div></td>" +
-          '<td><span class="badge ' + (ev.comparable.complexDev ? "badge-warning" : "badge-success") + '">' +
-          esc(ev.comparable.complexDev ? t("complexDeviationTag") : t("cleanDeviationTag")) + "</span>" +
-          '<div class="text-xs text-secondary mt-6">' + esc(bi(q.deviations)) + "</div></td>" +
-          // 资格分列区
-          '<td><span class="badge ' + (ev.qualification.entityVerified ? "badge-success" : "badge-warning") + '">' +
-          esc(ev.qualification.entityVerified ? (state.lang === "en" ? "Verified" : "已核验") : (state.lang === "en" ? "Pending" : "待核验")) + "</span></td>" +
-          '<td>' + ev.qualification.mustStatuses.map(function (m) {
-            const cls = m.status === "pass" ? "badge-success" : (m.status === "fail" ? "badge-danger" : "badge-warning");
-            const sym = m.status === "pass" ? "✓" : (m.status === "fail" ? "✕" : "?");
-            return '<div style="margin-bottom:4px"><span class="badge ' + cls + '">' + sym + " " + esc(m.id) + "</span></div>";
-          }).join("") + "</td>" +
-          '<td>' +
-          (q.recommended
-            ? '<div><span class="badge badge-success">★ ' + esc(t("recommendedTag")) + "</span></div>" +
-              '<button class="btn btn-xs mt-6" data-action="toggle-recommend" data-quote="' + q.id + '">' + esc(t("cancelRecommendBtn")) + "</button>"
-            : (ev.qualification.failedMusts.length > 0
-                ? '<div class="badge badge-danger">⛔ ' + esc(t("mustGateBlocked")) + "</div>"
-                : "") +
-              '<button class="btn btn-xs btn-primary mt-6" ' + (!canClickRec ? "disabled" : "") + ' data-action="toggle-recommend" data-quote="' + q.id + '">' +
-              esc(t("recommendBtn")) + "</button>" +
-              (!canClickRec
-                ? '<div class="text-xs text-danger mt-6">' +
-                  (ev.blockReasons.length ? esc(bi(ev.blockReasons[0])) : esc(bi(gate.reasons[0]))) + "</div>"
-                : "")) +
-          "</td></tr>"
-        );
-      }).join("") +
-      "</tbody></table></div></div>"
+            return (
+              '<tr class="clickable ' + (state.selectedRecordId === q.recordId ? "selected" : "") + '" data-action="inspect-record" data-record="' + q.recordId + '">' +
+              '<td><div class="fw-700">' + esc(ev.record ? bi(ev.record.companyName) : q.recordId) + "</div>" +
+              '<div class="mt-6">' + pkgShortBadge(q.pkgId) + "</div></td>" +
+              // 同版可比区
+              '<td><div><span class="badge ' + (ev.comparable.isSameVersion ? "badge-success" : "badge-danger") + '">' +
+              esc(q.rfqVersion + " · " + (ev.comparable.isSameVersion ? t("sameVersionTag") : t("versionLagTag"))) + "</span></div>" +
+              '<div class="mt-6"><span class="badge ' + (ev.comparable.isFormal ? "badge-accent" : "badge-warning") + '">' +
+              esc(ev.comparable.isFormal ? t("quoteFormal") : t("quoteBudgetary")) + "</span></div></td>" +
+              '<td class="cell-num"><div class="fw-700">' + esc(I18N.fmtSgd(q.sgdAmount)) + "</div>" +
+              '<div class="text-xs text-muted">' + esc(q.currency + " " + q.originalAmount.toLocaleString()) + "</div>" +
+              '<div class="text-xs fw-700 ' + deltaCls + '">' + esc((ev.comparable.budgetDeltaRatio > 0 ? "+" : "") + deltaPct + " " + t("budgetDelta")) + "</div></td>" +
+              '<td><div>' + esc(q.leadTimeWeeks + (state.lang === "en" ? " wks" : " 周")) + "</div>" +
+              '<div class="text-xs ' + (ev.comparable.unresolvedGaps ? "text-warning" : "text-success") + '">' +
+              esc(ev.comparable.unresolvedGaps ? (ev.comparable.unresolvedGaps + (state.lang === "en" ? " gap(s)" : " 缺项")) : (state.lang === "en" ? "0 gaps" : "无缺项")) + "</div></td>" +
+              '<td><span class="badge ' + (ev.comparable.complexDev ? "badge-warning" : "badge-success") + '">' +
+              esc(ev.comparable.complexDev ? t("complexDeviationTag") : t("cleanDeviationTag")) + "</span>" +
+              '<div class="text-xs text-secondary mt-6">' + esc(bi(q.deviations)) + "</div></td>" +
+              // 资格分列区
+              '<td><span class="badge ' + (ev.qualification.entityVerified ? "badge-success" : "badge-warning") + '">' +
+              esc(ev.qualification.entityVerified ? (state.lang === "en" ? "Verified" : "已核验") : (state.lang === "en" ? "Pending" : "待核验")) + "</span></td>" +
+              '<td>' + ev.qualification.mustStatuses.map(function (m) {
+                const cls = m.status === "pass" ? "badge-success" : (m.status === "fail" ? "badge-danger" : "badge-warning");
+                const sym = m.status === "pass" ? "✓" : (m.status === "fail" ? "✕" : "?");
+                return '<div style="margin-bottom:4px"><span class="badge ' + cls + '">' + sym + " " + esc(m.id) + "</span></div>";
+              }).join("") + "</td>" +
+              '<td>' +
+              (q.recommended
+                ? '<div><span class="badge badge-success">★ ' + esc(t("recommendedTag")) + "</span></div>" +
+                  '<button class="btn btn-xs mt-6" data-action="toggle-recommend" data-quote="' + q.id + '">' + esc(t("cancelRecommendBtn")) + "</button>"
+                : (ev.qualification.failedMusts.length > 0
+                    ? '<div class="badge badge-danger">⛔ ' + esc(t("mustGateBlocked")) + "</div>"
+                    : "") +
+                  '<button class="btn btn-xs btn-primary mt-6" ' + (!canClickRec ? "disabled" : "") + ' data-action="toggle-recommend" data-quote="' + q.id + '">' +
+                  esc(t("recommendBtn")) + "</button>" +
+                  (!canClickRec
+                    ? '<div class="text-xs text-danger mt-6">' +
+                      (ev.blockReasons.length ? esc(bi(ev.blockReasons[0])) : esc(bi(gate.reasons[0]))) + "</div>"
+                    : "")) +
+              "</td></tr>"
+            );
+          }).join("") +
+          "</tbody></table></div></div>")
     );
   }
 
@@ -950,6 +1118,7 @@
   function renderAnalyticsView() {
     const an = Engine.computeAnalytics(state, state.pkgFilter);
     const metrics = Engine.computeFunnelMetrics(state, state.pkgFilter);
+    const mobile = isMobileViewport();
 
     return (
       '<div class="view-header">' +
@@ -967,30 +1136,50 @@
       "</div>" +
       '<div class="card">' +
       '<div class="card-header"><h2 class="card-title">' + esc(state.lang === "en" ? "3-Arm Experiment Breakdown (Confirmed-Delivery Intersection)" : "三组实验明细表（严格按确认送达交集口径）") + "</h2></div>" +
-      '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-      "<th>" + esc(state.lang === "en" ? "Experiment Arm" : "实验组") + "</th>" +
-      '<th class="cell-num">' + esc(state.lang === "en" ? "Samples" : "样本数") + "</th>" +
-      '<th class="cell-num">' + esc(t("deliveryConfirmed")) + "</th>" +
-      '<th class="cell-num">' + esc(t("deliveryUnknown")) + "</th>" +
-      '<th class="cell-num">' + esc(t("kpiSubstantiveRate")) + "</th>" +
-      '<th class="cell-num">' + esc(state.lang === "en" ? "Quoted / Conf" : "报价转化率") + "</th>" +
-      '<th class="cell-num">' + esc(state.lang === "en" ? "Avg SGD Delta" : "平均 SGD 预算差") + "</th>" +
-      "</tr></thead><tbody>" +
-      an.arms.map(function (a) {
-        const deltaStr = a.avgBudgetDelta == null ? "—" : ((a.avgBudgetDelta > 0 ? "+" : "") + (a.avgBudgetDelta * 100).toFixed(1) + "%");
-        return (
-          "<tr>" +
-          '<td><div class="fw-700">' + esc(bi(a.name)) + '</div><div class="text-xs text-muted">' + esc(bi(a.desc)) + "</div></td>" +
-          '<td class="cell-num">' + a.sampleCount + "</td>" +
-          '<td class="cell-num">' + a.confirmedCount + "</td>" +
-          '<td class="cell-num" style="color:var(--unknown);font-weight:700">' + a.unknownCount + "</td>" +
-          '<td class="cell-num fw-700" style="color:var(--accent)">' + esc(I18N.fmtPct(a.substantiveRate)) + " (" + a.intersectionSubstantive + "/" + a.confirmedCount + ")</td>" +
-          '<td class="cell-num">' + esc(I18N.fmtPct(a.quoteRate)) + " (" + a.quotedCount + "/" + a.confirmedCount + ")</td>" +
-          '<td class="cell-num">' + esc(deltaStr) + "</td>" +
-          "</tr>"
-        );
-      }).join("") +
-      "</tbody></table></div></div>" +
+      (mobile
+        ? '<div class="mobile-record-list">' +
+          an.arms.map(function (a) {
+            const deltaStr = a.avgBudgetDelta == null ? "—" : ((a.avgBudgetDelta > 0 ? "+" : "") + (a.avgBudgetDelta * 100).toFixed(1) + "%");
+            return (
+              '<div class="mobile-arm-card">' +
+              '<div class="fw-700 mobile-card-title">' + esc(bi(a.name)) + "</div>" +
+              '<div class="text-xs text-muted mt-6">' + esc(bi(a.desc)) + "</div>" +
+              '<div class="mobile-arm-metrics mt-10">' +
+              '<div class="mobile-arm-metric"><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Samples" : "样本数") + '</span><strong>' + a.sampleCount + "</strong></div>" +
+              '<div class="mobile-arm-metric"><span class="mobile-meta-label">' + esc(t("deliveryConfirmed")) + '</span><strong>' + a.confirmedCount + "</strong></div>" +
+              '<div class="mobile-arm-metric"><span class="mobile-meta-label">' + esc(t("deliveryUnknown")) + '</span><strong style="color:var(--unknown)">' + a.unknownCount + "</strong></div>" +
+              '<div class="mobile-arm-metric"><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Substantive" : "实质回复率") + '</span><strong style="color:var(--accent)">' + esc(I18N.fmtPct(a.substantiveRate)) + " (" + a.intersectionSubstantive + "/" + a.confirmedCount + ")</strong></div>" +
+              '<div class="mobile-arm-metric"><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Quoted" : "报价转化率") + '</span><strong>' + esc(I18N.fmtPct(a.quoteRate)) + " (" + a.quotedCount + "/" + a.confirmedCount + ")</strong></div>" +
+              '<div class="mobile-arm-metric"><span class="mobile-meta-label">' + esc(state.lang === "en" ? "Avg SGD Δ" : "平均预算差") + '</span><strong>' + esc(deltaStr) + "</strong></div>" +
+              "</div></div>"
+            );
+          }).join("") +
+          "</div>"
+        : '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+          "<th>" + esc(state.lang === "en" ? "Experiment Arm" : "实验组") + "</th>" +
+          '<th class="cell-num">' + esc(state.lang === "en" ? "Samples" : "样本数") + "</th>" +
+          '<th class="cell-num">' + esc(t("deliveryConfirmed")) + "</th>" +
+          '<th class="cell-num">' + esc(t("deliveryUnknown")) + "</th>" +
+          '<th class="cell-num">' + esc(t("kpiSubstantiveRate")) + "</th>" +
+          '<th class="cell-num">' + esc(state.lang === "en" ? "Quoted / Conf" : "报价转化率") + "</th>" +
+          '<th class="cell-num">' + esc(state.lang === "en" ? "Avg SGD Delta" : "平均 SGD 预算差") + "</th>" +
+          "</tr></thead><tbody>" +
+          an.arms.map(function (a) {
+            const deltaStr = a.avgBudgetDelta == null ? "—" : ((a.avgBudgetDelta > 0 ? "+" : "") + (a.avgBudgetDelta * 100).toFixed(1) + "%");
+            return (
+              "<tr>" +
+              '<td><div class="fw-700">' + esc(bi(a.name)) + '</div><div class="text-xs text-muted">' + esc(bi(a.desc)) + "</div></td>" +
+              '<td class="cell-num">' + a.sampleCount + "</td>" +
+              '<td class="cell-num">' + a.confirmedCount + "</td>" +
+              '<td class="cell-num" style="color:var(--unknown);font-weight:700">' + a.unknownCount + "</td>" +
+              '<td class="cell-num fw-700" style="color:var(--accent)">' + esc(I18N.fmtPct(a.substantiveRate)) + " (" + a.intersectionSubstantive + "/" + a.confirmedCount + ")</td>" +
+              '<td class="cell-num">' + esc(I18N.fmtPct(a.quoteRate)) + " (" + a.quotedCount + "/" + a.confirmedCount + ")</td>" +
+              '<td class="cell-num">' + esc(deltaStr) + "</td>" +
+              "</tr>"
+            );
+          }).join("") +
+          "</tbody></table></div>") +
+      "</div>" +
       '<div class="card">' +
       '<div class="card-header"><h2 class="card-title">' + esc(t("funnelChartTitle")) + '</h2></div>' +
       '<div class="chart-box">' + Charts.renderFunnelSvg(state, metrics) + "</div></div>"
@@ -1036,9 +1225,9 @@
     const canApprove = gate.allowed && forbiddenHits.length === 0 && !rec.dnc;
 
     panel.innerHTML =
-      '<div class="flex-between mb-12">' +
+      '<div class="inspector-header-bar flex-between mb-12">' +
       '<div class="fw-700">' + esc(t("inspectorTitle")) + "</div>" +
-      (isMobileViewport() ? '<button class="btn btn-xs" data-action="close-drawers">' + esc(t("close")) + "</button>" : "") +
+      (mobile ? '<button class="btn btn-sm drawer-close-btn" data-action="close-drawers" aria-label="' + esc(t("close")) + '">✕ ' + esc(t("close")) + "</button>" : "") +
       "</div>" +
       // 基础档案区
       '<div class="inspector-section">' +
@@ -1142,20 +1331,32 @@
       case "analytics": html = renderAnalyticsView(); break;
       default: html = renderFunnelView(); break;
     }
-    main.innerHTML = html;
+    main.innerHTML = renderMobileUtilityBar() + html;
   }
 
   function renderBackdrop() {
     const bd = document.getElementById("drawer-backdrop");
-    if (mobileMenuOpen || mobileInspectorOpen) {
+    const modalRoot = document.getElementById("modal-root");
+    const hasDrawer = mobileMenuOpen || mobileInspectorOpen;
+    const hasModal = modalRoot && !modalRoot.classList.contains("hidden");
+    if (hasDrawer) {
       bd.classList.remove("hidden");
     } else {
       bd.classList.add("hidden");
     }
+    document.body.classList.toggle("drawer-open", hasDrawer || hasModal);
   }
 
   function renderAll() {
-    document.documentElement.lang = state.lang === "en" ? "en" : "zh-CN";
+    const isEn = state.lang === "en";
+    document.documentElement.lang = isEn ? "en" : "zh-CN";
+    const sidebarEl = document.getElementById("left-sidebar");
+    const inspectorEl = document.getElementById("right-inspector");
+    const mobileNavEl = document.getElementById("mobile-bottom-nav");
+    if (sidebarEl) sidebarEl.setAttribute("aria-label", isEn ? "Main Navigation" : "主导航");
+    if (inspectorEl) inspectorEl.setAttribute("aria-label", isEn ? "Context Inspector" : "上下文详情检视器");
+    if (mobileNavEl) mobileNavEl.setAttribute("aria-label", isEn ? "Mobile Navigation" : "移动端导航");
+
     renderBannerAndHeader();
     renderLeftSidebar();
     renderMainWorkspace();
@@ -1171,7 +1372,7 @@
     root.innerHTML =
       '<div class="modal-panel">' +
       '<div class="flex-between mb-12"><h3 class="card-title">' + esc(t("kbAddBtn")) + '</h3>' +
-      '<button class="btn btn-xs" data-action="close-modal">' + esc(t("close")) + "</button></div>" +
+      '<button class="btn btn-sm drawer-close-btn" data-action="close-modal" aria-label="' + esc(t("close")) + '">✕ ' + esc(t("close")) + "</button></div>" +
       '<form id="add-kb-form" class="form-grid">' +
       '<div class="form-field"><label class="form-label">' + esc(t("fieldPackage")) + '</label><select class="select" name="pkgId">' +
       '<option value="ALL">ALL</option>' +
@@ -1183,12 +1384,14 @@
       '<div class="form-field full flex-row"><button type="submit" class="btn btn-primary">' + esc(state.lang === "en" ? "Save (In-Memory)" : "保存到内存知识库") + '</button>' +
       '<button type="button" class="btn" data-action="close-modal">' + esc(t("close")) + "</button></div>" +
       "</form></div>";
+    renderBackdrop();
   }
 
   function closeModal() {
     const root = document.getElementById("modal-root");
     root.classList.add("hidden");
     root.innerHTML = "";
+    renderBackdrop();
   }
 
   /* ---------------------- 全局事件委托 ---------------------- */
@@ -1199,6 +1402,8 @@
         mobileMenuOpen = false;
         mobileInspectorOpen = false;
         renderAll();
+      } else if (e.target.id === "modal-root") {
+        closeModal();
       }
       return;
     }
@@ -1575,6 +1780,19 @@
       closeModal();
       toast((state.lang === "en" ? "Added in-memory evidence: " : "已新增内存演示证据：") + id, "success");
       renderAll();
+    }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      const modalRoot = document.getElementById("modal-root");
+      if (modalRoot && !modalRoot.classList.contains("hidden")) {
+        closeModal();
+      } else if (mobileMenuOpen || mobileInspectorOpen) {
+        mobileMenuOpen = false;
+        mobileInspectorOpen = false;
+        renderAll();
+      }
     }
   });
 
