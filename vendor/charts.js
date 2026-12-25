@@ -227,12 +227,13 @@
     const legRange = state.lang === "en" ? "Quote Range (All)" : "全部报价区间";
     const legQual = state.lang === "en" ? "Min Same-Rev MUST-Pass" : "同版MUST过最低价";
 
-    let maxSgd = 500000;
+    let maxSgd = 50000;
     sgdPackages.forEach(function (p) {
       if (p.budgetSgd > maxSgd) maxSgd = p.budgetSgd;
       if (p.maxAll && p.maxAll > maxSgd) maxSgd = p.maxAll;
     });
-    maxSgd = Math.ceil(maxSgd / 50000) * 50000;
+    const sgdStep = maxSgd > 200000 ? 50000 : 10000;
+    maxSgd = Math.ceil(maxSgd / sgdStep) * sgdStep;
 
     if (isMobileChart()) {
       const width = 360;
