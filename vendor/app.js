@@ -24,7 +24,10 @@
     kb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
     analytics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
-    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    notice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
   };
 
   const VALID_ROUTES = [
@@ -38,6 +41,9 @@
   let mobileMenuOpen = false;
   let mobileInspectorOpen = false;
   let mobileBannerDismissed = false;
+  let mobileDropdownOpen = ""; // "" | "pkg" | "filter" | "sort" (Vant DropdownMenu)
+  let queueStatusFilter = "ALL"; // "ALL" | "confirmed" | "unknown" | "drafted" | "dnc"
+  let listSortBy = "default"; // "default" | "score_desc" | "stage_desc"
   let globalSearchQuery = "";
   let compareViewMode = "matrix"; // "matrix" | "cards" on mobile
   let sourcingActiveTab = "url";  // "url" | "csv" on mobile
@@ -89,6 +95,34 @@
     }
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
+  }
+
+  function scoreRankValue(score) {
+    if (typeof score === "number") return score;
+    const s = String(score || "").trim().toUpperCase();
+    if (!s) return -1;
+    const num = parseFloat(s);
+    if (!isNaN(num)) return num;
+    if (s === "A+") return 95;
+    if (s === "A") return 90;
+    if (s === "A-") return 85;
+    if (s === "B+") return 80;
+    if (s === "B") return 75;
+    if (s === "C") return 60;
+    return 0;
+  }
+
+  function sortRecordsForList(recs) {
+    if (listSortBy === "default") return recs;
+    return recs.slice().sort(function (a, b) {
+      if (listSortBy === "score_desc") {
+        return scoreRankValue(b.score) - scoreRankValue(a.score);
+      }
+      if (listSortBy === "stage_desc") {
+        return Engine.STAGE_ORDER.indexOf(b.stage) - Engine.STAGE_ORDER.indexOf(a.stage);
+      }
+      return 0;
+    });
   }
 
   function matchesGlobalSearch(rec, extraText) {
@@ -209,6 +243,7 @@
     }
 
     mobileMenuOpen = false;
+    mobileDropdownOpen = "";
     renderAll();
 
     // P0 修复：切换页面或采购包时立即重置滚动位置，彻底避免串页滚动
@@ -260,6 +295,174 @@
     );
   }
 
+  /* ---------------------- Vant 移动端下拉筛选栏 (DropdownMenu) ---------------------- */
+  function renderMobileVantDropdownBar() {
+    const isEn = state.lang === "en";
+    const pkgCounts = {};
+    state.records.forEach(function (r) {
+      pkgCounts[r.pkgId] = (pkgCounts[r.pkgId] || 0) + 1;
+    });
+    const currentPkgObj = state.pkgFilter === "ALL" ? null : Engine.getPackage(state, state.pkgFilter);
+    const pkgLabel = currentPkgObj
+      ? bi(currentPkgObj.name)
+      : (isEn ? "All Packages (" + state.records.length + ")" : "全部包 (" + state.records.length + ")");
+
+    const items = [
+      { key: "pkg", label: pkgLabel, active: state.pkgFilter !== "ALL" }
+    ];
+
+    // 路由上下文筛选菜单
+    if (currentRoute === "funnel") {
+      const stageLbl = state.stageFilter === "ALL"
+        ? (isEn ? "All Stages" : "全部阶段")
+        : (state.stageFilter + " " + I18N.t(state, "stages." + state.stageFilter).name);
+      items.push({ key: "filter", label: stageLbl, active: state.stageFilter !== "ALL" });
+    } else if (currentRoute === "queue") {
+      const qLabels = {
+        ALL: isEn ? "All Status" : "全部状态",
+        confirmed: t("deliveryConfirmed"),
+        unknown: t("deliveryUnknown"),
+        drafted: isEn ? "Has Draft" : "已有草稿",
+        dnc: t("dncBadge")
+      };
+      items.push({ key: "filter", label: qLabels[queueStatusFilter] || qLabels.ALL, active: queueStatusFilter !== "ALL" });
+    } else if (currentRoute === "inbox") {
+      const inLbl = inboxFilterType === "ALL"
+        ? (isEn ? "All Types" : "全部消息")
+        : (inboxFilterType === "substantive" ? t("substantiveBadge") : t("autoReplyBadge"));
+      items.push({ key: "filter", label: inLbl, active: inboxFilterType !== "ALL" });
+    } else if (currentRoute === "compare") {
+      items.push({
+        key: "filter",
+        label: compareViewMode === "matrix" ? (isEn ? "Matrix View" : "横向矩阵") : (isEn ? "Card View" : "卡片视图"),
+        active: false
+      });
+    } else if (currentRoute === "todo") {
+      items.push({
+        key: "filter",
+        label: state.simRole === "manager" ? (isEn ? "Role: Mgr" : "角色: 经理") : (isEn ? "Role: Buyer" : "角色: 专员"),
+        active: state.simRole === "manager"
+      });
+    } else if (currentRoute === "sourcing") {
+      items.push({
+        key: "filter",
+        label: sourcingActiveTab === "url" ? (isEn ? "Manual URL" : "手工 URL") : (isEn ? "Bulk CSV" : "CSV 导入"),
+        active: false
+      });
+    }
+
+    // 排序菜单（漏斗与队列支持按评分/阶段排序）
+    if (currentRoute === "funnel" || currentRoute === "queue") {
+      const sortLabels = {
+        default: isEn ? "Default Sort" : "默认排序",
+        score_desc: isEn ? "Top Score" : "评分高→低",
+        stage_desc: isEn ? "Top Stage" : "阶段高→低"
+      };
+      items.push({ key: "sort", label: sortLabels[listSortBy] || sortLabels.default, active: listSortBy !== "default" });
+    }
+
+    // 构建展开面板内容
+    let panelHtml = "";
+    if (mobileDropdownOpen) {
+      let options = [];
+      if (mobileDropdownOpen === "pkg") {
+        options.push({
+          action: "set-pkg", attr: 'data-pkg="ALL"',
+          label: (isEn ? "All Packages" : "全部采购包") + " (" + state.records.length + ")",
+          selected: state.pkgFilter === "ALL"
+        });
+        state.packages.forEach(function (p) {
+          options.push({
+            action: "set-pkg", attr: 'data-pkg="' + p.id + '"',
+            label: bi(p.name) + " · " + p.currentVersion + " (" + (pkgCounts[p.id] || 0) + ")",
+            selected: state.pkgFilter === p.id
+          });
+        });
+      } else if (mobileDropdownOpen === "filter") {
+        if (currentRoute === "funnel") {
+          const m = Engine.computeFunnelMetrics(state, state.pkgFilter);
+          options.push({ action: "set-stage-filter", attr: 'data-stage="ALL"', label: t("stageFilterAll") + " (" + m.total + ")", selected: state.stageFilter === "ALL" });
+          Engine.STAGE_ORDER.forEach(function (code) {
+            options.push({
+              action: "set-stage-filter", attr: 'data-stage="' + code + '"',
+              label: code + " · " + I18N.t(state, "stages." + code).name + " (" + m.stageCounts[code] + ")",
+              selected: state.stageFilter === code
+            });
+          });
+        } else if (currentRoute === "queue") {
+          [
+            { val: "ALL", lbl: isEn ? "All Status" : "全部状态" },
+            { val: "confirmed", lbl: t("deliveryConfirmed") },
+            { val: "unknown", lbl: t("deliveryUnknown") },
+            { val: "drafted", lbl: isEn ? "Has Draft" : "已有模拟草稿" },
+            { val: "dnc", lbl: t("dncBadge") }
+          ].forEach(function (o) {
+            options.push({ action: "set-queue-filter", attr: 'data-status="' + o.val + '"', label: o.lbl, selected: queueStatusFilter === o.val });
+          });
+        } else if (currentRoute === "inbox") {
+          [
+            { val: "ALL", lbl: isEn ? "All Messages" : "全部消息" },
+            { val: "substantive", lbl: t("substantiveBadge") },
+            { val: "auto_reply", lbl: t("autoReplyBadge") }
+          ].forEach(function (o) {
+            options.push({ action: "set-inbox-filter", attr: 'data-type="' + o.val + '"', label: o.lbl, selected: inboxFilterType === o.val });
+          });
+        } else if (currentRoute === "compare") {
+          options = [
+            { action: "set-compare-mode", attr: 'data-mode="matrix"', label: isEn ? "Side-by-Side Matrix (Recommended)" : "横向对比矩阵（推荐）", selected: compareViewMode === "matrix" },
+            { action: "set-compare-mode", attr: 'data-mode="cards"', label: isEn ? "Compact Card List" : "紧凑卡片视图", selected: compareViewMode === "cards" }
+          ];
+        } else if (currentRoute === "todo") {
+          options = [
+            { action: "set-role-direct", attr: 'data-role="buyer"', label: t("roleBuyer") + (isEn ? " (Approval Locked)" : "（缺审批权限）"), selected: state.simRole === "buyer" },
+            { action: "set-role-direct", attr: 'data-role="manager"', label: t("roleManager") + (isEn ? " (Demo)" : "（模拟审批）"), selected: state.simRole === "manager" }
+          ];
+        } else if (currentRoute === "sourcing") {
+          options = [
+            { action: "set-sourcing-tab", attr: 'data-tab="url"', label: isEn ? "Manual URL Entry" : "手工录入 URL", selected: sourcingActiveTab === "url" },
+            { action: "set-sourcing-tab", attr: 'data-tab="csv"', label: isEn ? "Bulk CSV Import" : "CSV 批量导入", selected: sourcingActiveTab === "csv" }
+          ];
+        }
+      } else if (mobileDropdownOpen === "sort") {
+        options = [
+          { action: "set-list-sort", attr: 'data-sort="default"', label: isEn ? "Default Order" : "默认实查顺序", selected: listSortBy === "default" },
+          { action: "set-list-sort", attr: 'data-sort="score_desc"', label: isEn ? "Highest Score First" : "综合评分由高到低", selected: listSortBy === "score_desc" },
+          { action: "set-list-sort", attr: 'data-sort="stage_desc"', label: isEn ? "Furthest Stage First" : "推进阶段由高到低", selected: listSortBy === "stage_desc" }
+        ];
+      }
+
+      panelHtml =
+        '<div class="van-dropdown-backdrop" data-action="close-dropdown"></div>' +
+        '<div class="van-dropdown-panel" role="menu">' +
+        options.map(function (opt) {
+          return (
+            '<button type="button" class="van-dropdown-option ' + (opt.selected ? "selected" : "") + '" role="menuitem" data-action="' + opt.action + '" ' + opt.attr + ">" +
+            '<span>' + esc(opt.label) + "</span>" +
+            (opt.selected ? '<span class="van-check-icon">' + ICONS.check + "</span>" : "") +
+            "</button>"
+          );
+        }).join("") +
+        "</div>";
+    }
+
+    return (
+      '<div class="van-dropdown-wrap">' +
+      '<div class="van-dropdown-bar">' +
+      items.map(function (it) {
+        const isOpen = mobileDropdownOpen === it.key;
+        return (
+          '<button type="button" class="van-dropdown-trigger ' + (isOpen ? "open" : "") + (it.active ? " filtered" : "") + '" data-action="toggle-dropdown" data-menu="' + it.key + '" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
+          '<span class="van-dropdown-label">' + esc(it.label) + "</span>" +
+          '<span class="van-dropdown-caret">' + ICONS.chevron + "</span>" +
+          "</button>"
+        );
+      }).join("") +
+      "</div>" +
+      panelHtml +
+      "</div>"
+    );
+  }
+
   /* ---------------------- 顶部演示条 & Header & 导航 ---------------------- */
   function renderBannerAndHeader() {
     const mobile = isMobileViewport();
@@ -273,8 +476,8 @@
           ? "2026-12-24 · 83 real vendors · in-memory UI"
           : "2026-12-24 实查数据 · 83家 · 仅本地内存";
         banner.innerHTML =
-          '<div class="demo-banner-mobile">' +
-          '<span class="demo-pill">LIVE</span>' +
+          '<div class="van-notice-bar">' +
+          '<span class="van-notice-icon" aria-hidden="true">' + ICONS.notice + "</span>" +
           '<span class="demo-banner-compact-text">' + esc(shortNotice) + "</span>" +
           '<button type="button" class="banner-dismiss-btn" data-action="dismiss-banner" aria-label="' + esc(t("close")) + '">✕</button>' +
           "</div>";
@@ -317,7 +520,7 @@
       "</div>";
 
     if (mobile) {
-      // P0/P1 修复：移除顶栏重复汉堡菜单键（统一由底部“更多”入口打开抽屉），释放首屏空间
+      // Vant 风格：单行 NavBar (48px) + Vant DropdownMenu 下拉筛选条 (44px)
       const routeTitles = {
         todo: t("navTodo"), funnel: t("navFunnel"), sourcing: t("navSourcing"),
         queue: t("navQueue"), rfq: t("navRfq"), inbox: t("navInbox"),
@@ -325,7 +528,7 @@
         kb: t("navKb"), analytics: t("navAnalytics")
       };
       header.innerHTML =
-        '<div class="header-top-row">' +
+        '<div class="header-top-row van-nav-bar">' +
         '<div class="header-brand">' +
         '<div class="brand-mark">VW</div>' +
         '<div style="min-width:0;flex:1">' +
@@ -334,10 +537,10 @@
         "</div>" +
         '<div class="header-quick-actions">' +
         langToggleHtml +
-        '<button class="btn btn-sm btn-primary" data-action="toggle-mobile-inspector">' + esc(t("openDetail")) + "</button>" +
+        '<button class="btn btn-sm van-nav-detail-btn" data-action="toggle-mobile-inspector">' + esc(t("openDetail")) + "</button>" +
         "</div>" +
         "</div>" +
-        '<div class="header-pkg-row">' + pkgSwitcherHtml + "</div>";
+        renderMobileVantDropdownBar();
       return;
     }
 
@@ -567,7 +770,7 @@
     const stageRecs = Engine.getFilteredRecords(state, state.pkgFilter).filter(function (r) {
       return state.stageFilter === "ALL" || r.stage === state.stageFilter;
     });
-    const recs = stageRecs.filter(function (r) { return matchesGlobalSearch(r); });
+    const recs = sortRecordsForList(stageRecs.filter(function (r) { return matchesGlobalSearch(r); }));
 
     return (
       '<div class="view-header">' +
@@ -783,8 +986,17 @@
 
   /* ---------------------- 视图 3：联系队列 (#/queue) ---------------------- */
   function renderQueueView() {
-    const allRecs = Engine.getFilteredRecords(state, state.pkgFilter);
-    const recs = allRecs.filter(function (r) { return matchesGlobalSearch(r); });
+    const pkgRecs = Engine.getFilteredRecords(state, state.pkgFilter);
+    const statusRecs = pkgRecs.filter(function (r) {
+      if (queueStatusFilter === "ALL") return true;
+      if (queueStatusFilter === "confirmed") return r.deliveryStatus === "confirmed";
+      if (queueStatusFilter === "unknown") return r.deliveryStatus === "unknown";
+      if (queueStatusFilter === "drafted") return state.drafts.some(function (d) { return d.recordId === r.id; });
+      if (queueStatusFilter === "dnc") return !!r.dnc;
+      return true;
+    });
+    const allRecs = statusRecs;
+    const recs = sortRecordsForList(allRecs.filter(function (r) { return matchesGlobalSearch(r); }));
     const mobile = isMobileViewport();
 
     function getDraftBadge(r) {
@@ -1611,25 +1823,25 @@
       let stickyActionsHtml = "";
       if (inspectorMobileTab === "overview") {
         stickyActionsHtml =
-          '<button class="btn btn-primary" data-action="set-inspector-tab" data-tab="draft">' + esc(state.lang === "en" ? "Draft" : "六策略拟稿") + "</button>" +
-          '<button class="btn btn-success" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="confirmed">' + esc(state.lang === "en" ? "Confirmed" : "确认送达") + "</button>" +
-          '<button class="btn ' + (rec.dnc ? "btn-warning" : "btn-danger-outline") + '" data-action="toggle-dnc" data-record="' + rec.id + '">' +
-          esc(rec.dnc ? (state.lang === "en" ? "Un-DNC" : "解除止联") : (state.lang === "en" ? "DNC" : "设为止联")) + "</button>";
+          '<button class="btn van-action-ghost ' + (rec.dnc ? "btn-warning" : "btn-danger-outline") + '" data-action="toggle-dnc" data-record="' + rec.id + '">' +
+          esc(rec.dnc ? (state.lang === "en" ? "Un-DNC" : "解除止联") : (state.lang === "en" ? "DNC" : "设为止联")) + "</button>" +
+          '<button class="btn van-action-ghost btn-success" data-action="set-delivery" data-record="' + rec.id + '" data-delivery="confirmed">' + esc(state.lang === "en" ? "Confirm" : "确认送达") + "</button>" +
+          '<button class="btn van-action-cta btn-primary" data-action="set-inspector-tab" data-tab="draft">' + esc(state.lang === "en" ? "6-Strategy Draft" : "六策略拟稿") + "</button>";
       } else if (inspectorMobileTab === "draft") {
         if (rec.dnc) {
           stickyActionsHtml =
-            '<button class="btn btn-warning" data-action="toggle-dnc" data-record="' + rec.id + '">' + esc(t("resumeDnc")) + "</button>" +
-            '<button class="btn" data-action="set-inspector-tab" data-tab="overview">' + esc(state.lang === "en" ? "Back to Profile" : "返回档案") + "</button>";
+            '<button class="btn van-action-ghost" data-action="set-inspector-tab" data-tab="overview">' + esc(state.lang === "en" ? "Profile" : "返回档案") + "</button>" +
+            '<button class="btn van-action-cta btn-warning" data-action="toggle-dnc" data-record="' + rec.id + '">' + esc(t("resumeDnc")) + "</button>";
         } else {
           stickyActionsHtml =
-            '<button class="btn btn-success" ' + (!canApprove ? "disabled" : "") + ' data-action="approve-draft" data-draft="' + draft.id + '">' + esc(state.lang === "en" ? "Approve" : "模拟审批") + "</button>" +
-            '<button class="btn btn-primary" ' + (draft.status !== "approved" ? "disabled" : "") + ' data-action="log-external-send" data-draft="' + draft.id + '">' + esc(state.lang === "en" ? "Log Send" : "登记外发") + "</button>" +
-            '<button class="btn" data-action="copy-draft-text" data-draft="' + draft.id + '">' + esc(state.lang === "en" ? "Copy" : "复制") + "</button>";
+            '<button class="btn van-action-ghost" data-action="copy-draft-text" data-draft="' + draft.id + '">' + esc(state.lang === "en" ? "Copy" : "复制") + "</button>" +
+            '<button class="btn van-action-pill-left btn-success" ' + (!canApprove ? "disabled" : "") + ' data-action="approve-draft" data-draft="' + draft.id + '">' + esc(state.lang === "en" ? "Approve" : "模拟审批") + "</button>" +
+            '<button class="btn van-action-pill-right btn-primary" ' + (draft.status !== "approved" ? "disabled" : "") + ' data-action="log-external-send" data-draft="' + draft.id + '">' + esc(state.lang === "en" ? "Log Send" : "登记外发") + "</button>";
         }
       } else {
         stickyActionsHtml =
-          '<button class="btn btn-primary" data-action="set-inspector-tab" data-tab="draft">' + esc(state.lang === "en" ? "6-Strategy Draft" : "六策略拟稿") + "</button>" +
-          '<button class="btn" data-action="close-drawers">' + esc(t("close")) + "</button>";
+          '<button class="btn van-action-ghost" data-action="close-drawers">' + esc(t("close")) + "</button>" +
+          '<button class="btn van-action-cta btn-primary" data-action="set-inspector-tab" data-tab="draft">' + esc(state.lang === "en" ? "6-Strategy Draft" : "六策略拟稿") + "</button>";
       }
 
       const activeBodyHtml =
@@ -1637,6 +1849,7 @@
         (inspectorMobileTab === "audit" ? auditSectionHtml : overviewSectionHtml);
 
       panel.innerHTML =
+        '<div class="van-sheet-handle" aria-hidden="true"><span></span></div>' +
         '<div class="inspector-header-bar">' +
         '<div class="inspector-title-col">' +
         '<div class="fw-700 inspector-company-title">' + esc(bi(rec.companyName)) + "</div>" +
@@ -1648,13 +1861,13 @@
         "</div></div>" +
         '<button class="btn btn-sm drawer-close-btn" data-action="close-drawers" aria-label="' + esc(t("close")) + '">✕</button>' +
         "</div>" +
-        '<div class="seg-tabs inspector-tabs" role="tablist">' +
-        '<button class="seg-tab ' + (inspectorMobileTab === "overview" ? "active" : "") + '" data-action="set-inspector-tab" data-tab="overview">' + esc(state.lang === "en" ? "Profile" : "档案与联系") + "</button>" +
-        '<button class="seg-tab ' + (inspectorMobileTab === "draft" ? "active" : "") + '" data-action="set-inspector-tab" data-tab="draft">' + esc(state.lang === "en" ? "Draft" : "六策略草稿") + "</button>" +
-        '<button class="seg-tab ' + (inspectorMobileTab === "audit" ? "active" : "") + '" data-action="set-inspector-tab" data-tab="audit">' + esc((state.lang === "en" ? "Log (" : "轨迹 (") + state.auditLogs.length + ")") + "</button>" +
+        '<div class="van-tabs inspector-tabs" role="tablist">' +
+        '<button class="van-tab ' + (inspectorMobileTab === "overview" ? "active" : "") + '" role="tab" aria-selected="' + (inspectorMobileTab === "overview" ? "true" : "false") + '" data-action="set-inspector-tab" data-tab="overview">' + esc(state.lang === "en" ? "Profile" : "档案与联系") + "</button>" +
+        '<button class="van-tab ' + (inspectorMobileTab === "draft" ? "active" : "") + '" role="tab" aria-selected="' + (inspectorMobileTab === "draft" ? "true" : "false") + '" data-action="set-inspector-tab" data-tab="draft">' + esc(state.lang === "en" ? "Draft" : "六策略草稿") + "</button>" +
+        '<button class="van-tab ' + (inspectorMobileTab === "audit" ? "active" : "") + '" role="tab" aria-selected="' + (inspectorMobileTab === "audit" ? "true" : "false") + '" data-action="set-inspector-tab" data-tab="audit">' + esc((state.lang === "en" ? "Log (" : "轨迹 (") + state.auditLogs.length + ")") + "</button>" +
         "</div>" +
         '<div class="inspector-body-scroll">' + activeBodyHtml + "</div>" +
-        '<div class="inspector-sticky-actions">' + stickyActionsHtml + "</div>";
+        '<div class="inspector-sticky-actions van-action-bar">' + stickyActionsHtml + "</div>";
       return;
     }
 
@@ -1719,22 +1932,20 @@
     renderBackdrop();
   }
 
-  /* ---------------------- 模态框（危险操作确认 & 新增知识库条目） ---------------------- */
+  /* ---------------------- 模态框（Vant 居中确认弹窗 & 新增知识库条目） ---------------------- */
   function openConfirmModal(opts) {
     const root = document.getElementById("modal-root");
     pendingConfirmAction = opts.onConfirm || null;
     root.classList.remove("hidden");
-    const confirmCls = opts.danger ? "btn-danger" : "btn-primary";
+    root.classList.add("is-confirm");
+    const confirmCls = opts.danger ? "van-dialog-confirm danger" : "van-dialog-confirm";
     root.innerHTML =
-      '<div class="modal-panel confirm-modal-panel" role="alertdialog" aria-modal="true">' +
-      '<div class="flex-between mb-12">' +
-      '<h3 class="card-title">' + esc(opts.title) + "</h3>" +
-      '<button class="btn btn-sm drawer-close-btn" data-action="close-modal" aria-label="' + esc(t("close")) + '">✕</button>' +
-      "</div>" +
-      '<p class="text-sm text-secondary" style="margin:0 0 16px;line-height:1.55">' + esc(opts.message) + "</p>" +
-      '<div class="confirm-modal-actions">' +
-      '<button type="button" class="btn" data-action="close-modal">' + esc(state.lang === "en" ? "Cancel" : "取消") + "</button>" +
-      '<button type="button" class="btn ' + confirmCls + '" data-action="confirm-modal-ok">' + esc(opts.confirmLabel || (state.lang === "en" ? "Confirm" : "确认执行")) + "</button>" +
+      '<div class="modal-panel confirm-modal-panel van-dialog" role="alertdialog" aria-modal="true">' +
+      '<div class="van-dialog-header">' + esc(opts.title) + "</div>" +
+      '<div class="van-dialog-message">' + esc(opts.message) + "</div>" +
+      '<div class="van-dialog-footer">' +
+      '<button type="button" class="van-dialog-btn van-dialog-cancel" data-action="close-modal">' + esc(state.lang === "en" ? "Cancel" : "取消") + "</button>" +
+      '<button type="button" class="van-dialog-btn ' + confirmCls + '" data-action="confirm-modal-ok">' + esc(opts.confirmLabel || (state.lang === "en" ? "Confirm" : "确认")) + "</button>" +
       "</div></div>";
     renderBackdrop();
   }
@@ -1743,6 +1954,7 @@
     const root = document.getElementById("modal-root");
     pendingConfirmAction = null;
     root.classList.remove("hidden");
+    root.classList.remove("is-confirm");
     root.innerHTML =
       '<div class="modal-panel">' +
       '<div class="flex-between mb-12"><h3 class="card-title">' + esc(t("kbAddBtn")) + '</h3>' +
@@ -1765,6 +1977,7 @@
     const root = document.getElementById("modal-root");
     pendingConfirmAction = null;
     root.classList.add("hidden");
+    root.classList.remove("is-confirm");
     root.innerHTML = "";
     renderBackdrop();
   }
@@ -1776,6 +1989,7 @@
       if (e.target.id === "drawer-backdrop") {
         mobileMenuOpen = false;
         mobileInspectorOpen = false;
+        mobileDropdownOpen = "";
         renderAll();
       } else if (e.target.id === "modal-root") {
         closeModal();
@@ -1792,12 +2006,40 @@
     if (action === "nav") {
       const route = target.getAttribute("data-route");
       mobileMenuOpen = false;
+      mobileDropdownOpen = "";
       navigate(route, { pkg: state.pkgFilter });
+    } else if (action === "toggle-dropdown") {
+      const menu = target.getAttribute("data-menu") || "";
+      mobileDropdownOpen = mobileDropdownOpen === menu ? "" : menu;
+      renderBannerAndHeader();
+    } else if (action === "close-dropdown") {
+      mobileDropdownOpen = "";
+      renderBannerAndHeader();
     } else if (action === "set-pkg") {
       state.pkgFilter = target.getAttribute("data-pkg") || "ALL";
+      mobileDropdownOpen = "";
       navigate(currentRoute, { pkg: state.pkgFilter });
+    } else if (action === "set-queue-filter") {
+      queueStatusFilter = target.getAttribute("data-status") || "ALL";
+      mobileDropdownOpen = "";
+      renderAll();
+    } else if (action === "set-list-sort") {
+      listSortBy = target.getAttribute("data-sort") || "default";
+      mobileDropdownOpen = "";
+      renderAll();
+    } else if (action === "set-role-direct") {
+      state.simRole = target.getAttribute("data-role") === "manager" ? "manager" : "buyer";
+      mobileDropdownOpen = "";
+      toast(
+        state.simRole === "manager"
+          ? (state.lang === "en" ? "Switched to Sim Procurement Mgr (UI demo only)." : "已切换为模拟采购经理（纯演示，非真实权限）。")
+          : (state.lang === "en" ? "Switched to Buyer (Missing approval perm)." : "已切换为采购专员（缺审批权限，触发门禁）。"),
+        "info"
+      );
+      renderAll();
     } else if (action === "set-lang") {
       state.lang = target.getAttribute("data-lang") === "en" ? "en" : "zh";
+      mobileDropdownOpen = "";
       renderAll();
     } else if (action === "dismiss-banner") {
       mobileBannerDismissed = true;
@@ -1818,13 +2060,15 @@
       renderAll();
     } else if (action === "set-sourcing-tab") {
       sourcingActiveTab = target.getAttribute("data-tab") || "url";
-      renderMainWorkspace();
+      mobileDropdownOpen = "";
+      renderAll();
     } else if (action === "toggle-quote-paste") {
       quotePasteOpen = !quotePasteOpen;
       renderMainWorkspace();
     } else if (action === "set-compare-mode") {
       compareViewMode = target.getAttribute("data-mode") || "matrix";
-      renderMainWorkspace();
+      mobileDropdownOpen = "";
+      renderAll();
     } else if (action === "set-inspector-tab") {
       inspectorMobileTab = target.getAttribute("data-tab") || "overview";
       renderRightInspector();
@@ -1847,6 +2091,9 @@
           state = Data.createInitialState();
           state.lang = keepLang;
           globalSearchQuery = "";
+          queueStatusFilter = "ALL";
+          listSortBy = "default";
+          mobileDropdownOpen = "";
           sourcingCsvBuffer = state.sampleCsv;
           quotePasteBuffer = state.sampleQuoteText;
           mobileMenuOpen = false;
@@ -1859,17 +2106,21 @@
     } else if (action === "toggle-mobile-menu") {
       mobileMenuOpen = !mobileMenuOpen;
       mobileInspectorOpen = false;
+      mobileDropdownOpen = "";
       renderAll();
     } else if (action === "toggle-mobile-inspector") {
       mobileInspectorOpen = !mobileInspectorOpen;
       mobileMenuOpen = false;
+      mobileDropdownOpen = "";
       renderAll();
     } else if (action === "close-drawers") {
       mobileMenuOpen = false;
       mobileInspectorOpen = false;
+      mobileDropdownOpen = "";
       renderAll();
     } else if (action === "set-stage-filter") {
       state.stageFilter = target.getAttribute("data-stage") || "ALL";
+      mobileDropdownOpen = "";
       renderAll();
     } else if (action === "inspect-record") {
       e.stopPropagation();
@@ -1877,6 +2128,7 @@
       const reqTab = target.getAttribute("data-tab");
       if (recId) {
         state.selectedRecordId = recId;
+        mobileDropdownOpen = "";
         if (reqTab) inspectorMobileTab = reqTab;
         else if (!mobileInspectorOpen) inspectorMobileTab = "overview";
         if (isMobileViewport()) mobileInspectorOpen = true;
@@ -2044,7 +2296,8 @@
       }
     } else if (action === "set-inbox-filter") {
       inboxFilterType = target.getAttribute("data-type") || "ALL";
-      renderMainWorkspace();
+      mobileDropdownOpen = "";
+      renderAll();
     } else if (action === "inbox-classify") {
       const msgId = target.getAttribute("data-msg");
       const tp = target.getAttribute("data-type");
@@ -2278,6 +2531,9 @@
       const modalRoot = document.getElementById("modal-root");
       if (modalRoot && !modalRoot.classList.contains("hidden")) {
         closeModal();
+      } else if (mobileDropdownOpen) {
+        mobileDropdownOpen = "";
+        renderBannerAndHeader();
       } else if (mobileMenuOpen || mobileInspectorOpen) {
         mobileMenuOpen = false;
         mobileInspectorOpen = false;
@@ -2298,6 +2554,7 @@
         lastMobileState = nowMobile;
         mobileMenuOpen = false;
         mobileInspectorOpen = false;
+        mobileDropdownOpen = "";
         renderAll();
       }
     }, 150);
