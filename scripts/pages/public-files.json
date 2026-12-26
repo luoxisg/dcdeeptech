@@ -403,6 +403,7 @@
     "dfplan/src/application/messages.mjs",
     "dfplan/src/domain/workspace.mjs",
     "bd/index.html",
+    "biz/index.html",
     "senturianbd/index.html"
   ],
   "generated_files": {
